@@ -644,6 +644,7 @@ function dailyOf(pid,date){
 const CAN={project:["Admin","PM","GM"],doc:["Admin","Engineer","PM","GM"],po:["Procurement","PM","GM"],wbs:["PM","GM"],daily:["Engineer","PM","GM"],task:["Admin","Procurement","Engineer","PM","GM"]};
 const can = a => CAN[a].includes(ROLE);
 const dis = a => can(a)?"":'disabled title="No permission"';
+const ownerOpts = cur => { const n=Object.values(OWNERS).map(o=>o[1]).filter(Boolean); if(cur&&!n.includes(cur)) n.push(cur); return [["","—"]].concat(n.map(x=>[x,x])); };
 const projOpts = (none) => (none?[["","—"]]:[]).concat(PROJECTS.map(p=>[p.id,p.name]));
 const pname = id => (P(id)||{name:"—"}).name;
 
@@ -817,6 +818,7 @@ function openForm(o){ FM=o; render(); setTimeout(()=>{ const el=document.querySe
 function closeForm(){ FM=null; render(); }
 function formModal(){ if(!FM) return "";
   const fld=([k,l,t,v,o])=>{ o=o||{}; const id="fm-"+k; let inp;
+    if(t==="html") return v?`<div style="grid-column:1/-1;font-size:12px;color:var(--mut)">${l?`<div style="margin-bottom:4px">${l}</div>`:""}${v}</div>`:"";
     if(t==="select") inp=`<select id="${id}" ${o.notr?'class="notr"':""}>${o.opts.map(x=>{const [val,lab]=Array.isArray(x)?x:[x,x];return `<option value="${esc(val)}" ${String(v??"")===String(val)?"selected":""}>${esc(lab)}</option>`}).join("")}</select>`;
     else if(t==="file") inp=`<input id="${id}" type="file" multiple style="padding:7px"><span class="small" style="margin-top:4px">${LANG==="th"?"เลือกได้หลายไฟล์ · ไม่เกิน 200 MB ต่อไฟล์ · อัปโหลดหลังกดบันทึก":"Several files allowed · max 200 MB each · uploads after Save"}</span>`;
     else if(t==="textarea") inp=`<textarea id="${id}" rows="3" ${o.ph?`placeholder="${esc(o.ph)}"`:""}>${esc(v)}</textarea>`;
@@ -1125,6 +1127,7 @@ function projFileGroups(pid){ const th=LANG==="th", G=[], P_=P(pid)||{};
   (DOCS[pid]||[]).forEach(d=>add("doc:"+pid+":"+d.id,(th?"เอกสาร":"Document")+" · "+[d.no,d.title].filter(Boolean).join(" "),`DS.p='${pid}';DS.sel='${d.id}';DS.cat='All';DS.f='All';go('documents')`,can("doc")));
   (BUCKETS[pid]||[]).forEach(b=>b.pk.forEach(k=>add("pk:"+pid+":"+k.id,"PR/PO · "+k.item,`PS.p='${pid}';PS.b='${b.id}';PS.k='${k.id}';go('procurement')`,can("po"))));
   (BOQS[pid]||[]).forEach(b=>add("boq:"+pid+":"+b.id,"BOQ · "+b.title,`BQ={pid:'${pid}',id:'${b.id}'};render()`,can("boqPE")||can("boqPU")||can("boqSign")));
+  EXC.filter(x=>x.p===pid).forEach(x=>add("exc:"+pid+":"+x.id,(th?"ศูนย์ติดตามงาน":"Action Center")+" · "+x.title,`excForm('${x.id}')`,true));
   HO_ITEMS.forEach((x,i)=>add("ho:"+pid+":"+i,(th?"ส่งมอบ":"Handover")+" · "+(TH[x]&&th?TH[x]:x),`go('project/${pid}/handover')`,can("doc")||can("project")));
   return G; }
 function fileGroupsHTML(G){ return G.map(g=>`<div class="fgrp"><div class="fgh">${g.go?`<button class="lnk2 notr" onclick="${g.go}" title="${LANG==="th"?"ไปที่รายการนี้":"Go to this item"}">${esc(g.label)} ›</button>`:`<span class="notr">${esc(g.label)}</span>`}<span class="small mono">${(ATT[g.key]||[]).length}</span></div><div class="attl">${attRows(g.key,g.ed)}</div></div>`).join(""); }
@@ -1672,9 +1675,12 @@ function taskForm(i,pre){
    del:i!=null?()=>{ MYTASKS.splice(i,1); }:null}); }
 function excForm(id,pre){
   const e=EXC.find(x=>x.id===id)||Object.assign({p:"",title:"",impact:"",owner:"",due:RD(),recovery:"",res:"",status:"Open",sev:"Watch"},pre||{});
-  openForm({title:id?"Edit issue":"New issue",fields:[["p","Project","select",e.p,{req:1,notr:1,opts:projOpts(1)}],["title","Issue","text",e.title,{req:1}],["sev","Severity","select",e.sev||"Watch",{opts:SEV.map(x=>x[0])}],["owner","Owner","text",e.owner],["due","Due","date",e.due,{req:1}],
-    ["status","Status","select",e.status,{opts:["Open","Pending verification","Closed"]}],["impact","Impact","textarea",e.impact],["res","Resolution / evidence","textarea",e.res]],
-   save:v=>{ if(!id){ EXC.push(Object.assign({id:uid()},v)); go("actions"); AC_VIEW="required"; } else Object.assign(e,v); },
+  openForm({title:id?"Edit issue":"New issue",fields:[["p","Project","select",e.p,{req:1,notr:1,opts:projOpts(1)}],["title","Issue","text",e.title,{req:1}],["sev","Severity","select",e.sev||"Watch",{opts:SEV.map(x=>x[0])}],["owner","Owner","select",e.owner,{notr:1,opts:ownerOpts(e.owner)}],["due","Due","date",e.due,{req:1}],
+    ["status","Status","select",e.status,{opts:["Open","Pending verification","Closed"]}],["impact","Impact","textarea",e.impact],["res","Resolution / evidence","textarea",e.res],
+    ["att",LL("Attached files","ไฟล์แนบ"),"html",id&&attN("exc:"+e.p+":"+id)?`<div class="attl">${attRows("exc:"+e.p+":"+id,true)}</div>`:""],["files","⬆ Upload file","file","",{full:1}]],
+   save:v=>{ const files=v.files||[]; delete v.files; delete v.att;
+     if(!id){ const n=Object.assign({id:uid()},v); EXC.push(n); if(files.length) setTimeout(()=>attAdd("exc:"+n.p+":"+n.id,files),0); go("actions"); AC_VIEW="required"; }
+     else { const ok="exc:"+e.p+":"+id; Object.assign(e,v); const nk="exc:"+e.p+":"+id; if(nk!==ok&&ATT[ok]){ ATT[nk]=(ATT[nk]||[]).concat(ATT[ok]); delete ATT[ok]; } if(files.length) setTimeout(()=>attAdd(nk,files),0); } },
    del:id?()=>{ EXC.splice(EXC.indexOf(e),1); }:null}); }
 function myTasksList(){
   if(!MYTASKS.length) return `<div class="empty">No tasks yet</div>`;
