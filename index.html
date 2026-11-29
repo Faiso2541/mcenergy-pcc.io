@@ -111,10 +111,10 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:#F8F9FB}tr.sel td{background:#EEF
 .list>li:last-child{border-bottom:0}
 .list .r{margin-left:auto;text-align:right}
 .kv{display:grid;grid-template-columns:150px 1fr;gap:7px 12px;font-size:13px}.kv dt{color:var(--mut)}
-.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
-.f input,.f select,.f textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13.5px;color:var(--ink);background:#fff}
+.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut);min-width:0}
+.f input,.f select,.f textarea{width:100%;min-width:0;max-width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13.5px;color:var(--ink);background:#fff}
 .f input[readonly]{background:#F4F5F7}
-.f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .lock{font-size:11px;color:var(--mut)}
 .att{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
 .att .tt{font-weight:600;font-size:13px;display:flex;gap:8px;align-items:center}
@@ -398,7 +398,7 @@ aside{overflow-y:auto}
 
 /* edit modal */
 .mdl{position:fixed;inset:0;background:rgba(14,34,54,.45);display:grid;place-items:center;z-index:60;padding:20px}
-.mdlc{background:#fff;border-radius:14px;padding:22px;width:min(640px,100%);max-height:90vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.mdlc{background:#fff;border-radius:14px;padding:22px;width:min(640px,100%);max-height:90vh;overflow-y:auto;overflow-x:hidden;box-shadow:0 24px 60px rgba(0,0,0,.25)}
 .pipe{display:none!important}
 .tw .mini{grid-template-columns:auto 1fr 34px;text-align:left;margin-top:0;gap:2px 6px}
 /* v1.0.5 UX/UI refresh (design: McEnergy PCC UX/UI canvas) */
