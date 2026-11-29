@@ -35,7 +35,9 @@ const WRITE = {
 const UPLOAD = ["Admin", "Procurement", "Engineer", "PM", "GM", "CEO"];
 const CHUNK = 45000;          // a cell holds max 50,000 characters
 const HEAD = ["key", "kind", "project", "version", "updated", "by", "parts"];   // then json part 1, 2, …
-const MAX_FILE = 10 * 1024 * 1024;
+const MAX_FILE = 10 * 1024 * 1024;     // one-request upload (small files)
+const MAX_TOTAL = 200 * 1024 * 1024;   // large files: sent in 8 MB pieces straight into Drive
+const RANGE = 8 * 1024 * 1024;         // download piece size
 
 /* ---------- one-time setup (run from the editor) ---------- */
 function setup() {
@@ -70,7 +72,9 @@ function doPost(e) {
       case "load":     return out(load(u, req.since));
       case "save":     return out(save(u, req.ops || []));
       case "upload":   return out(upload(u, req));
-      case "download": return out(download(u, req.fileId));
+      case "upStart":  return out(upStart(u, req));
+      case "upChunk":  return out(upChunk(u, req));
+      case "download": return out(download(u, req.fileId, req.start));
       case "trash":    return out(trash(u, req.fileId));
       default:         return out({ error: "unknown_action" });
     }
@@ -211,9 +215,42 @@ function upload(u, req) {
   f.setDescription("Uploaded by " + u.email + (req.key ? " · " + req.key : ""));
   return { ok: true, fileId: f.getId(), size: bytes.length };
 }
-function download(u, id) {
-  const f = ownFile_(id), b = f.getBlob();
-  return { ok: true, name: f.getName(), mime: b.getContentType(), data: Utilities.base64Encode(b.getBytes()) };
+/* large files: open a Drive resumable upload, then the web app sends 8 MB pieces through upChunk */
+function upStart(u, req) {
+  if (UPLOAD.indexOf(u.role) < 0) return { error: "forbidden" };
+  const size = +req.size || 0;
+  if (size <= 0 || size > MAX_TOTAL) return { error: "file_too_large" };
+  const meta = { name: String(req.name || "file"), parents: [folder_().getId()], description: "Uploaded by " + u.email + (req.key ? " · " + req.key : "") };
+  const r = UrlFetchApp.fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id", {
+    method: "post", contentType: "application/json; charset=UTF-8", payload: JSON.stringify(meta), muteHttpExceptions: true,
+    headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken(), "X-Upload-Content-Type": String(req.mime || "application/octet-stream"), "X-Upload-Content-Length": String(size) }
+  });
+  const h = r.getHeaders(), loc = h.Location || h.location;
+  if (r.getResponseCode() !== 200 || !loc) return { error: "upload_start_failed", detail: r.getContentText().slice(0, 300) };
+  return { ok: true, session: loc };
+}
+function upChunk(u, req) {
+  if (UPLOAD.indexOf(u.role) < 0) return { error: "forbidden" };
+  const s = String(req.session || "");
+  if (s.indexOf("https://www.googleapis.com/upload/drive/") !== 0) return { error: "bad_session" };
+  const bytes = Utilities.base64Decode(String(req.data || "")), start = +req.start || 0, total = +req.total || 0;
+  const r = UrlFetchApp.fetch(s, { method: "put", payload: bytes, contentType: "application/octet-stream", muteHttpExceptions: true, followRedirects: false,
+    headers: { "Content-Range": "bytes " + start + "-" + (start + bytes.length - 1) + "/" + total } });
+  const c = r.getResponseCode();
+  if (c === 308) return { ok: true, done: false };
+  if (c === 200 || c === 201) return { ok: true, done: true, fileId: JSON.parse(r.getContentText()).id };
+  return { error: "upload_chunk_failed", code: c, detail: r.getContentText().slice(0, 300) };
+}
+/* small files in one piece; large files 8 MB at a time (the web app joins the pieces) */
+function download(u, id, start) {
+  const f = ownFile_(id), size = f.getSize();
+  if (size <= RANGE) { const b = f.getBlob(); return { ok: true, name: f.getName(), mime: b.getContentType(), size: size, data: Utilities.base64Encode(b.getBytes()) }; }
+  start = +start || 0; const end = Math.min(size, start + RANGE) - 1;
+  const r = UrlFetchApp.fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(f.getId()) + "?alt=media", {
+    headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken(), Range: "bytes=" + start + "-" + end }, muteHttpExceptions: true });
+  const c = r.getResponseCode();
+  if (c !== 206 && c !== 200) return { error: "download_failed", code: c };
+  return { ok: true, name: f.getName(), mime: f.getMimeType(), size: size, data: Utilities.base64Encode(r.getContent()) };
 }
 function trash(u, id) {
   if (UPLOAD.indexOf(u.role) < 0) return { error: "forbidden" };

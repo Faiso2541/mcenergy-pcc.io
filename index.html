@@ -756,7 +756,7 @@ async function uploadLocalFiles(F){ let n=0;
   for(const k of Object.keys(ATT)) for(const a of ATT[k]){ if(a.url||a.drive) continue;
     try{ const b=F&&F[a.id] ? await (await fetch(F[a.id])).blob() : await fGet(a.id); if(!b) continue;
       toast((LANG==="th"?"กำลังอัปโหลดไฟล์ ":"Uploading files ")+(++n),20000);
-      const r=await api("upload",{name:a.name,mime:a.type||b.type||"application/octet-stream",data:await b64(b),key:k}); a.drive=r.fileId; }catch(e){ console.warn("PCC: file not moved",a.name,e); } }
+      a.drive=await uploadFile(b,a.name,a.type||b.type||"application/octet-stream",k); }catch(e){ console.warn("PCC: file not moved",a.name,e); } }
   return n; }
 const b64 = blob => new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(",")[1]||""); r.onerror=()=>rej(r.error); r.readAsDataURL(blob); });
 
@@ -787,7 +787,7 @@ function closeForm(){ FM=null; render(); }
 function formModal(){ if(!FM) return "";
   const fld=([k,l,t,v,o])=>{ o=o||{}; const id="fm-"+k; let inp;
     if(t==="select") inp=`<select id="${id}" ${o.notr?'class="notr"':""}>${o.opts.map(x=>{const [val,lab]=Array.isArray(x)?x:[x,x];return `<option value="${esc(val)}" ${String(v??"")===String(val)?"selected":""}>${esc(lab)}</option>`}).join("")}</select>`;
-    else if(t==="file") inp=`<input id="${id}" type="file" multiple style="padding:7px"><span class="small" style="margin-top:4px">${LANG==="th"?"เลือกได้หลายไฟล์ · ไม่เกิน 10 MB ต่อไฟล์ · อัปโหลดหลังกดบันทึก":"Several files allowed · max 10 MB each · uploads after Save"}</span>`;
+    else if(t==="file") inp=`<input id="${id}" type="file" multiple style="padding:7px"><span class="small" style="margin-top:4px">${LANG==="th"?"เลือกได้หลายไฟล์ · ไม่เกิน 200 MB ต่อไฟล์ · อัปโหลดหลังกดบันทึก":"Several files allowed · max 200 MB each · uploads after Save"}</span>`;
     else if(t==="textarea") inp=`<textarea id="${id}" rows="3" ${o.ph?`placeholder="${esc(o.ph)}"`:""}>${esc(v)}</textarea>`;
     else inp=`<input id="${id}" type="${t||"text"}" value="${esc(v)}" ${t==="number"?'step="any"':""} ${o.ph?`placeholder="${esc(o.ph)}"`:""} ${o.on?`onchange="${esc(o.on)}"`:""}>`;
     return `<label class="f"${o.full||t==="textarea"?' style="grid-column:1/-1"':""}><span>${l}${o.req?' <b style="color:var(--r-tx)">*</b>':""}</span>${inp}</label>`; };
@@ -1938,7 +1938,20 @@ function renderShell(){
 /* ---------- Attached files: contents in this browser's IndexedDB "pcc-files", the list in ATT{key:[...]}
    keys: "ho:<pid>:<i>" handover item · "doc:<pid>:<id>" document · "pk:<pid>:<id>" PR/PO package · "boq:<pid>:<id>" BOQ
    Export backup and Save into index.html carry the file contents, so files move with the data. ---------- */
-const MAXF = 10*1024*1024;
+const MAXF = 200*1024*1024, CHUNK_UP = 8*1024*1024;
+/* small files: one request · large files: Drive resumable upload, 8 MB per request (needs Code.gs with upStart / upChunk) */
+async function uploadFile(f,name,mime,key,prog){
+  if(f.size<=CHUNK_UP) return (await api("upload",{name,mime,data:await b64(f),key})).fileId;
+  const s=await api("upStart",{name,mime,size:f.size,key});
+  for(let st=0;st<f.size;st+=CHUNK_UP){ const part=f.slice(st,Math.min(f.size,st+CHUNK_UP));
+    const r=await api("upChunk",{session:s.session,start:st,total:f.size,data:await b64(part)});
+    if(prog) prog(Math.min(100,Math.round((st+part.size)/f.size*100)));
+    if(r.done) return r.fileId; }
+  throw new Error("upload_incomplete"); }
+async function downloadFile(id,prog){ const parts=[]; let st=0, size=1, mime="";
+  while(st<size){ const r=await api("download",{fileId:id,start:st}); const bin=Uint8Array.from(atob(r.data||""),c=>c.charCodeAt(0));
+    parts.push(bin); size=r.size||bin.length; mime=r.mime||mime; st+=bin.length; if(!bin.length) break; if(prog&&size>CHUNK_UP) prog(Math.round(st/size*100)); }
+  return new Blob(parts,{type:mime||"application/octet-stream"}); }
 function fdb(){ return new Promise((res,rej)=>{ const r=indexedDB.open("pcc-files",1); r.onupgradeneeded=()=>r.result.createObjectStore("f"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
 async function fPut(id,blob){ const d=await fdb(); return new Promise((res,rej)=>{ const tx=d.transaction("f","readwrite"); tx.objectStore("f").put(blob,id); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); tx.onabort=()=>rej(tx.error); }); }
 async function fGet(id){ try{ const d=await fdb(); return await new Promise(res=>{ const q=d.transaction("f").objectStore("f").get(id); q.onsuccess=()=>res(q.result||null); q.onerror=()=>res(null); }); }catch(e){ return null; } }
@@ -1948,11 +1961,11 @@ const attN = key => (ATT[key]||[]).length;
 function attDropZone(ev,key){ ev.preventDefault(); ev.currentTarget.classList.remove("dz-on"); const f=[...((ev.dataTransfer||{}).files||[])]; if(f.length) attAdd(key,f); }
 function attPick(key){ const i=document.createElement("input"); i.type="file"; i.multiple=true; i.onchange=()=>attAdd(key,[...i.files]); i.click(); }
 async function attAdd(key,files){ if(!BOOTED) return; let n=0; UPLOADING++;
-  try{ for(const f of files){ if(f.size>MAXF){ toast((LANG==="th"?"ไฟล์ใหญ่เกิน 10 MB: ":"File larger than 10 MB: ")+f.name,4000); continue; }
-    toast((LANG==="th"?"กำลังอัปโหลด ":"Uploading ")+f.name,30000);
-    try{ const r=await api("upload",{name:f.name,mime:f.type||"application/octet-stream",data:await b64(f),key});
-      (ATT[key]=ATT[key]||[]).push({id:uid(),drive:r.fileId,name:f.name,size:f.size,type:f.type||"",date:RD(),by:who()}); n++; }
-    catch(e){ if(e.message!=="auth") toast((LANG==="th"?"อัปโหลดไม่สำเร็จ: ":"Upload failed: ")+f.name,5000); } } }
+  try{ for(const f of files){ if(f.size>MAXF){ toast((LANG==="th"?"ไฟล์ใหญ่เกิน 200 MB: ":"File larger than 200 MB: ")+f.name,5000); continue; }
+    const tl=LANG==="th"?"กำลังอัปโหลด ":"Uploading "; toast(tl+f.name,600000);
+    try{ const fid=await uploadFile(f,f.name,f.type||"application/octet-stream",key,pc=>toast(tl+f.name+" "+pc+"%",600000));
+      (ATT[key]=ATT[key]||[]).push({id:uid(),drive:fid,name:f.name,size:f.size,type:f.type||"",date:RD(),by:who()}); n++; }
+    catch(e){ console.warn("PCC upload",e); if(e.message!=="auth") toast((LANG==="th"?"อัปโหลดไม่สำเร็จ: ":"Upload failed: ")+f.name+(e.message==="unknown_action"?(LANG==="th"?" — ต้องอัปเดต Code.gs เวอร์ชันใหม่ก่อน":" — update Code.gs first"):" ("+e.message+")"),8000); } } }
   finally{ UPLOADING--; }
   render(); if(n) toast((LANG==="th"?"อัปโหลดแล้ว ":"Uploaded ")+n+(LANG==="th"?" ไฟล์":" file(s)")); }
 function attLink(key){ openForm({title:"Add file link",fields:[["name","File name","text","",{req:1}],["url","Link (OneDrive / SharePoint / Drive)","url","",{req:1,full:1,ph:"https://…"}]],
@@ -1960,7 +1973,7 @@ function attLink(key){ openForm({title:"Add file link",fields:[["name","File nam
 async function attOpen(key,id,dl){ const a=(ATT[key]||[]).find(x=>x.id===id); if(!a) return;
   if(a.url){ window.open(safeUrl(a.url),"_blank","noopener"); return; }
   const w=dl?null:window.open("","_blank"); let b=null;
-  if(a.drive){ try{ const r=await api("download",{fileId:a.drive}); b=await (await fetch("data:"+(r.mime||"application/octet-stream")+";base64,"+r.data)).blob(); }catch(e){ if(w) w.close(); toast(LANG==="th"?"เปิดไฟล์ไม่ได้":"Could not open the file",4000); return; } }
+  if(a.drive){ try{ b=await downloadFile(a.drive,(a.size||0)>CHUNK_UP?pc=>toast((LANG==="th"?"กำลังเปิดไฟล์ ":"Opening ")+a.name+" "+pc+"%",600000):null); if((a.size||0)>CHUNK_UP) toast("✓ "+a.name,1500); }catch(e){ if(w) w.close(); toast(LANG==="th"?"เปิดไฟล์ไม่ได้":"Could not open the file",4000); return; } }
   else b=await fGet(id);
   if(!b){ if(w) w.close(); toast(LANG==="th"?"ไม่พบไฟล์ในเบราว์เซอร์นี้ — เปิดจากเครื่องที่อัปโหลด หรือนำเข้าไฟล์สำรอง / index.html ที่มีไฟล์นี้":"File not found in this browser — open it on the computer it was uploaded from, or load a backup / index.html that contains it",6000); return; }
   const u=URL.createObjectURL(b);
