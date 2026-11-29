@@ -984,7 +984,7 @@ function vCalendar(page,lock){
       return `<button class="pf2 ${CAL.proj===p.id?"on":""}" onclick="CAL.proj='${p.id}';render()"><i style="background:${c}"></i><span class="${p.id==="All"?"":"notr"}">${esc(p.name)}</span><span class="mono small" style="margin-left:auto">${n}</span></button>`}).join("")}</div>`}`;
   }
   return `<div class="card ${page?"":"mt"}" id="cal-card">
-   <div class="ctb"><div><h3 style="font-size:18px">${lock?"Project calendar · ":""}${MON[m-1]} ${y}</h3><div class="sub" style="margin:0">${CAL.view==="spans"?"Long bars = multi-day work phases · small tags = events on that day":"Every item in date order · easiest to read"}</div></div>
+   <div class="ctb"><div><h3 style="font-size:18px">${lock?"Project calendar · ":""}${MON[m-1]} ${y}</h3></div>
     <div class="seg" style="margin-left:auto"><button class="${CAL.view==="spans"?"on":""}" onclick="CAL.view='spans';render()">▬ Span bars</button><button class="${CAL.view==="agenda"?"on":""}" onclick="CAL.view='agenda';render()">☰ Agenda</button></div>
     <div style="display:flex;gap:6px"><button class="btn sm" aria-label="Previous month" onclick="CAL.m='${shift(-1)}';CAL.sel='${shift(-1)}-01';render()">‹</button><button class="btn sm" onclick="CAL.m=null;CAL.sel=null;render()">Today</button><button class="btn sm" aria-label="Next month" onclick="CAL.m='${shift(1)}';CAL.sel='${shift(1)}-01';render()">›</button></div></div>
    ${CAL.view==="spans"?`<div class="cfl"><span class="small">Show:</span><button class="tg ${CAL.types.span!==0?"on":""}" style="--ec:#0086C0" onclick="CAL.types.span=CAL.types.span===0?1:0;render()">▬ Work phase</button>${Object.entries(EVT).map(([k,t])=>`<button class="tg ${CAL.types[k]?"on":""}" style="--ec:${t[1]}" onclick="CAL.types.${k}=CAL.types.${k}?0:1;render()">${t[2]} ${t[0]}</button>`).join("")}
@@ -992,11 +992,11 @@ function vCalendar(page,lock){
    <div class="cgrid"><div style="min-width:0">${main}</div><div class="cside">${side}</div></div></div>`;
 }
 function calEventsAll(){ const t=CAL.types,p=CAL.proj; CAL.types={start:1,end:1,doc:1,po:1,exc:1,task:1,span:1}; CAL.proj=p; const r=calEvents(); CAL.types=t; return r; }
-function vCalendarPage(){ return `<div class="page"><div class="ph" style="margin-bottom:12px"><div><h1>Calendar</h1><p>Starts, handovers, approvals, deliveries, exceptions and tasks across all projects</p></div></div>${vCalendar(true)}</div>`; }
+function vCalendarPage(){ return `<div class="page"><div class="ph" style="margin-bottom:12px"><div><h1>Calendar</h1></div></div>${vCalendar(true)}</div>`; }
 
 /* ======================= CRM pipeline (design 6, by job status) ======================= */
 function vPipeline(sel){
-  return `<div class="page"><div class="ph"><div><h1>CRM pipeline</h1><p>Track every job by status · change a status on the board or with the buttons on each card</p></div>
+  return `<div class="page"><div class="ph"><div><h1>CRM pipeline</h1></div>
    <div class="act"><button class="btn" onclick="go('dashboard')">Board view</button><button class="btn pri" onclick="go('project/new/kickoff')">+ New project</button></div></div>
   <div class="kan" style="grid-template-columns:repeat(${CRM.length},minmax(220px,1fr))">${CRM.map((c,i)=>{const it=PROJECTS.filter(p=>p.status===c[0]);const val=it.reduce((a,p)=>a+(p.value||0),0);
    return `<div class="kcol ${sel!=null&&+sel===i?"on":""}"><div class="kh notr"><span style="width:10px;height:10px;border-radius:3px;background:${c[1]}"></span>${c[0]}<span class="cnt mono">${it.length}</span></div>
@@ -1014,7 +1014,7 @@ function vPipeline(sel){
 
 /* ======================= Projects list ======================= */
 function vProjects(){
-  return `<div class="page"><div class="ph"><div><h1>Projects</h1><p>All active contracts</p></div><div class="act"><button class="btn pri" ${dis("project")} onclick="newProject()">+ New project</button></div></div>
+  return `<div class="page"><div class="ph"><div><h1>Projects</h1></div><div class="act"><button class="btn pri" ${dis("project")} onclick="newProject()">+ New project</button></div></div>
   <div class="card"><div class="tw"><table><thead><tr><th>Project</th><th>Customer</th><th>PM</th><th>Stage</th><th>Job status</th><th>Start</th><th>Revised end</th><th>Days left</th><th>Health</th><th></th></tr></thead><tbody>
   ${PROJECTS.map(p=>`<tr class="ck" onclick="go('project/${p.id}/overview')"><td><b class="notr">${esc(p.name)}</b><div class="small notr">${esc(p.scope)}</div></td><td class="notr">${esc(p.company||p.customer)}</td><td>${esc(p.pm)}</td>
    <td>${chip(STAGES[p.stage][0],"c-b",1)}</td><td>${crmPill(p)}</td><td class="mono">${fd(p.start)}</td><td class="mono">${fd(revisedEnd(p))}</td><td>${cdChip(p)}</td><td>${chip(health(p).t,health(p).c)}</td>
@@ -1049,17 +1049,17 @@ function vProject(id,tab){
   if(tab==="overview"){
     const cards=[["Documents",docPct(p),"Approval progress","documents"],["Purchase orders",poPct(p),"Ordered vs approved budget","procurement"],["Delivery",delPct(p),"Received on site","procurement"],["Physical progress",Math.round(a),"PM-verified, plan "+p.plan+"%","engineering"]];
     body=`<div class="g k4">${cards.map(([l,v,n,lk])=>`<a class="card kpi" href="#${lk}" style="color:inherit"><div class="l" style="display:flex">${l}<span style="margin-left:auto">→</span></div><div class="v">${v}%</div>${bar(v)}<div class="n" style="margin-top:6px">${n}</div></a>`).join("")}</div>
-    <div class="card mt"><h3>Project lifecycle</h3><div class="sub">Management milestones, not sequential locks — documents, procurement and engineering overlap where dependencies permit</div>
+    <div class="card mt"><h3>Project lifecycle</h3>
      <div class="life">${STAGES.map((s,i)=>`<div><div class="t"><span>${i+1}</span>${s[0]}</div><p>${s[1]}</p>${chip(STC[p.stages[i]][0],STC[p.stages[i]][1])}</div>`).join("")}</div></div>
     <div class="g c11 mt">${contractCard(p)}${filesCard(p)}</div>${chillerCard(p)}`;
   } else if(tab==="kickoff") return head.replace('<div class="page">','<div class="page">')+vSetupBody(p)+"</div>";
-  else if(tab==="contract") body=`<div class="g c11">${contractCard(p)}<div class="card"><h3>Countdown bands</h3><div class="sub">Configurable in Settings · colour independent of schedule health</div>
+  else if(tab==="contract") body=`<div class="g c11">${contractCard(p)}<div class="card"><h3>Countdown bands</h3>
      <ul class="list">${[[">"+SET.bandGreen,"c-g","Normal monitoring"],[(SET.bandAmber+1)+"–"+SET.bandGreen,"c-a","Review completion plan"],["0–"+SET.bandAmber,"c-r","Daily monitoring"],["< 0","c-od","Overdue — escalate"],["Accepted","c-x","Stop countdown; record completion"]].map(r=>`<li>${chip(r[0]+" d",r[1])}<span class="r">${r[2]}</span></li>`).join("")}</ul></div></div>`;
   else if(tab==="schedule") body=vScheduleBody(p);
   else if(tab==="cost") body=costCard(p);
   else if(tab==="documents") body=projDocs(id);
   else if(tab==="prpo") body=prpoTab(id);
-  else if(tab==="tasks") body=dailyReport(id)+`<div class="card mt"><div class="ch"><div><h3>WBS & weighted progress</h3><div class="sub">PM-verified quantities from the Engineering daily update</div></div></div>${WBS[id]&&WBS[id].length?wbsTable(id):`<div class="empty">No WBS yet</div>`}<div style="margin-top:10px"><a href="#engineering" onclick="ENG.p='${id}'">Open Engineering workspace →</a></div></div>`;
+  else if(tab==="tasks") body=dailyReport(id)+`<div class="card mt"><div class="ch"><div><h3>WBS & weighted progress</h3></div></div>${WBS[id]&&WBS[id].length?wbsTable(id):`<div class="empty">No WBS yet</div>`}<div style="margin-top:10px"><a href="#engineering" onclick="ENG.p='${id}'">Open Engineering workspace →</a></div></div>`;
   else if(tab==="handover") body=handoverTab(p);
   return head+body+"</div>";
 }
@@ -1107,7 +1107,7 @@ function contractCard(p){
   const rows=[["Contract time used","Elapsed calendar days / revised duration",c.used.toFixed(1)+"%"],["Planned progress","From baseline schedule",p.plan+"%"],["Actual progress","PM-verified physical progress",Math.round(a)+"%"],
    ["Schedule variance","Actual − plan",`<span style="color:${v<0?"var(--r-tx)":"inherit"}">${fpp(v)}</span>`],["Approved EOT","Only approved EOT changes the deadline",p.eot+" d"],
    ["Forecast completion","From remaining work + dependencies",`<span style="color:var(--a-tx)">${fd(p.forecast)}</span>`],["Forecast delay","Beyond revised contract end",`<span style="color:${c.delay>0?"var(--r-tx)":"var(--g-tx)"}">${c.delay>0?"+":""}${c.delay} d</span>`]];
-  return `<div class="card"><div class="ch"><div><h3>Contract time control</h3><div class="sub">Countdown colour is separate from schedule health</div></div><button class="btn sm r" ${["PM","GM"].includes(ROLE)?"":"disabled"} onclick="toast('EOT request sent to GM (prototype)')">Request EOT</button></div>
+  return `<div class="card"><div class="ch"><div><h3>Contract time control</h3></div><button class="btn sm r" ${["PM","GM"].includes(ROLE)?"":"disabled"} onclick="toast('EOT request sent to GM (prototype)')">Request EOT</button></div>
    <table><tbody>${rows.map(r=>`<tr><td>${r[0]}<div class="small">${r[1]}</div></td><td class="num">${r[2]}</td></tr>`).join("")}</tbody></table></div>`;
 }
 /* All files of a project, grouped by where they are attached — shown on Overview › Project files and on Documents */
@@ -1121,14 +1121,14 @@ function projFileGroups(pid){ const th=LANG==="th", G=[], P_=P(pid)||{};
   return G; }
 function fileGroupsHTML(G){ return G.map(g=>`<div class="fgrp"><div class="fgh">${g.go?`<button class="lnk2 notr" onclick="${g.go}" title="${LANG==="th"?"ไปที่รายการนี้":"Go to this item"}">${esc(g.label)} ›</button>`:`<span class="notr">${esc(g.label)}</span>`}<span class="small mono">${(ATT[g.key]||[]).length}</span></div><div class="attl">${attRows(g.key,g.ed)}</div></div>`).join(""); }
 function allFilesCard(pid){ const G=projFileGroups(pid), n=G.reduce((s,g)=>s+(ATT[g.key]||[]).length,0), th=LANG==="th";
-  return `<div class="card mt"><div class="ch"><div><h3>${th?"ไฟล์ทั้งหมดของโครงการ":"All project files"}</h3><div class="sub">${th?"รวมไฟล์จากไฟล์โครงการ เอกสาร PR/PO BOQ และส่งมอบ":"From Project files, documents, PR/PO, BOQ and handover"} · ${n} ${th?"ไฟล์":"files"}</div></div>
+  return `<div class="card mt"><div class="ch"><div><h3>${th?"ไฟล์ทั้งหมดของโครงการ":"All project files"}</h3><div class="sub">${n} ${th?"ไฟล์":"files"}</div></div>
    <span class="r"><a class="btn sm" href="#project/${pid}/overview">${th?"ไปที่ไฟล์โครงการ":"Open Project files"} →</a></span></div>
    ${G.length?fileGroupsHTML(G):`<div class="empty">${th?"ยังไม่มีไฟล์":"No files yet"}</div>`}</div>`; }
 /* Project files — links to the project's OneDrive folder and files */
 const FTYPE={"Folder":"📁","Contract / PO":"📄","Drawing":"📐","Schedule":"🗓","Cost sheet":"💰","Report":"📊","Photo":"📷","Other":"📎"};
 function filesCard(p){
   const L=p.files||[], ed=can("project"), k="pf:"+p.id, up=can("project")||can("doc"), U=ATT[k]||[];
-  return `<div class="card" ${up?`ondragover="event.preventDefault();this.classList.add('dz-on')" ondragleave="this.classList.remove('dz-on')" ondrop="attDropZone(event,'${k}')"`:""}><div class="ch"><div><h3>Project files</h3><div class="sub">Upload from your computer or add OneDrive links${up?" · drag files here":""}</div></div><span class="r" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+  return `<div class="card" ${up?`ondragover="event.preventDefault();this.classList.add('dz-on')" ondragleave="this.classList.remove('dz-on')" ondrop="attDropZone(event,'${k}')"`:""}><div class="ch"><div><h3>Project files</h3></div><span class="r" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
     ${PFOLD[p.id]?`<a class="btn sm" href="https://drive.google.com/drive/folders/${encodeURIComponent(PFOLD[p.id])}" target="_blank" rel="noopener" title="Google Drive">📁 Drive folder ↗</a>`:""}${p.folder?`<a class="btn sm" href="${esc(safeUrl(p.folder))}" target="_blank" rel="noopener">📁 Open OneDrive folder ↗</a>`:""}<button class="btn pri sm" ${up?"":'disabled title="No permission"'} onclick="attPick('${k}')">⬆ Upload file</button><button class="btn sm" ${up?"":'disabled title="No permission"'} onclick="attLink('${k}')">+ Add file link</button></span></div>
    ${U.length?`<div class="attl" style="margin-top:8px">${attRows(k,up)}</div>`:""}
    ${(()=>{ const O=projFileGroups(p.id).filter(g=>g.key!==k); return O.length?`<div class="fother"><div class="small" style="font-weight:600;margin:12px 0 2px">${LANG==="th"?"ไฟล์ที่แนบจากส่วนอื่นของโครงการ":"Files attached elsewhere in this project"}</div>${fileGroupsHTML(O)}</div>`:""; })()}
@@ -1146,9 +1146,9 @@ function folderForm(pid){ const p=P(pid);
   openForm({title:"Link OneDrive folder",fields:[["folder","OneDrive folder link","url",p.folder,{full:1,ph:"https://…sharepoint.com/… or https://1drv.ms/…"}]],
    save:v=>{ p.folder=v.folder; }}); }
 function depCard(p){
-  if(p.id!=="ricoh") return `<div class="card"><h3>Critical dependency</h3><div class="sub">Material approval → PO → required on site → confirmed delivery → engineering task</div><div class="empty">No dependency risk detected</div></div>`;
+  if(p.id!=="ricoh") return `<div class="card"><h3>Critical dependency</h3><div class="empty">No dependency risk detected</div></div>`;
   const ros="2027-01-20", conf="2027-01-25", late=dn(conf)-dn(ros);
-  return `<div class="card"><div class="ch"><div><h3>Critical dependency</h3><div class="sub">CHW pump — approval → PO → delivery → installation</div></div><span class="r">${chip("Delivery risk · "+late+" d late","c-r")}</span></div>
+  return `<div class="card"><div class="ch"><div><h3>Critical dependency</h3></div><span class="r">${chip("Delivery risk · "+late+" d late","c-r")}</span></div>
    <div class="chain"><div class="node"><small>Material approval</small><b>CHW pump approved</b><span>10 Nov</span></div><span class="arrow">→</span>
     <div class="node"><small>Purchase order</small><b>PO issued</b><span>—</span></div><span class="arrow">→</span>
     <div class="node a"><small>Required on site</small><b>Per engineering task</b><span>${fds(ros)}</span></div><span class="arrow">→</span>
@@ -1159,7 +1159,7 @@ function depCard(p){
 
 /* ======================= S3 — Project setup & kick off ======================= */
 let SETUP_STEP = 4;
-function vSetup(){ return `<div class="page"><div class="small"><a href="#projects">‹ Projects</a></div><div class="ph" style="margin-top:6px"><div><h1>Project setup & kick off</h1><p>PM creates the project, assigns owners and imports master files</p></div><div class="act"><button class="btn" onclick="toast('Draft saved')">Save draft</button></div></div>${vSetupBody(BLANKP(),true)}</div>`; }
+function vSetup(){ return `<div class="page"><div class="small"><a href="#projects">‹ Projects</a></div><div class="ph" style="margin-top:6px"><div><h1>Project setup & kick off</h1></div><div class="act"><button class="btn" onclick="toast('Draft saved')">Save draft</button></div></div>${vSetupBody(BLANKP(),true)}</div>`; }
 function setDate(id,k,v){ const p=P(id); if(!p) return;
   if(k==="eot"){ p.eot=Math.max(0,+v||0); }
   else { if(!v){ toast("Date is required"); render(); return; } const n=Object.assign({},p,{[k]:v}); if(n.end<n.start){ toast("End date must be after start date"); render(); return; } p[k]=v; if(k==="end"&&(!p.planned||p.planned>v)) p.planned=v; if(!p.forecast) p.forecast=p.planned||v; }
@@ -1179,13 +1179,13 @@ function vSetupBody(p,isNew){
     <label class="f">Approved EOT (days)<input class="mono" type="number" min="0" value="${p.eot}" ${can("project")?"":"readonly"} onchange="setDate('${p.id}','eot',this.value)"></label><label class="f">Revised end (calculated)<input class="mono" readonly value="${fd(c.re)}"></label>
     <label class="f">Planned completion<input readonly value="${fd(p.planned)}"></label><label class="f">Forecast completion<input readonly value="${fd(p.forecast)}"></label></div>
     <div style="margin-top:12px">${canFin()?`<div class="f2"><label class="f">Contract value 🔒<input readonly class="mono" value="${p.value?thb(p.value):"—"}"></label><label class="f">LD rate 🔒<input readonly value="${esc(p.ld||"—")}"></label></div><div class="lock" style="margin-top:4px">Restricted — visible to PM, GM, CEO only</div>`:restricted("Contract value · LD rate")}</div></div>
-   <div class="card"><div class="ch"><div><h3>Import master files</h3><div class="sub">Preview and validate before activation — matched by stable project/task IDs (MS Project UID)</div></div><button class="btn pri sm r" ${ROLE==="PM"||ROLE==="GM"?"":"disabled"} onclick="toast('Revision 2 activated — actuals, daily tasks and baseline preserved')">Activate revision</button></div>
+   <div class="card"><div class="ch"><div><h3>Import master files</h3></div><button class="btn pri sm r" ${ROLE==="PM"||ROLE==="GM"?"":"disabled"} onclick="toast('Revision 2 activated — actuals, daily tasks and baseline preserved')">Activate revision</button></div>
     ${IMPORTS.map(i=>`<div class="att" style="display:flex;gap:10px;align-items:center"><span aria-hidden="true">📄</span><div style="flex:1"><div class="tt">${i.n}</div><div class="meta">${i.f}</div></div>${chip(i.st,i.c)}<button class="btn sm" onclick="toast('Upload → preview (diff) → confirm → activate')">Replace</button></div>`).join("")}
-    <h3 style="font-size:14px;margin-top:8px">Schedule revision preview</h3><div class="sub">rev. 2 vs rev. 1 (example rows)</div>
+    <h3 style="font-size:14px;margin-top:8px">Schedule revision preview</h3>
     <div class="tw"><table><thead><tr><th>Task ID</th><th>Task</th><th>Change</th><th>Handling</th></tr></thead><tbody>${REVPREV.map(r=>`<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td>${chip(r[2],r[3])}</td><td class="small">${r[4]}</td></tr>`).join("")}</tbody></table></div>
-    <p class="small" style="margin-top:8px">Original baseline, actual progress, daily tasks and revision history are always preserved.</p></div>
+    </div>
   </div>
-  <div class="card" style="align-self:start"><div class="ch"><div><h3>Kick off gate</h3><div class="sub">PM completes · GM verifies</div></div><span class="r">${chip(done+" / "+KICK.length,all?"c-g":"c-a")}</span></div>
+  <div class="card" style="align-self:start"><div class="ch"><div><h3>Kick off gate</h3></div><span class="r">${chip(done+" / "+KICK.length,all?"c-g":"c-a")}</span></div>
    ${KICK.map((k,i)=>`<label class="chk"><input type="checkbox" ${st[i]?"checked":""} ${ROLE==="PM"||ROLE==="GM"?"":"disabled"} onchange="(KSTATE['${p.id}']=KSTATE['${p.id}']||[])[${i}]=this.checked?1:0;render()"> ${k}</label>`).join("")}
    <button class="btn pri" style="width:100%;margin-top:10px" ${all&&ROLE==="GM"?"":"disabled"} onclick="const q=P('${p.id}');q.stages[0]='gate';if(q.stage<1){q.stage=1;q.stages[1]='prog';}toast('Kick off gate verified by GM');render()">GM verify gate</button>
    <p class="small" style="margin-top:6px">${!all?"Available when every item is checked":ROLE!=="GM"?"Only GM can verify the gate":"Ready for GM verification"}</p></div>
@@ -1212,15 +1212,15 @@ function vDocuments(){
     if(["Under review","Submitted"].includes(x.status)) auto.push(["Approval follow-up",x.title,"Due "+fds(x.appDue),"c-a",x.id]);
     if(docFilters.Overdue(x)) auto.push(["Overdue notice",x.title,(dn(RD())-dn(x.appDue))+" d overdue","c-r"]);
     if(x.status==="Revise & resubmit") auto.push(["Resubmit task",x.title+" rev. "+nextRev(x.rev),"Open","c-b"]); });
-  return `<div class="page"><div class="ph"><div><h1>Documents</h1><p>${esc(P(DS.p).name)} · submission and approval tracking</p></div>
+  return `<div class="page"><div class="ph"><div><h1>Documents</h1><p class="notr">${esc(P(DS.p).name)}</p></div>
    <div class="act"><select class="role notr" onchange="DS.p=this.value;DS.sel=null;render()">${PROJECTS.map(p=>`<option value="${p.id}" ${DS.p===p.id?"selected":""}>${esc(p.name)}</option>`).join("")}</select>
    <button class="btn" onclick="exportCSV('document-register.csv',[['Doc no','Document','Category','Type','Rev','Owner','Approval due','Status','Files']].concat(D.map(d=>[d.no,d.title,catLabel(catOf(d)),d.type,d.rev,d.owner,d.appDue,d.status,attN('doc:'+DS.p+':'+d.id)])))">Export register</button>
    <button class="btn pri" ${dis("doc")} onclick="docForm('${DS.p}',null,DS.cat!=='All'?DS.cat:'')">+ Add document</button></div></div>
   <div class="g k4">${kpi("Documents",D.length,"In register")}${kpi("Approved",ap,"","var(--g-tx)")}${kpi("Approval progress",(D.length?Math.round(ap/D.length*100):0)+"%","")}${kpi("Overdue",od.length,esc(od.map(x=>x.title).join(", ")),od.length?"var(--r-tx)":"")}</div>
-  <div class="g c21 mt"><div class="card"><h3>Document register</h3><div class="sub">Admin maintains the register · Engineer owns technical content</div>
+  <div class="g c21 mt"><div class="card"><h3>Document register</h3>
     ${catChips(D,DS.p)}<div class="chips" role="group" aria-label="Filter documents" style="margin-bottom:10px">${Object.keys(docFilters).map(k=>`<button class="fc ${DS.f===k?"on":""}" aria-pressed="${DS.f===k}" onclick="DS.f='${k}';render()">${k}<b>${D.filter(docFilters[k]).length}</b></button>`).join("")}</div>
     ${docTable(DS.p)}
-    <h3 style="font-size:14px;margin-top:18px">Generated automatically</h3><div class="sub">No manual daily tasks for Admin — reminders come from the register</div>
+    <h3 style="font-size:14px;margin-top:18px">Generated automatically</h3>
     <ul class="list">${auto.map(a=>`<li><span aria-hidden="true">↻</span><span>${a[0]} · <span class="notr">${esc(a[1])}</span></span><span class="r" style="display:flex;gap:6px;align-items:center">${chip(a[2],a[3])}${a[4]&&APPROVERS.includes(ROLE)?`<button class="btn pri sm" onclick="quickApprove('${DS.p}','${a[4]}')">✓ Approve</button><button class="btn sm" onclick="quickReturn('${DS.p}','${a[4]}')">Return</button>`:""}</span></li>`).join("")||`<li class="small">Nothing to remind</li>`}</ul></div>
    ${d?`<div class="card" style="align-self:start"><div class="ch"><div class="small mono notr">${esc(d.no)} · Rev. ${esc(d.rev)}</div><button class="btn sm r" ${dis("doc")} onclick="docForm('${DS.p}','${d.id}')">✎ Edit</button></div><h3 class="notr" style="font-size:18px;margin:4px 0 8px">${esc(d.title)}</h3>${chip(d.status,STATUS_C[d.status])}
     <dl class="kv" style="margin:14px 0"><dt>Category</dt><dd>${esc(catLabel(catOf(d)))}</dd><dt>Type</dt><dd>${esc(d.type)}</dd><dt>Technical owner</dt><dd class="notr">${esc(d.owner)||"—"}</dd><dt>Submission due</dt><dd class="mono">${fd(d.subDue)}</dd><dt>Actual submission</dt><dd class="mono">${fd(d.actSub)}</dd>
@@ -1284,15 +1284,15 @@ function vProcurement(){
   const alloc=b.pk.reduce((s,k)=>s+k.alloc,0), ordAlloc=b.pk.filter(k=>k.po).reduce((s,k)=>s+k.alloc,0), commit=b.pk.reduce((s,k)=>s+(k.poValue||0),0);
   const k=b.pk.find(x=>x.id===PS.k)||b.pk[0];
   const rem=[]; B.forEach(bb=>bb.pk.forEach(x=>{ if(x.status==="PR issued") rem.push(["Issue PO",x.item,"PR approved","c-a"]); if(x.status==="Pending") rem.push(["Raise PR",x.item,"Pending","c-x"]); if(x.status==="PO issued"&&!x.conf) rem.push(["Confirm delivery date",x.item,dn(x.ros)-dn(RD())<=14?"Due soon":"Open","c-a"]); }));
-  return `<div class="page"><div class="ph"><div><h1>Procurement</h1><p><span class="notr">${esc(P(PS.p).name)}</span> · Final Cost Sheet as procurement master</p></div><div class="act">${psel}${addB}</div></div>
+  return `<div class="page"><div class="ph"><div><h1>Procurement</h1><p class="notr">${esc(P(PS.p).name)}</p></div><div class="act">${psel}${addB}</div></div>
   ${boqCard(PS.p)}
-  <div class="card mt"><div class="ch"><div><h3>PO buckets</h3><div class="sub">From approved Final Cost Sheet · budgets locked</div></div><span class="r mono small">Total THB ${thb(tot)}</span></div>
+  <div class="card mt"><div class="ch"><div><h3>PO buckets</h3></div><span class="r mono small">Total THB ${thb(tot)}</span></div>
    <div class="buckets">${B.map(x=>{const a=x.pk.reduce((s,k)=>s+k.alloc,0),o=x.pk.filter(k=>k.po).reduce((s,k)=>s+k.alloc,0);return `<button class="bk ${x.id===PS.b?"on":""}" onclick="PS.b='${x.id}';PS.k=null;render()"><div style="display:flex"><span class="notr">${esc(x.name)}</span><span style="margin-left:auto" title="Locked budget">🔒</span></div><div class="v">${thb(+x.budget||0)}</div><div class="small">${x.pk.length?`${x.pk.length} sub-packages · ${(x.budget?o/x.budget*100:0).toFixed(1)}% ordered`:"No sub-packages yet"}</div></button>`}).join("")}</div></div>
-  <div class="g c21 mt"><div class="card"><div class="ch"><div><h3>Bucket · <span class="notr">${esc(b.name)}</span></h3><div class="sub">Sub-packages under the approved bucket — one PR → many POs, partial deliveries supported</div></div></div>
+  <div class="g c21 mt"><div class="card"><div class="ch"><div><h3>Bucket · <span class="notr">${esc(b.name)}</span></h3></div></div>
     <div style="display:flex;gap:8px"><button class="btn pri sm" ${dis("po")} onclick="pkForm('${PS.p}','${b.id}')">+ New PR/PO package</button><button class="btn pri sm" ${dis("po")} onclick="poOpen('${PS.p}','${b.id}')">📄 ${LL("Issue PO","ออก PO")}</button><button class="btn sm" ${dis("po")} onclick="bucketForm('${PS.p}','${b.id}')">✎ Edit bucket</button></div>
     <div class="g k3" style="margin:12px 0"><div class="stat"><div class="small">Approved bucket</div><div class="v">${thb0(bud)}</div></div><div class="stat"><div class="small">Allocated</div><div class="v">${thb0(alloc)}</div></div><div class="stat"><div class="small">Ordered allocation</div><div class="v">${thb0(ordAlloc)}</div></div></div>
     <div class="small" style="display:flex"><span>Ordered vs approved bucket</span><span class="mono" style="margin-left:auto">${(bud?ordAlloc/bud*100:0).toFixed(1)}%</span></div>${bar(bud?ordAlloc/bud*100:0)}
-    <p class="small" style="margin:6px 0 12px">Actual commitment uses actual PO values (THB <span class="mono">${thb(commit)}</span>), not allocations. Budget increases require authorization.</p>${poList(PS.p,b)}
+    <p class="small" style="margin:6px 0 12px">Actual commitment THB <span class="mono">${thb(commit)}</span></p>${poList(PS.p,b)}
     ${b.pk.length?`<div class="tw"><table><thead><tr><th>PR/PO sub-package</th><th>Vendor</th><th class="num">Allocated THB</th><th>PR</th><th>PO</th><th>PR/PO status</th><th class="num">Lead time</th><th>Warranty</th></tr></thead><tbody>${b.pk.map(x=>`<tr class="ck ${k&&k.id===x.id?"sel":""}" onclick="PS.k='${x.id}';render()"><td><b class="notr">${esc(x.item)}</b>${attN("pk:"+PS.p+":"+x.id)?` <span class="small">📎 ${attN("pk:"+PS.p+":"+x.id)}</span>`:""}</td><td class="small notr">${esc(x.vendor)||"—"}</td><td class="num">${thb0(+x.alloc||0)}</td><td class="mono small notr">${esc(x.pr)||"—"}</td><td class="mono small notr">${esc(x.po)||"—"}</td><td>${chip(x.status,PK_C[x.status])}</td><td class="num mono small">${leadTxt(x)}</td><td class="small notr">${esc(x.warranty)||"—"}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No sub-packages yet — create the first PR/PO package under this bucket</div>`}</div>
    <div class="g" style="align-content:start">
     ${k?`<div class="card"><div class="ch"><div><h3>PR/PO record</h3><div class="sub notr">${esc(k.item)}</div></div><span class="r">${chip(k.status,PK_C[k.status])}</span></div>
@@ -1300,9 +1300,9 @@ function vProcurement(){
       <dt>PR no. / approval</dt><dd class="mono notr">${esc(k.pr)||"—"}</dd><dt>PO no.</dt><dd class="mono notr">${esc(k.po)||"—"}</dd><dt>PO date</dt><dd class="mono">${fd(k.poDate)}</dd><dt>Lead time</dt><dd class="mono">${leadTxt(k)}</dd><dt>Expected delivery</dt><dd class="mono">${pkEta(k)?fd(pkEta(k)):"—"}</dd><dt>Warranty</dt><dd class="notr">${esc(k.warranty)||"—"}</dd><dt>Warranty end</dt><dd class="mono">${fd(k.wEnd)}</dd><dt>Actual PO value</dt><dd class="mono">${k.poValue?thb(k.poValue):"—"}</dd>
       <dt>Required on site</dt><dd class="mono">${fd(k.ros)}</dd><dt>Confirmed delivery</dt><dd class="mono">${fd(k.conf)}</dd><dt>Received qty</dt><dd class="notr">${esc(k.recv)||"0"} / ${esc(k.qty)||"—"}</dd><dt>Linked task</dt><dd class="notr">${esc(k.task)||"—"}</dd><dt>Owner</dt><dd class="notr">${esc(k.owner)||"—"}</dd>
       <dt>Evidence</dt><dd>${k.link?`<a href="${esc(safeUrl(k.link))}" target="_blank" rel="noopener">Open file ↗</a>`:"—"}</dd></dl>
-     <h3 style="font-size:14px;margin-top:12px">Files</h3><div class="sub">Quotation, PO, delivery note, warranty certificate</div>${attList("pk:"+PS.p+":"+k.id,can("po"))}
+     <h3 style="font-size:14px;margin-top:12px">Files</h3>${attList("pk:"+PS.p+":"+k.id,can("po"))}
      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn pri sm" ${dis("po")} onclick="pkForm('${PS.p}','${b.id}','${k.id}')">✎ Edit / record delivery</button>${k.po&&findPO(PS.p,k.po)?`<button class="btn sm" onclick="poView('${PS.p}','${b.id}','${esc(k.po)}')">📄 PO PDF</button>`:""}<button class="btn sm" ${dis("task")} onclick="excForm(null,{p:'${PS.p}',title:${esc(JSON.stringify("Delivery issue — "+k.item)).replace(/'/g,"&#39;")}})">Report issue</button></div></div>`:""}
-    <div class="card"><h3>Purchasing reminders</h3><div class="sub">Generated from required-on-site dates</div><ul class="list">${rem.map(r=>`<li><span>${r[0]} · <span class="notr">${esc(r[1])}</span></span><span class="r">${chip(r[2],r[3])}</span></li>`).join("")||`<li class="small">Nothing to remind</li>`}</ul></div>
+    <div class="card"><h3>Purchasing reminders</h3><ul class="list">${rem.map(r=>`<li><span>${r[0]} · <span class="notr">${esc(r[1])}</span></span><span class="r">${chip(r[2],r[3])}</span></li>`).join("")||`<li class="small">Nothing to remind</li>`}</ul></div>
    </div></div></div>`;
 }
 
@@ -1382,20 +1382,20 @@ function vEngineering(){
   DAILY=dailyOf(ENG.p,ENG.d);
   const left=DAILY.tasks.filter(t=>t.planned-t.done>0), W=WBS[ENG.p]||[], wsum=W.reduce((s,m)=>s+(+m.w||0),0), pn=esc(pname(ENG.p));
   return `<div class="page"><div class="ph"><div><h1>Engineering</h1><p class="notr">${pn}</p></div><div class="act"><select class="role notr" onchange="ENG.p=this.value;ENG.d=null;render()">${PROJECTS.map(p=>`<option value="${p.id}" ${ENG.p===p.id?"selected":""}>${esc(p.name)}</option>`).join("")}</select><button class="btn" onclick="go('site')">📱 Mobile site view</button></div></div>
-  <div class="card"><div class="ch"><div><h3>WBS & weighted progress</h3><div class="sub">Daily quantities roll up → sub-task → major task → project. Summary tasks never double-count. Only PM-verified quantities count.</div></div><span class="r" style="display:flex;gap:8px;align-items:center">${W.length?chip("Weights total "+wsum+"%",wsum===100?"c-g":"c-a"):""}<button class="btn pri sm" ${dis("wbs")} onclick="wbsForm('${ENG.p}')">+ Major task</button></span></div>${W.length?wbsTable(ENG.p,true):`<div class="empty">No WBS yet — add major tasks (weights should total 100%)</div>`}</div>
+  <div class="card"><div class="ch"><div><h3>WBS & weighted progress</h3></div><span class="r" style="display:flex;gap:8px;align-items:center">${W.length?chip("Weights total "+wsum+"%",wsum===100?"c-g":"c-a"):""}<button class="btn pri sm" ${dis("wbs")} onclick="wbsForm('${ENG.p}')">+ Major task</button></span></div>${W.length?wbsTable(ENG.p,true):`<div class="empty">No WBS yet — add major tasks (weights should total 100%)</div>`}</div>
   <div class="g c21 mt"><div class="card"><div class="ch"><div><h3>Daily task update</h3><div class="sub notr">${pn}</div></div><span class="r" style="display:flex;gap:6px;align-items:center"><select class="role mono" onchange="ENG.d=this.value;render()">${dates.map(d=>`<option value="${d}" ${d===ENG.d?"selected":""}>${fd(d)}</option>`).join("")}</select>${chip("Due "+DAILY.due,"c-a")}</span></div>
     ${dailyRows(false)}
     <div class="f2" style="margin-top:12px"><label class="f">Today work<textarea rows="3" ${DAILY.status==="Draft"?"":"readonly"} oninput="DAILY.today=this.value" placeholder="[Work completed today]">${esc(DAILY.today)}</textarea></label><label class="f">Tomorrow plan<textarea rows="3" ${DAILY.status==="Draft"?"":"readonly"} oninput="DAILY.tomorrow=this.value" placeholder="[Planned work for tomorrow]">${esc(DAILY.tomorrow)}</textarea></label></div>
     <label class="f" style="margin-top:10px">Issue / blocker<input oninput="DAILY.blocker=this.value" value="${esc(DAILY.blocker)}" placeholder="[None]"></label>
     <label class="f" style="margin-top:10px">Site photos link (album / folder URL)<input type="url" oninput="DAILY.photos=this.value" value="${esc(DAILY.photos)}" placeholder="https://…"></label>${DAILY.photos?`<div class="small" style="margin-top:4px"><a href="${esc(safeUrl(DAILY.photos))}" target="_blank" rel="noopener">Open photos ↗</a></div>`:""}
-    <p class="small" style="margin-top:8px">Unfinished tasks carry forward automatically · history kept per date</p>
+    
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" ${DAILY.status==="Draft"&&can("daily")?"":"disabled"} onclick="dailyForm()">+ Add daily task</button><button class="btn pri sm" ${DAILY.status==="Draft"&&can("daily")?"":"disabled"} onclick="submitDaily()">Submit for PM verification</button></div></div>
    <div class="g" style="align-content:start"><div class="card"><div class="ch"><div><h3>Carried forward</h3><div class="sub">To ${fds(addDays(DAILY.date,1))}</div></div><span class="r">${chip(left.length+" tasks","c-b")}</span></div>
      <ul class="list">${left.map(t=>`<li><span class="notr">${esc(t.name)}</span><span class="r mono small">${+(t.planned-t.done).toFixed(2)} ${esc(t.unit)} left</span></li>`).join("")||`<li class="small">Nothing carried forward</li>`}</ul></div>
     <div class="card"><div class="ch"><h3>PM verification</h3><span class="r">${dailyStatusChip()}</span></div>
-     <p class="small" style="margin:8px 0">Progress counts toward reports only after the PM verifies quantities and site photos (target 17:30).</p>
+     
      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" ${DAILY.status==="Submitted"&&(ROLE==="PM"||ROLE==="GM")?"":"disabled"} onclick="verifyDaily()">Verify quantities</button>${DAILY.status==="Submitted"&&(ROLE==="PM"||ROLE==="GM")?`<button class="btn sm" onclick="DAILY.status='Draft';render();toast('Returned to engineer')">Return to draft</button>`:""}</div>
-     ${DAILY.status==="Submitted"&&ROLE!=="PM"&&ROLE!=="GM"?`<p class="small" style="margin-top:6px">Switch role to PM to verify</p>`:""}</div></div></div></div>`;
+     ${DAILY.status==="Submitted"&&ROLE!=="PM"&&ROLE!=="GM"?``:""}</div></div></div></div>`;
 }
 
 /* ======================= Project Scheduled Plan (MS Project baseline · Gantt) ======================= */
@@ -1419,7 +1419,7 @@ function schedSpans(){ const out=[]; Object.keys(SCHED).forEach(pid=>{ if(!P(pid
 function vScheduleBody(p){
   const pid=p.id, R=schedRows(pid), ed=can("sched");
   const tools=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri sm" ${dis("sched")} onclick="schedForm('${pid}')">+ Add task</button><button class="btn sm" ${dis("sched")} onclick="document.getElementById('impFile').click()">📥 Import PDF / MS Project</button><input type="file" id="impFile" hidden accept=".pdf,.xml,.csv,.mpp" onchange="schedImportFile('${pid}',this)"><button class="btn sm" ${dis("sched")} onclick="schedPaste('${pid}')">📋 Paste from Excel</button>${R.length?`<button class="btn sm" onclick="schedCSV('${pid}')">Export CSV</button>`:""}</div>`;
-  if(!R.length) return `<div class="card"><div class="ch"><div><h3>Project scheduled plan</h3><div class="sub">Tasks from the MS Project baseline · Gantt view</div></div></div>${tools}<div class="empty">No schedule yet — import a PDF or MS Project file (.xml / .csv), add tasks, or paste rows from Excel</div></div>`;
+  if(!R.length) return `<div class="card"><div class="ch"><div><h3>Project scheduled plan</h3></div></div>${tools}<div class="empty">No schedule yet — import a PDF or MS Project file (.xml / .csv), add tasks, or paste rows from Excel</div></div>`;
   const c=schedCalc(pid), rd=dn(RD()), zt=R.find(t=>t.id===SC.zoom[pid]&&t.start), win=SC.win[pid], sel=R.find(t=>t.id===SC.sel[pid]);
   const p0=dn(R.reduce((m,t)=>t.start&&t.start<m?t.start:m,"9999-12-31")), p1=dn(R.reduce((m,t)=>t.finish&&t.finish>m?t.finish:m,"0000-01-01"));
   let r0,r1; if(win){ r0=dn(win.start); r1=r0+win.span-1; } else if(zt){ r0=dn(zt.start); r1=dn(zt.finish); } else { r0=p0; r1=p1; }
@@ -1455,7 +1455,7 @@ function vScheduleBody(p){
     <div><div class="l">Actual (% complete)</div><div class="v" style="color:${c?(c.act>=c.plan?"var(--g-tx)":"var(--r-tx)"):"inherit"}">${c?c.act.toFixed(1)+"%":"—"}</div><div class="n">Duration-weighted from schedule</div></div>
     <div><div class="l">Late tasks</div><div class="v" style="color:${lateN?"var(--r-tx)":"var(--g-tx)"}">${lateN}</div><div class="n">${lateN?"Finish date passed, not 100%":"No late tasks"}</div></div></div>
   <div class="sched-wrap mt"><div class="card" style="flex:999 1 640px;min-width:0">
-   <div class="ch" style="flex-wrap:wrap"><div><h3>Project scheduled plan</h3><div class="sub"><span class="mono">${fd(isoOf(r0))} → ${fd(isoOf(r1))}</span>${zt&&!win?` · ⤢ <span class="notr">${esc(zt.name)}</span>`:""} · <span>Click a task to update daily progress</span></div></div>
+   <div class="ch" style="flex-wrap:wrap"><div><h3>Project scheduled plan</h3><div class="sub"><span class="mono">${fd(isoOf(r0))} → ${fd(isoOf(r1))}</span>${zt&&!win?` · ⤢ <span class="notr">${esc(zt.name)}</span>`:""}</div></div>
     <span class="r" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
      <span class="seg" role="group" aria-label="Timeline range"><button class="${!win&&!zt?"on":""}" onclick="schedWin('${pid}',0)">Whole project</button><button class="${win&&win.span===60?"on":""}" onclick="schedWin('${pid}',60)">60 days</button><button class="${win&&win.span===14?"on":""}" onclick="schedWin('${pid}',14)">14 days</button></span>
      ${win?`<button class="btn sm" aria-label="Earlier" onclick="schedShift('${pid}',-1)">‹</button><button class="btn sm" aria-label="Later" onclick="schedShift('${pid}',1)">›</button>`:""}
@@ -1622,7 +1622,6 @@ function impModal(){ if(!IMP) return ""; const has=(SCHED[IMP.pid]||[]).length;
   return `<div class="mdl"><div class="mdlc" style="width:min(1100px,100%)" role="dialog" aria-label="Import schedule">
    <div class="ch" style="margin-bottom:6px"><div><h3 style="font-size:19px">Check before importing</h3><div class="sub notr" style="margin:2px 0 0">${esc(IMP.src)} · ${IMP.rows.length} ${LANG==="th"?"แถว":"rows"}</div></div><button class="btn sm r" aria-label="Close" onclick="IMP=null;render()">✕</button></div>
    ${IMP.rows.some(r=>!String(r.name||"").trim())?`<div class="banner" style="margin:6px 0"><span>⚠ ${IMP.rows.filter(r=>!String(r.name||"").trim()).length} ${LANG==="th"?"แถวอ่านชื่องานจาก PDF ไม่ได้ (มักเป็นฟอนต์ภาษาไทย) — พิมพ์ชื่อในช่องสีแดง หรือใช้ 📋 วางจาก Excel / ไฟล์ XML เพื่อได้ชื่อภาษาไทยครบ":"rows have no name — the PDF font did not give readable (often Thai) text. Type the names in the red boxes, or use 📋 Paste from Excel / the XML file for exact Thai names"}</span></div>`:""}
-   <p class="small" style="margin:6px 0 10px">${IMP.kind==="pdf"?"Names are read from the PDF text — Thai vowels and tone marks sometimes come out wrong. Fix any name in the table, or import the MS Project XML for exact names.":"Edit names or levels here if needed. Summary tasks are worked out from the levels."}</p>
    <div class="tw" style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:8px"><table class="gantt"><thead><tr><th>#</th><th>Level</th><th>Task</th><th>Start</th><th>Finish</th><th class="num">%</th><th>Pred.</th></tr></thead><tbody>
    ${IMP.rows.map((r,i)=>`<tr><td class="mono small">${i+1}</td><td><input type="number" min="0" max="5" value="${r.lvl}" aria-label="Level" style="width:52px;border:1px solid var(--line);border-radius:6px;padding:4px" oninput="IMP.rows[${i}].lvl=+this.value||0"></td>
      <td style="min-width:320px"><input class="notr" value="${esc(r.name)}" aria-label="Task" placeholder="${LANG==="th"?"พิมพ์ชื่องาน":"Type the task name"}" style="width:100%;border:1px solid ${String(r.name||"").trim()?"var(--line)":"var(--r-tx)"};border-radius:6px;padding:5px 7px;margin-left:${r.lvl*14}px;max-width:calc(100% - ${r.lvl*14}px)" oninput="IMP.rows[${i}].name=this.value"></td>
@@ -1673,9 +1672,9 @@ function myTasksList(){
 }
 function vActions(forceTasks){
   const view=forceTasks?"tasks":AC_VIEW, my=MYTASKS.filter(t=>!t.done).length;
-  return `<div class="page"><div class="ph"><div><h1>${forceTasks?"My Tasks":"Action Center"}</h1><p>My Tasks vs Action Required — each issue has owner, due date, impact, resolution and evidence</p></div>
+  return `<div class="page"><div class="ph"><div><h1>${forceTasks?"My Tasks":"Action Center"}</h1></div>
    ${forceTasks?`<div class="act"><button class="btn pri" ${dis("task")} onclick="taskForm()">+ Add task</button></div>`:`<div class="act"><button class="btn" ${dis("task")} onclick="taskForm()">+ Add task</button><button class="btn pri" ${dis("task")||(PROJECTS.length?"":"disabled")} onclick="excForm()">+ New issue</button><div class="seg"><button class="${view==="tasks"?"on":""}" onclick="AC_VIEW='tasks';render()">My Tasks · ${my}</button><button class="${view==="required"?"on":""}" onclick="AC_VIEW='required';render()">Action Required · ${openExc().length}</button></div></div>`}</div>
-  <div class="g c21"><div class="card">${view==="tasks"?`<h3>My Tasks</h3><div class="sub">Individual work queue — generated from registers, daily rhythm and verification queue</div>${myTasksList()}`:
+  <div class="g c21"><div class="card">${view==="tasks"?`<h3>My Tasks</h3>${myTasksList()}`:
    `<div class="ch"><h3>Action Required</h3><span class="r small">Management exception queue · close only after verification</span></div>
    <div class="tw" style="margin-top:10px"><table><thead><tr><th>Issue</th><th>Impact</th><th>Owner</th><th>Due</th><th>Escalated to</th><th>Resolution / evidence</th><th></th></tr></thead><tbody>
    ${EXC.map(e=>{const l=escLevel(e);return `<tr class="ck" onclick="excForm('${e.id}')"><td><b class="notr">${esc(e.title)}</b><div class="small notr">${esc(pname(e.p))}</div></td><td class="small notr" style="max-width:220px">${esc(e.impact)}</td><td class="notr">${esc(e.owner)}</td><td class="mono">${fds(e.due)}</td>
@@ -1688,17 +1687,17 @@ function vActions(forceTasks){
       return `<div class="card"><div class="ch"><h3>Verification queue</h3><span class="r">${chip(q.length+" waiting",q.length?"c-a":"c-x")}</span></div><ul class="list">${q.map(v=>`<li class="ck" style="cursor:pointer" onclick="${v[3]}"><div><b style="font-size:13px">${v[0]}</b><div class="small notr">${esc(v[1])}</div></div></li>`).join("")||`<li class="small">Nothing waiting</li>`}</ul></div>`;})()}
     <div class="card"><div class="ch"><h3>Escalation rules</h3><span class="r">${chip("Proposed","c-x")}</span></div><ul class="list">
      <li>${chip("Owner","c-a")}<span class="r small">Due within ${SET.dueSoonDays} days</span></li><li>${chip("Owner + PM","c-r")}<span class="r small">Overdue</span></li><li>${chip("Owner + PM + GM","c-od")}<span class="r small">Overdue > ${SET.gmAfterDays} days</span></li></ul>
-     <p class="small">Also alerts: missing daily update, late verification, budget overrun, forecast contract delay.</p></div>
+     </div>
     <div class="card"><div class="ch"><h3>Daily rhythm</h3><span class="r">${chip("Proposed","c-x")}</span></div><ul class="list">${SET.rhythm.map(r=>`<li><span class="mono" style="width:48px">${r[0]}</span><span>${r[1]}</span></li>`).join("")}</ul></div>
    </div></div></div>`;
 }
 
 /* ======================= S9 — Reports & cost control ======================= */
 function costCard(p){
-  if(!canFin()) return `<div class="card"><h3>Cost control</h3><div class="sub">Estimate from approved cost sheet</div>${restricted("Contract value, cost and margin")}</div>`;
+  if(!canFin()) return `<div class="card"><h3>Cost control</h3>${restricted("Contract value, cost and margin")}</div>`;
   if(!p.approved) return `<div class="card"><h3>Cost control · ${esc(p.name)}</h3><div class="empty">Contract value / Cost Approved not entered yet</div></div>`;
   const gp=(+p.value||0)-p.approved, commit=(BUCKETS[p.id]||[]).reduce((s,b)=>s+b.pk.reduce((a,k)=>a+(k.poValue||0),0),0);
-  return `<div class="card"><div class="ch"><div><h3>Cost control · ${esc(p.name)}</h3><div class="sub">Estimate from approved cost sheet — not realized profit ${p.supplied?"· <b>supplied data</b>":""}</div></div><span class="r small">🔒 PM · GM · CEO only</span></div>
+  return `<div class="card"><div class="ch"><div><h3>Cost control · ${esc(p.name)}</h3>${p.supplied?`<div class="sub"><b>supplied data</b></div>`:""}</div><span class="r small">🔒 PM · GM · CEO only</span></div>
    <div class="g k3"><div class="card kpi"><div class="l">Contract value</div><div class="v">${((+p.value||0)/1e6).toFixed(2)}<span style="font-size:16px"> M</span></div><div class="n mono">THB ${thb(+p.value||0)}</div></div>
     <div class="card kpi"><div class="l">Approved cost</div><div class="v">${(p.approved/1e6).toFixed(2)}<span style="font-size:16px"> M</span></div><div class="n mono">THB ${thb(p.approved)}</div></div>
     <div class="card kpi"><div class="l">Gross margin (est.)</div><div class="v" style="color:${gp<0?"var(--r-tx)":"var(--g-tx)"}">${p.value?(gp/p.value*100).toFixed(2):"0.00"}%</div><div class="n mono">Est. GP THB ${thb(gp)}</div></div></div>
@@ -1712,17 +1711,17 @@ function repVals(p,d){ const today=localISO(new Date()), sv=k=>SNAP[k]&&SNAP[k][
 function repCSV(d){ exportCSV("daily-operations-"+d+".csv",[["Project","Days left","Previous %","Report date %","Increase pp","Plan %"]].concat(PROJECTS.map(p=>{const v=repVals(p,d);return [p.name,daysLeft(p),v.y==null?"":Math.round(v.y),v.now==null?"":Math.round(v.now),v.inc==null?"":Math.round(v.inc),p.plan];}))); }
 function vReports(costOnly){
   const d=REP_DATE||RD();
-  if(costOnly) return `<div class="page"><div class="ph"><div><h1>Cost Control</h1><p>Budget · commitment · forecast — restricted to PM, GM, CEO</p></div></div><div class="g">${PROJECTS.filter(p=>p.approved).map(costCard).join("")}</div></div>`;
+  if(costOnly) return `<div class="page"><div class="ph"><div><h1>Cost Control</h1></div></div><div class="g">${PROJECTS.filter(p=>p.approved).map(costCard).join("")}</div></div>`;
   const rows=PROJECTS.map(p=>{const v=repVals(p,d);return [p,v.now,v.inc,v.y];});
-  return `<div class="page"><div class="ph"><div><h1>Reports & cost control</h1><p>Single entry, multiple outputs — generated from the shared workspace</p></div></div>
-  <div class="card"><div class="ch"><div><h3>Daily Operations Report</h3><div class="sub">Automatic snapshot 18:00 · history viewable by date · Email / Teams delivery Phase 2</div></div>
+  return `<div class="page"><div class="ph"><div><h1>Reports & cost control</h1></div></div>
+  <div class="card"><div class="ch"><div><h3>Daily Operations Report</h3></div>
    <div class="r act" style="display:flex;gap:8px;flex-wrap:wrap"><input type="date" class="role mono" value="${d}" onchange="REP_DATE=this.value;render()"><button class="btn sm" onclick="print()">PDF</button>
     <button class="btn sm" onclick="repCSV('${d}')">Excel</button>
     <button class="btn pri sm" onclick="toast('Send via Email / Teams — Phase 2')">Send</button></div></div>
    <div class="tw"><table><thead><tr><th>Project</th><th>Days left</th><th class="num">Yesterday</th><th class="num">Today</th><th class="num">Increase</th><th>Progress</th></tr></thead><tbody>
    ${rows.map(([p,a,inc,y])=>`<tr><td><b class="notr">${esc(p.name)}</b></td><td>${cdChip(p)}</td><td class="num">${y==null?"—":Math.round(y)+"%"}</td><td class="num">${a==null?"—":Math.round(a)+"%"}</td><td class="num" style="color:${inc!=null&&inc<0?"var(--r-tx)":"var(--g-tx)"}">${inc==null?"—":(inc>=0?"+":"")+Math.round(inc)+" pp"}</td>
     <td style="min-width:200px"><div class="bar" style="height:9px"><i class="y" style="width:${Math.min(y||0,a||0)}%"></i><i class="t" style="left:${Math.min(y||0,a||0)}%;width:${Math.max(0,inc||0)}%;border-radius:0 9px 9px 0"></i></div></td></tr>`).join("")}</tbody></table></div>
-   <p class="small" style="margin-top:8px">Each report also carries: planned vs actual, document & procurement progress, today work, tomorrow plan, overdue actions, verification status.</p></div>
+   </div>
   <div class="mt">${PROJECTS.filter(p=>p.approved).map(costCard).join("")}</div></div>`;
 }
 
@@ -1730,38 +1729,38 @@ function vReports(costOnly){
 function vSettings(){
   const cs=["Admin","GM"].includes(ROLE), ro=cs?"":"disabled";
   const inp=(k,l,t)=>k==="reportDate"?`<label class="f">${l}<input class="mono" type="date" value="${SET[k]}" onchange="SET.reportDate=this.value||localISO(new Date());RD_AUTO=SET.reportDate===localISO(new Date());render()"></label>`:`<label class="f">${l}<input class="mono" type="${t||"number"}" value="${SET[k]}" ${ro} onchange="SET['${k}']=${t?"this.value":"+this.value"};render()"></label>`;
-  return `<div class="page"><div class="ph"><div><h1>Settings</h1><p>Open decisions are configurable, not hard-coded (§14)</p></div></div>
-  <div class="g c11"><div class="card"><h3>Language</h3><div class="sub">ภาษา · interface language</div>
+  return `<div class="page"><div class="ph"><div><h1>Settings</h1></div></div>
+  <div class="g c11"><div class="card"><h3>Language</h3>
     <div class="seg"><button class="${LANG==="en"?"on":""}" onclick="setLang('en')">English</button><button class="${LANG==="th"?"on":""}" onclick="setLang('th')">ภาษาไทย</button></div></div>
-   <div class="card"><h3>Screen size</h3><div class="sub">Auto fits the app to the screen; or pick a fixed size</div>
+   <div class="card"><h3>Screen size</h3>
     <div class="seg">${[["auto","Auto"],["0.9","90%"],["1","100%"],["1.1","110%"],["1.25","125%"]].map(([v,l])=>`<button class="${SET.uiScale===v?"on":""}" onclick="SET.uiScale='${v}';try{localStorage.setItem('pcc-scale','${v}')}catch(e){};render()">${l}</button>`).join("")}</div>
     <p class="small" style="margin-top:8px">Current: ${Math.round((SET.uiScale==="auto"?autoScale():+SET.uiScale)*100)}% · window ${window.innerWidth}px</p></div>
-   ${!CONFIG.LOGIN?`<div class="card"><h3>Your name</h3><div class="sub">Recorded in history and the Log sheet</div>
+   ${!CONFIG.LOGIN?`<div class="card"><h3>Your name</h3>
     <div style="display:flex;gap:8px"><label class="f" style="flex:1;margin:0"><input id="myName" class="notr" value="${esc(USER)}" placeholder="Name, e.g. Somchai K." onkeydown="if(event.key==='Enter')saveMe()"></label><button class="btn pri" onclick="saveMe()">Save</button></div>
-    <label class="f" style="margin-top:10px">${LANG==="th"?"ระดับ":"Level"}<select onchange="setRole(this.value)">${Object.keys(LEVELS).map(r=>`<option value="${r}" ${r===LEVEL?"selected":""}>${esc(LEVELS[r])}</option>`).join("")}</select></label></div>`:`<div class="card"><h3>Account</h3><div class="sub">Name and role come from the Users sheet</div>
+    <label class="f" style="margin-top:10px">${LANG==="th"?"ระดับ":"Level"}<select onchange="setRole(this.value)">${Object.keys(LEVELS).map(r=>`<option value="${r}" ${r===LEVEL?"selected":""}>${esc(LEVELS[r])}</option>`).join("")}</select></label></div>`:`<div class="card"><h3>Account</h3>
     <dl class="kv"><dt>Name</dt><dd class="notr">${esc(USER)}</dd><dt>Email</dt><dd class="notr">${esc(EMAIL)}</dd><dt>Role</dt><dd>${esc(ROLES[ROLE]||ROLE)}</dd></dl>
     <button class="btn" style="margin-top:10px" onclick="signOut()">Sign out</button></div>`}
-   <div class="card"><h3>Team (project managers)</h3><div class="sub">Shown in the Project manager list</div>
+   <div class="card"><h3>Team (project managers)</h3>
     <ul class="list">${Object.keys(OWNERS).map(k=>`<li>${avatar(k,26)}<span class="notr">${esc(OWNERS[k][1])}</span><span class="r"><button class="btn sm" ${dis("project")} onclick="delOwner('${k}')">Remove</button></span></li>`).join("")||`<li class="small">No team members yet</li>`}</ul>
     <div style="display:flex;gap:8px;margin-top:10px"><input id="newOwner" class="notr" style="flex:1" placeholder="Name, e.g. Somchai K." onkeydown="if(event.key==='Enter')addOwner()"><button class="btn pri" ${dis("project")} onclick="addOwner()">Add</button></div></div>
-   <div class="card"><h3>Data</h3><div class="sub">Shared database (Google Sheets) · saved automatically for everyone</div>
+   <div class="card"><h3>Data</h3>
     <p class="small">${PROJECTS.length} projects · ${Object.values(DOCS).reduce((s,l)=>s+l.length,0)} documents · ${Object.values(BUCKETS).reduce((s,l)=>s+l.reduce((a,b)=>a+b.pk.length,0),0)} PR/PO packages${LAST_SAVE?" · saved "+LAST_SAVE.toLocaleTimeString():""}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" onclick="exportDB()">⬇ Export backup (.json)</button>${ROLE==="GM"?`<label class="btn" style="cursor:pointer">⬆ Import backup<input type="file" accept=".json,application/json" hidden onchange="importDB(this)"></label><button class="btn" style="color:var(--r-tx)" onclick="clearDB()">Clear all data</button>`:""}</div>
-    <p class="small" style="margin-top:8px">Attached files are kept in the Drive folder “McEnergy PCC files”. A backup .json holds the data only.</p>
+    
     <p class="small mono" style="margin-top:8px">McEnergy PCC v${APP_VERSION}</p></div>
-   <div class="card"><h3>Schedule status (SPI)</h3><div class="sub">SPI = actual progress ÷ planned progress</div><div class="f2"><label class="f">On track: SPI at least<input class="mono" type="number" step="0.01" value="${SET.spiGreen}" ${ro} onchange="SET.spiGreen=+this.value||0.95;render()"></label><label class="f">At risk: SPI at least<input class="mono" type="number" step="0.01" value="${SET.spiAmber}" ${ro} onchange="SET.spiAmber=+this.value||0.85;render()"></label></div></div>
-   <div class="card"><h3>${LL("Company & purchase order","ข้อมูลบริษัทและใบสั่งซื้อ")}</h3><div class="sub">${LL("Printed on every PO","แสดงบนหัวใบ PO ทุกใบ")}</div>
+   <div class="card"><h3>Schedule status (SPI)</h3><div class="f2"><label class="f">On track: SPI at least<input class="mono" type="number" step="0.01" value="${SET.spiGreen}" ${ro} onchange="SET.spiGreen=+this.value||0.95;render()"></label><label class="f">At risk: SPI at least<input class="mono" type="number" step="0.01" value="${SET.spiAmber}" ${ro} onchange="SET.spiAmber=+this.value||0.85;render()"></label></div></div>
+   <div class="card"><h3>${LL("Company & purchase order","ข้อมูลบริษัทและใบสั่งซื้อ")}</h3>
     <div class="f2">${[["name",LL("Company name","ชื่อบริษัท")],["tax",LL("Tax ID","เลขประจำตัวผู้เสียภาษี")],["addr",LL("Address","ที่อยู่")],["phone",LL("Phone","โทรศัพท์")],["fax",LL("Fax","โทรสาร")],["email",LL("E-mail","อีเมล")]].map(([k,l])=>`<label class="f"${k==="addr"?' style="grid-column:1/-1"':""}>${l}<input class="notr" value="${esc(company()[k])}" ${cs?"":"disabled"} onchange="SET.company=Object.assign({},SET.company||{},{${k}:this.value});render()"></label>`).join("")}
      <label class="f">${LL("PO prefix","คำนำหน้าเลข PO")}<input class="mono" value="${esc(poPrefix())}" ${cs?"":"disabled"} onchange="SET.poPrefix=this.value.trim().toUpperCase()||'POMCE';render()"></label><label class="f">${LL("Next PO no.","เลข PO ถัดไป")}<input class="mono" readonly value="${esc(nextPONo())}"></label>
      <label class="f">${LL("PO design","แบบใบ PO")}<select ${cs?"":"disabled"} onchange="SET.poTemplate=this.value;render()">${PO_TPL.map(([k,l])=>`<option value="${k}" ${poTpl()===k?"selected":""}>${LL("Design","แบบ")} ${k} · ${l}</option>`).join("")}</select></label></div></div>
-   <div class="card"><h3>BOQ approvers</h3><div class="sub">Sign the Final Cost before PR / PO · separate names with a comma</div>
+   <div class="card"><h3>BOQ approvers</h3>
     <label class="f"><input class="notr" value="${esc(SET.approvers||"")}" ${ROLE==="GM"||ROLE==="Admin"?"":"readonly"} onchange="SET.approvers=this.value;render();toast('Saved')"></label>
-    <p class="small" style="margin-top:8px">Roles that can sign: GM, CEO</p></div>
-   <div class="card"><h3>Report & countdown</h3><div class="sub">Calendar-day convention (confirm with Legal)</div><div class="f2">${inp("reportDate","Report date","date")}<span></span>${inp("bandGreen","Green band: more than (days)")}${inp("bandAmber","Red band: up to (days)")}</div></div>
-   <div class="card"><h3>Escalation</h3><div class="sub">Reminder thresholds</div><div class="f2">${inp("dueSoonDays","Owner reminder: due within (days)")}${inp("gmAfterDays","Escalate to GM: overdue more than (days)")}</div></div>
-   <div class="card"><h3>Daily rhythm</h3><div class="sub">Proposed times</div><ul class="list">${SET.rhythm.map(r=>`<li><span class="mono" style="width:48px">${r[0]}</span>${r[1]}</li>`).join("")}</ul></div>
-   <div class="card"><h3>Progress weight method</h3><div class="sub">Open decision #1</div><label class="f"><select ${ro} onchange="SET.weights=this.value;render()">${["Fixed PM-approved weights","Cost-weighted","Man-hour-weighted"].map(x=>`<option ${SET.weights===x?"selected":""}>${x}</option>`).join("")}</select></label>
-    <p class="small" style="margin-top:8px">Prototype calculates with fixed weights.</p></div></div></div>`;
+    </div>
+   <div class="card"><h3>Report & countdown</h3><div class="f2">${inp("reportDate","Report date","date")}<span></span>${inp("bandGreen","Green band: more than (days)")}${inp("bandAmber","Red band: up to (days)")}</div></div>
+   <div class="card"><h3>Escalation</h3><div class="f2">${inp("dueSoonDays","Owner reminder: due within (days)")}${inp("gmAfterDays","Escalate to GM: overdue more than (days)")}</div></div>
+   <div class="card"><h3>Daily rhythm</h3><ul class="list">${SET.rhythm.map(r=>`<li><span class="mono" style="width:48px">${r[0]}</span>${r[1]}</li>`).join("")}</ul></div>
+   <div class="card"><h3>Progress weight method</h3><label class="f"><select ${ro} onchange="SET.weights=this.value;render()">${["Fixed PM-approved weights","Cost-weighted","Man-hour-weighted"].map(x=>`<option ${SET.weights===x?"selected":""}>${x}</option>`).join("")}</select></label>
+    </div></div></div>`;
 }
 
 const OWN_COL=["#6C5CE7","#00A3A3","#E17055","#0984E3","#D63384","#2E9E5B","#F08C00","#5B6B7F"];
@@ -2099,7 +2098,7 @@ function dailyReport(pid){
     <div><div class="l">Task updates</div><div class="v">${nLogs}</div><div class="n">From the Schedule plan</div></div>
     <div><div class="l">Issues reported</div><div class="v" style="color:${nBlk?"var(--r-tx)":"inherit"}">${nBlk}</div><div class="n">Issue / blocker filled in</div></div>
     <div><div class="l">Delayed tasks</div><div class="v" style="color:${nDelay?"var(--r-tx)":"var(--g-tx)"}">${nDelay}</div><div class="n">Status Delay or finish date passed</div></div></div>
-  <div class="card mt"><div class="ch"><div><h3>Daily reports</h3><div class="sub">All daily updates of this project · from the Schedule plan and the Engineering daily update</div></div>
+  <div class="card mt"><div class="ch"><div><h3>Daily reports</h3></div>
    <span class="r" style="display:flex;gap:8px;flex-wrap:wrap">${days.length?`<button class="btn sm" onclick="dailyCSV('${pid}')">Export CSV</button>`:""}<a class="btn pri sm" href="#project/${pid}/schedule">📝 Update in Schedule plan</a></span></div>
   ${days.map(d=>`<div class="dr"><div class="drh"><b class="mono">${fd(d.date)}</b>${d.date===RD()?chip("Today","c-b"):""}${d.logs.length?`<span class="small">${d.logs.length} ${LANG==="th"?"รายการอัปเดต":"task updates"}</span>`:""}${d.eng?engChip(d.eng):""}</div>
     ${d.logs.length?`<div class="tw"><table><thead><tr><th>#</th><th>Task</th><th>Status</th><th class="num">%</th><th>Today work</th><th>Tomorrow plan</th><th>Issue / blocker</th><th>Photos</th><th>By</th></tr></thead><tbody>
@@ -2118,17 +2117,17 @@ const catOf = d => d.cat||"Material";
 const catLabel = c => (DOC_CAT.find(x=>x[0]===c)||["",c])[1];
 const catChips = (D,pid) => `<div class="chips" role="group" aria-label="Document category" style="margin-bottom:8px">${[["All","All categories"]].concat(DOC_CAT).map(([k,l])=>`<button class="fc ${DS.cat===k?"on":""}" aria-pressed="${DS.cat===k}" onclick="DS.cat='${k}';render()">${l}<b>${k==="All"?D.length:D.filter(x=>catOf(x)===k).length}</b></button>`).join("")}</div>`;
 function projDocs(pid){ const D=DOCS[pid]||[];
-  return `<div class="card"><div class="ch"><div><h3>Documents</h3><div class="sub">Mat · Quotation · Hand over document</div></div><span class="r" style="display:flex;gap:8px"><button class="btn pri sm" ${dis("doc")} onclick="docForm('${pid}',null,DS.cat!=='All'?DS.cat:'')">+ Add document</button></span></div>
+  return `<div class="card"><div class="ch"><div><h3>Documents</h3></div><span class="r" style="display:flex;gap:8px"><button class="btn pri sm" ${dis("doc")} onclick="docForm('${pid}',null,DS.cat!=='All'?DS.cat:'')">+ Add document</button></span></div>
    ${catChips(D,pid)}${docTable(pid)}<div style="margin-top:10px"><a href="#documents" onclick="DS.p='${pid}';DS.sel=null">Open Document control →</a></div></div>${allFilesCard(pid)}`; }
 
 /* ---------- Handover with files (comment p.8) ---------- */
 const HO_ITEMS=["T&C report","As-built drawings","O&M manuals","Training record","Warranty certificates","Customer acceptance certificate"];
 function handoverTab(p){ const id=p.id, ed=can("doc")||can("project"), HD=(DOCS[id]||[]).filter(d=>catOf(d)==="Handover"), done=HO_ITEMS.filter((x,i)=>(p.ho||[])[i]).length;
-  return `<div class="card"><div class="ch"><div><h3>Handover & closeout</h3><div class="sub">Contractual acceptance and closeout evidence · upload or link the files for each item, click a file to open it</div></div><span class="r">${chip(done+" / "+HO_ITEMS.length,done===HO_ITEMS.length?"c-g":"c-a")}</span></div>
+  return `<div class="card"><div class="ch"><div><h3>Handover & closeout</h3></div><span class="r">${chip(done+" / "+HO_ITEMS.length,done===HO_ITEMS.length?"c-g":"c-a")}</span></div>
     ${HO_ITEMS.map((x,i)=>{const k="ho:"+id+":"+i;return `<div class="hoi"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="chk" style="min-height:0;margin:0"><input type="checkbox" ${(p.ho||[])[i]?"checked":""} ${dis("project")} onchange="const q=P('${id}');q.ho=q.ho||[];q.ho[${i}]=this.checked?1:0;render()"> <b>${x}</b></label><span class="small" style="margin-left:auto">${attN(k)} ${LANG==="th"?"ไฟล์":"files"}</span></div>
      <div style="margin:4px 0 0 28px">${attList(k,ed,1)}</div></div>`}).join("")}
-    <p class="small" style="margin-top:8px">Accepted contractual milestone stops the countdown and records completion.</p></div>
-   <div class="card mt"><div class="ch"><div><h3>Hand over documents in Document control</h3><div class="sub">Documents in the category Hand over document</div></div><span class="r"><button class="btn sm" ${dis("doc")} onclick="docForm('${id}',null,'Handover')">+ Add document</button></span></div>
+    </div>
+   <div class="card mt"><div class="ch"><div><h3>Hand over documents in Document control</h3></div><span class="r"><button class="btn sm" ${dis("doc")} onclick="docForm('${id}',null,'Handover')">+ Add document</button></span></div>
     <ul class="list">${HD.map(d=>`<li class="ck" onclick="DS.p='${id}';DS.sel='${d.id}';DS.cat='All';go('documents')"><span class="notr" style="flex:1"><b>${esc(d.title)}</b> <span class="small mono">${esc(d.no||"")} · Rev. ${esc(d.rev)}</span></span><span class="small">📎 ${attN("doc:"+id+":"+d.id)}</span><span class="r">${chip(d.status,STATUS_C[d.status])}</span></li>`).join("")||`<li class="small">No hand over documents yet</li>`}</ul></div>`; }
 
 /* ---------- PR/PO status, lead time, vendor, warranty (comments p.6, p.9) ---------- */
@@ -2161,7 +2160,7 @@ function boqNew(pid){ if(!can("boqPE")){ toast("Switch role to Engineer or PM to
   openForm({title:"New BOQ",fields:[["title","BOQ title","text","",{req:1,full:1,ph:"e.g. Chiller replacement — materials"}],["note","Note","text","",{full:1}]],
    save:v=>{ const b={id:uid(),title:v.title,note:v.note,step:0,items:[],final:null,sign:{},hist:[["Created",RD(),who()]]}; (BOQS[pid]=BOQS[pid]||[]).push(b); setTimeout(()=>{ BQ={pid,id:b.id}; render(); },0); }}); }
 function boqCard(pid){ const L=BOQS[pid]||[];
-  return `<div class="card"><div class="ch"><div><h3>BOQ → PR / PO workflow</h3><div class="sub">Project Engineer prepares BOQ → Purchase fills prices → Project checks price, qty, spec → Purchase makes Final Cost → <span class="notr">${esc(approvers().join(" & "))}</span> sign → PR / PO</div></div><span class="r"><button class="btn pri sm" ${dis("boqPE")} onclick="boqNew('${pid}')">+ New BOQ</button></span></div>
+  return `<div class="card"><div class="ch"><div><h3>BOQ → PR / PO workflow</h3></div><span class="r"><button class="btn pri sm" ${dis("boqPE")} onclick="boqNew('${pid}')">+ New BOQ</button></span></div>
    ${L.length?`<div class="tw"><table><thead><tr><th>BOQ</th><th>Step</th><th>Waiting for</th><th class="num">Items</th><th class="num">Total THB</th><th>Updated</th></tr></thead><tbody>${L.map(b=>`<tr class="ck" onclick="BQ={pid:'${pid}',id:'${b.id}'};render()"><td><b class="notr">${esc(b.title)}</b>${b.ret?`<div class="small" style="color:var(--r-tx)">${LANG==="th"?"ส่งกลับแก้ไข":"Returned for revision"}</div>`:""}</td><td>${boqChip(b)}</td><td class="notr">${esc(boqWait(b))}</td><td class="num">${b.items.length}</td><td class="num mono">${thb(b.final&&b.final.total!=null?b.final.total:boqTotal(b))}</td><td class="mono small">${fds((b.hist[b.hist.length-1]||[])[1])}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No BOQ yet — the Project Engineer starts with “+ New BOQ”</div>`}</div>`; }
 function boqRefresh(){ const b=boqOf(); if(!b) return; const c=boqCalc(b), set=(id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=thb(v); };
   b.items.forEach((x,i)=>set("bq-amt-"+i,boqLine(x))); set("bq-tot",c.sub); set("bq-sub",c.sub); set("bq-spa",c.sp); set("bq-net",c.net); set("bq-vat",c.vat); set("bq-base",c.base); set("bq-grand",c.grand); }
@@ -2319,7 +2318,7 @@ function poModal(){ if(!POD) return ""; const bk=(BUCKETS[POD.pid]||[]).find(x=>
   const vin=(k,l,ph,full)=>`<label class="f"${full?' style="grid-column:1/-1"':""}><span>${l}</span><input class="notr" value="${esc(f[k]||"")}" placeholder="${esc(ph||"")}" oninput="poF('${k}',this.value)"></label>`;
   return `<div class="mdl" onclick="POD=null;render()"><div class="mdlc" style="width:min(1180px,100%)" onclick="event.stopPropagation()" role="dialog" aria-label="Issue PO">
    <div class="ch" style="margin-bottom:8px"><div><div class="small">PR/PO · <span class="notr">${esc(pname(POD.pid))} · ${esc(bk.name)}</span></div><h3 style="font-size:19px">${LL("Issue purchase order","ออกใบสั่งซื้อ (PO)")}</h3>
-     <div class="sub">${LL("PO no. on issue","เลข PO เมื่อออก")}: <b class="mono">${esc(nextPONo(f.date))}</b> · ${LL("runs on through the year","รันต่อเนื่องทั้งปี")}</div></div><button class="btn sm r" aria-label="Close" onclick="POD=null;render()">✕</button></div>
+     <div class="sub">${LL("PO no. on issue","เลข PO เมื่อออก")}: <b class="mono">${esc(nextPONo(f.date))}</b></div></div><button class="btn sm r" aria-label="Close" onclick="POD=null;render()">✕</button></div>
    <div class="f2">
     <label class="f"><span>${LL("Vendor","ผู้ขาย")} <b style="color:var(--r-tx)">*</b></span><input class="notr" list="po-vendors" value="${esc(f.vendor||"")}" oninput="poF('vendor',this.value)" onchange="poVendor(this.value);render()"><datalist id="po-vendors">${vendors.map(v=>`<option value="${esc(v)}">`).join("")}</datalist></label>
     <label class="f"><span>${LL("PO date","วันที่ PO")}</span><input type="date" class="mono" value="${esc(f.date)}" onchange="poF('date',this.value||RD(),1)"></label>
@@ -2359,7 +2358,7 @@ function poModal(){ if(!POD) return ""; const bk=(BUCKETS[POD.pid]||[]).find(x=>
 /* ---------- PO document (A4) ---------- */
 /* ---------- PO document (A4) — 5 designs, Thai purchase order (fields as McEnergy's PO) ---------- */
 const PO_TPL=[["1","คลาสสิก (แถบน้ำเงิน)"],["2","แถบหัวน้ำเงิน"],["3","มินิมอล ขาว-ดำ"],["4","เขียวแบรนด์"],["5","ฟอร์มทางการ"],["6","แบบใบเสนอราคา (อังกฤษ)"]];
-const poTpl = () => PO_TPL.some(t=>t[0]===String(SET.poTemplate))?String(SET.poTemplate):"1";
+const poTpl = () => PO_TPL.some(t=>t[0]===String(SET.poTemplate))?String(SET.poTemplate):"6";
 const dmy = s => s?`${s.slice(8,10)}/${s.slice(5,7)}/${s.slice(0,4)}`:"-";
 const payTH = o => (o.pay==="credit"?`เครดิต ${+o.credit||15} วัน`:o.pay==="bill"?"วางบิล":"เงินสด")+(o.terms?`, ${o.terms}`:"");
 /* Thai baht text: 1,234.50 → หนึ่งพันสองร้อยสามสิบสี่บาทห้าสิบสตางค์ */
@@ -2433,7 +2432,7 @@ const PO_CSS_T={
 .podoc.t6 .po-tot{margin-left:auto;width:310px;margin-top:12px}.podoc.t6 .po-tr{display:flex;justify-content:flex-end;gap:24px;padding:2px 0}.podoc.t6 .po-tr span:first-child{text-align:right}.podoc.t6 .po-tr span:last-child{width:110px;text-align:right}
 .podoc.t6 .po-tr.g{border-top:1px solid #111;margin-top:10px;padding-top:12px;font-weight:600}.podoc.t6 .po-words{text-align:right;color:#98a2b3;font-size:10px}
 .podoc.t6 .po-note{margin-top:20px;font-size:10.5px;white-space:pre-wrap}.podoc.t6 .po-note b{display:block;margin-top:8px}
-.podoc.t6 table.po-sg{margin-top:40px;page-break-inside:avoid}.podoc.t6 .po-sg th{background:#123b6d;color:#fff;font-weight:500;padding:5px 6px;width:33.3%;border:1px solid #123b6d}.podoc.t6 .po-sg td{border:1px solid #98a2b3;height:78px;vertical-align:bottom;padding:5px 6px;font-size:10px}.podoc.t6 .po-sg td span{float:right}`,
+.podoc.t6 table.po-sg{margin-top:40px;page-break-inside:avoid}.podoc.t6 .po-sg th{background:#123b6d;color:#fff;font-weight:500;padding:5px 6px;width:50%;border:1px solid #123b6d}.podoc.t6 .po-sg td{border:1px solid #98a2b3;height:78px;vertical-align:bottom;padding:5px 6px;font-size:10px}.podoc.t6 .po-sg td span{float:right}`,
 "5":`.podoc.t5{font-family:"Sarabun","IBM Plex Sans Thai",sans-serif;font-size:12px}.podoc.t5 .po-box{border:1.2px solid #222}.podoc.t5 .po-hd{display:grid;grid-template-columns:150px 1fr 190px;border:1.2px solid #222}
 .podoc.t5 .po-hd>div{padding:10px 12px}.podoc.t5 .po-hd>div+div{border-left:1.2px solid #222}.podoc.t5 .po-hd img{width:126px;margin-top:6px}.podoc.t5 .po-co{font-size:10.5px}.podoc.t5 .po-co b{font-size:13px;display:block}
 .podoc.t5 .po-ttl{text-align:center;display:flex;flex-direction:column;justify-content:center}.podoc.t5 .po-ttl b{font-size:24px;font-weight:700}.podoc.t5 .po-ttl span{font-size:11px;letter-spacing:.15em}
@@ -2480,7 +2479,7 @@ function poDocHTML(pid,o,tpl){ const d=poData(pid,o), t=String(tpl||poTpl()), L=
      ${d.c.mode!=="none"?`<div class="po-tr"><span>VAT 7 %${d.c.mode==="in"?" (included)":""}</span><span>${thb(d.c.vat)}</span></div><div class="po-tr"><span>Total Exclude VAT</span><span>${thb(d.c.base)}</span></div>`:""}
      <div class="po-tr g"><span>Grand total THB</span><span>${thb(d.c.grand)}</span></div><div class="po-words">(${esc(bahtWords(d.c.grand))})</div></div>
     <div class="po-note">${o.terms?`<b>Payment Details</b>${esc(o.terms)}`:""}<b>Remark</b>${esc(o.remark||"")}</div>
-    <table class="po-sg"><tr><th>Prepared by</th><th>Approved by</th><th>Vendor Acceptance</th></tr><tr><td>${esc(d.buyer.name)} <span>${fd(o.date)}</span></td><td>${esc(d.appr.name)} <span>${d.appr.name?fd(o.apprDate||o.date):""}</span></td><td>........................................... <span>/ &nbsp; /</span></td></tr></table>`; }
+    <table class="po-sg"><tr><th>Prepared by</th><th>Approved by</th></tr><tr><td>${esc(d.buyer.name)} <span>${fd(o.date)}</span></td><td>${esc(d.appr.name)} <span>${d.appr.name?fd(o.apprDate||o.date):""}</span></td></tr></table>`; }
   else body=`<div class="po-hd"><div><img src="${MCE_LOGO}" alt=""></div>${poCo(d)}<div class="po-ttl"><b>ใบสั่งซื้อ</b><span>PURCHASE ORDER</span></div></div>
     <div class="po-g2"><div><h4>ผู้ขาย</h4>${vend}</div><div><h4>สถานที่จัดส่ง</h4>${ship}</div><div><div class="po-kv"><span>เลขที่:</span><span><b>${esc(d.no)}</b></span><span>วันที่:</span><span>${d.date}</span><span>กำหนดจัดส่ง:</span><span>${esc(d.deliv)}</span></div></div></div>
     ${poLinesTable(d,"po-it")}<div class="po-bt"><div>${notes}</div><div>${trs()}</div></div><div class="po-wd">( ${esc(d.words)} )</div>${poSig(d,"po-sig").replace(/<\/div>$/,`<div><div class="po-sl"></div><b>${esc(d.v.name)}</b><span>ผู้ขาย (รับทราบคำสั่งซื้อ)</span><span>....../....../......</span></div></div>`)}`;
@@ -2580,7 +2579,7 @@ function vDashboard(){
   const attn=(n,cls,title,sub,href)=>`<a class="attn ${n?cls:"ok"}" href="${href}"><span class="n">${n}</span><span><b>${title}</b><span class="s">${sub}</span></span><span class="go">View →</span></a>`;
   const chipF=(k,l)=>`<button class="fc ${DF===k?"on":""}" aria-pressed="${DF===k}" onclick="DF='${k}';render()">${l}<b>${PROJECTS.filter(flt[k]).length}</b></button>`;
   return `<div class="page">
-  <div class="ph"><div><h1>Portfolio dashboard</h1><p>Executive view — start with what needs a decision today</p></div>
+  <div class="ph"><div><h1>Portfolio dashboard</h1></div>
    <div class="act"><button class="btn" onclick="go('reports')">Export</button><button class="btn pri" ${dis("project")} onclick="newProject()">+ New project</button></div></div>
   <section class="attg" aria-label="Needs action today">
    ${attn(A.overdue,"r","Overdue items","Escalated to PM / GM","#actions")}
@@ -2595,7 +2594,7 @@ function vDashboard(){
    <div><div class="l">Budget used</div><div class="v">${canFin()?(bud?Math.round(sp/bud*100)+"%":"—"):"🔒"}</div><div class="n">${canFin()?(bud?mil(sp)+" / "+mil(bud)+MU():"Cost Approved not entered"):"PM · GM · CEO only"}</div></div>
   </section>
   <div class="card mt">
-   <div class="ch" style="flex-wrap:wrap"><div><h3>Projects</h3><div class="sub">Sorted by risk · click a row to open the project</div></div>
+   <div class="ch" style="flex-wrap:wrap"><div><h3>Projects</h3></div>
     <div class="r chips" role="group" aria-label="Filter projects">${chipF("all","All")}${chipF("late","Delayed")}${chipF("soon",`Due ≤ ${SET.bandAmber} days`)}${chipF("done","Handed over")}</div></div>
    <div class="tw"><table><thead><tr><th>Project / scope</th><th>Job status</th><th>Contract countdown</th><th>Doc / PO / Delivery</th><th>Actual / Plan</th><th>Health</th></tr></thead><tbody>
    ${rows.map(p=>{const a=actual(p),h=health(p),done=p.status==="Done",b=band(daysLeft(p));return `<tr class="ck" onclick="go('project/${p.id}/overview')">
@@ -2608,18 +2607,18 @@ function vDashboard(){
    </tbody></table></div>
    <div class="legend"><span>Countdown:</span><span>${chip(">"+SET.bandGreen+" d","c-g")}</span><span>${chip((SET.bandAmber+1)+"–"+SET.bandGreen+" d","c-a")}</span><span>${chip("0–"+SET.bandAmber+" d","c-r")}</span><span>${chip("Overdue","c-od")}</span><span>│ dark line = plan</span></div>
   </div>
-  <div class="card mt"><div class="ch"><div><h3>S-curve · all projects</h3><div class="sub">Average progress · plan from each Schedule plan (or start → planned completion) · actual from daily snapshots</div></div><span class="r legend" style="margin:0"><span><i style="background:var(--pri)"></i>Actual</span><span><i style="background:#9AA5B1"></i>Plan</span></span></div>${sCurve()}</div>
+  <div class="card mt"><div class="ch"><div><h3>S-curve · all projects</h3></div><span class="r legend" style="margin:0"><span><i style="background:var(--pri)"></i>Actual</span><span><i style="background:#9AA5B1"></i>Plan</span></span></div>${sCurve()}</div>
   <div class="g c11 mt">
    <div class="card"><div class="ch"><h3>Next 14 days</h3><a class="r small" href="#calendar">Open calendar →</a></div>
     <div style="margin-top:6px">${up.map(e=>{const t=EVT[e.kind];return `<div class="up2" onclick="${e.p?`go('project/${e.p.id}/overview')`:""}"><span class="mono">${fds(e.d)}</span><span class="dot" style="background:${t[1]}"></span><span class="t"><span>${t[0]}</span> · <span class="notr">${esc(e.t)}</span></span>${e.p?`<span class="r notr">${esc(e.p.name)}</span>`:""}</div>`}).join("")||`<div class="empty">Nothing in the next 14 days</div>`}</div></div>
-   <div class="card"><div class="ch"><div><h3>Milestones in 60 days</h3><div class="sub">From each project's Overview tab</div></div></div>
+   <div class="card"><div class="ch"><div><h3>Milestones in 60 days</h3></div></div>
     <ul class="list">${MS.map(m=>`<li class="ck" onclick="go('project/${m.p.id}/overview')"><span class="mono small" style="width:56px;flex:none;${dn(m.date)<rd?"color:var(--r-tx)":""}">${fds(m.date)}</span><span style="flex:1;min-width:0"><b class="notr">${esc(m.name)}</b><div class="small"><span class="notr">${esc(m.p.name)}</span> · ${inDays(m.date)}</div></span></li>`).join("")||`<li class="small">No milestones in the next 60 days</li>`}</ul></div>
   </div>
   <div class="mt">
-   <div class="card"><div class="ch"><div><h3>Management attention</h3><div class="sub">Open issues from the Action Center · ${IS.length} open${crit?" · "+crit+" critical":""}</div></div><span class="r"><button class="btn sm" ${dis("task")} onclick="excForm()">+ Issue</button></span></div>
+   <div class="card"><div class="ch"><div><h3>Management attention</h3><div class="sub">${IS.length} open${crit?" · "+crit+" critical":""}</div></div><span class="r"><button class="btn sm" ${dis("task")} onclick="excForm()">+ Issue</button></span></div>
     <ul class="list">${IS.map(e=>{const v=sevOf(e);return `<li class="ck" onclick="excForm('${e.id}')"><span style="width:78px;flex:none">${chip(v[2]+" "+v[0],v[1],1)}</span><span style="flex:1;min-width:0"><b class="notr">${esc(e.title)}</b><div class="small"><span class="notr">${esc(pname(e.p))}</span> · <span>Owner</span> <span class="notr">${esc(e.owner||"—")}</span> · <span>Due</span> <span class="mono" style="${dn(e.due)<rd?"color:var(--r-tx)":""}">${fds(e.due)}</span></div></span></li>`}).join("")||`<li class="small">No open issues</li>`}</ul></div>
   </div>
-  <div class="card mt"><div class="ch"><div><h3>Progress by phase (%)</h3><div class="sub">Chiller plant phases: Design / Submittal → Procure → Install → T&C (FAT, SAT, commissioning, kW/RT test) → Handover</div></div></div>
+  <div class="card mt"><div class="ch"><div><h3>Progress by phase (%)</h3></div></div>
    ${act.length?phaseHeat(act):`<div class="empty">No active projects</div>`}
    <div class="legend"><span><i style="background:transparent;outline:2px solid var(--r-tx);outline-offset:-2px"></i>Red frame = 15 points or more behind plan</span><span><i style="background:hsl(207,42%,52%)"></i>Darker = further along</span></div></div>
   </div>`;
@@ -2627,7 +2626,7 @@ function vDashboard(){
 
 /* ---------- Project overview: capacity, phases and milestones (feeds the board) ---------- */
 function chillerCard(p){ const ed=can("project");
-  return `<div class="card mt"><div class="ch"><div><h3>Phases & milestones</h3><div class="sub">Feeds the dashboard · capacity, progress per phase, upcoming milestones</div></div><span class="r" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" ${dis("project")} onclick="phaseForm('${p.id}')">✎ Edit capacity & phases</button><button class="btn pri sm" ${dis("project")} onclick="msForm('${p.id}')">+ Milestone</button></span></div>
+  return `<div class="card mt"><div class="ch"><div><h3>Phases & milestones</h3></div><span class="r" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" ${dis("project")} onclick="phaseForm('${p.id}')">✎ Edit capacity & phases</button><button class="btn pri sm" ${dis("project")} onclick="msForm('${p.id}')">+ Milestone</button></span></div>
    <div class="small" style="margin:6px 0 10px"><span>Capacity</span>: <b class="notr">${p.rt?thb0(+p.rt)+" RT":"—"}</b>${p.chillers?` · <span class="notr">${esc(p.chillers)}</span>`:""} · <span>Current phase</span>: <b>${curPhase(p)}</b> · SPI <b class="mono" style="color:${spiCol(p)}">${spiOf(p)==null?"—":spiOf(p).toFixed(2)}</b></div>
    <div class="g c11"><div class="tw"><table><thead><tr><th>Phase</th><th>Plan window</th><th class="num">Plan %</th><th class="num">Actual %</th></tr></thead><tbody>${PHASES.map(([k,l])=>{const w=(p.phd||{})[k]||{}, pl=phasePlan(p,k), v=Math.round(phaseAct(p,k)), late=pl!=null&&pl-v>=15;
      return `<tr><td><b>${l}</b></td><td class="mono small">${w.s?fds(w.s)+" – "+fds(w.f):"—"}</td><td class="num mono">${pl==null?"—":pl+"%"}</td><td class="num mono" style="${late?"color:var(--r-tx);font-weight:700":""}">${v}%${phaseAuto(p,k)?' <span class="small">(auto)</span>':""}</td></tr>`}).join("")}</tbody></table></div>
