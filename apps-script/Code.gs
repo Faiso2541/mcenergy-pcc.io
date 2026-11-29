@@ -1,0 +1,210 @@
+/* =====================================================================
+   McEnergy PCC — API on Google Sheets + Apps Script  (v1.1.0)
+   - Data lives in this spreadsheet (sheet "Data"); "Projects" is a readable copy.
+   - Users sign in with Google on the web app; every request carries a Google ID token.
+     The token is checked here and the role comes from sheet "Users" — never from the browser.
+   - Attached files are stored in a Drive folder owned by the script owner.
+   Setup: see README.md (run setup() once, set CLIENT_ID, deploy as Web app).
+   ===================================================================== */
+
+const ROLES_ALL = ["Admin", "Procurement", "Engineer", "PM", "GM", "CEO"];
+const FIN = ["PM", "GM", "CEO"];                         // may see contract value / cost
+const FIN_FIELDS = ["value", "approved", "spent", "ld"]; // removed for other roles
+/* who may write each kind of record (same rules as the web app buttons) */
+const WRITE = {
+  "P":        ["Admin", "PM", "GM"],
+  "DOCS":     ["Admin", "Engineer", "PM", "GM"],
+  "BUCKETS":  ["Procurement", "PM", "GM"],
+  "WBS":      ["PM", "GM"],
+  "DAILYS":   ["Engineer", "PM", "GM"],
+  "SCHED":    ["Admin", "Engineer", "PM", "GM"],
+  "BOQS":     ["Engineer", "Procurement", "PM", "GM", "CEO"],
+  "KSTATE":   ["PM", "GM"],
+  "ATT":      ROLES_ALL,
+  "G:OWNERS": ["Admin", "PM", "GM"],
+  "G:MYTASKS":["Admin", "Procurement", "Engineer", "PM", "GM", "CEO"],
+  "G:EXC":    ["Admin", "Procurement", "Engineer", "PM", "GM", "CEO"],
+  "G:SPANS":  ["Admin", "PM", "GM"],
+  "G:SNAP":   ROLES_ALL,
+  "G:SET":    ["Admin", "GM"]
+};
+const UPLOAD = ["Admin", "Procurement", "Engineer", "PM", "GM", "CEO"];
+const CHUNK = 45000;          // a cell holds max 50,000 characters
+const HEAD = ["key", "kind", "project", "version", "updated", "by", "parts"];   // then json part 1, 2, …
+const MAX_FILE = 10 * 1024 * 1024;
+
+/* ---------- one-time setup (run from the editor) ---------- */
+function setup() {
+  const ss = SpreadsheetApp.getActive();
+  const mk = (name, head) => { let sh = ss.getSheetByName(name); if (!sh) sh = ss.insertSheet(name);
+    if (sh.getLastRow() === 0) { sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight("bold"); sh.setFrozenRows(1); } return sh; };
+  const users = mk("Users", ["email", "name", "role", "active"]);
+  mk("Data", HEAD.concat(["json"]));
+  mk("Projects", ["id", "name", "company", "location", "status", "PM", "job owner", "start", "end", "contract value", "cost approved", "updated", "by"]);
+  mk("Log", ["time", "email", "action", "key"]);
+  if (users.getLastRow() < 2) {
+    const me = Session.getEffectiveUser().getEmail();
+    users.appendRow([me, me.split("@")[0], "GM", "TRUE"]);
+  }
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty("FOLDER_ID")) props.setProperty("FOLDER_ID", DriveApp.createFolder("McEnergy PCC files").getId());
+  ["Sheet1", "แผ่น1"].forEach(n => { const s = ss.getSheetByName(n); if (s && ss.getSheets().length > 1 && s.getLastRow() === 0) ss.deleteSheet(s); });
+  Logger.log("Setup done. Next: Project Settings › Script properties › add CLIENT_ID, then Deploy › New deployment › Web app.");
+}
+
+/* ---------- HTTP ---------- */
+function doGet() { return out({ ok: true, app: "McEnergy PCC API", version: "1.1.0" }); }
+
+function doPost(e) {
+  let req;
+  try { req = JSON.parse(e.postData.contents); } catch (x) { return out({ error: "bad_request" }); }
+  try {
+    const u = auth(req.token);
+    if (!u) return out({ error: "auth" });
+    if (u.error) return out(u);
+    switch (req.action) {
+      case "load":     return out(load(u, req.since));
+      case "save":     return out(save(u, req.ops || []));
+      case "upload":   return out(upload(u, req));
+      case "download": return out(download(u, req.fileId));
+      case "trash":    return out(trash(u, req.fileId));
+      default:         return out({ error: "unknown_action" });
+    }
+  } catch (x) {
+    return out({ error: String(x && x.message || x) });
+  }
+}
+function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* ---------- sign-in: verify the Google ID token, then look the user up in "Users" ---------- */
+function auth(token) {
+  if (!token) return null;
+  const cid = PropertiesService.getScriptProperties().getProperty("CLIENT_ID");
+  if (!cid) return { error: "server_not_configured", message: "CLIENT_ID is not set in Script properties" };
+  const cache = CacheService.getScriptCache();
+  const h = "t:" + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, token));
+  let email = cache.get(h);
+  if (!email) {
+    const r = UrlFetchApp.fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(token), { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) return null;
+    const t = JSON.parse(r.getContentText());
+    if (t.aud !== cid || String(t.email_verified) !== "true" || +t.exp * 1000 < Date.now()) return null;
+    email = String(t.email).toLowerCase();
+    const ttl = Math.floor(+t.exp - Date.now() / 1000);
+    if (ttl > 30) cache.put(h, email, Math.min(21600, ttl));
+  }
+  const u = users_()[email];
+  if (!u) return { error: "not_registered", email: email };
+  return u;
+}
+function users_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName("Users"), v = sh.getDataRange().getValues(), o = {};
+  for (let i = 1; i < v.length; i++) {
+    const email = String(v[i][0] || "").trim().toLowerCase(), role = String(v[i][2] || "").trim(), act = String(v[i][3]).trim().toLowerCase();
+    if (!email || ROLES_ALL.indexOf(role) < 0 || ["false", "no", "0", "n"].indexOf(act) >= 0) continue;
+    o[email] = { email: email, name: String(v[i][1] || "").trim() || email.split("@")[0], role: role };
+  }
+  return o;
+}
+
+/* ---------- records ---------- */
+function kindOf(key) { return key.indexOf("G:") === 0 ? key : key.slice(0, key.indexOf(":")); }
+function pidOf(key) { return key.indexOf("G:") === 0 ? "" : key.slice(key.indexOf(":") + 1); }
+function rowJson(r) { const n = +r[6] || 0, parts = []; for (let j = 0; j < n; j++) parts.push(String(r[7 + j]).slice(1)); return parts.join(""); }
+function stripFin(kind, obj, role) {
+  if (kind !== "P" || FIN.indexOf(role) >= 0 || !obj) return obj;
+  const c = Object.assign({}, obj); FIN_FIELDS.forEach(f => delete c[f]); return c;
+}
+function dataSheet() { return SpreadsheetApp.getActive().getSheetByName("Data"); }
+
+function load(u, since) {
+  const now = Date.now(), v = dataSheet().getDataRange().getValues(), rows = [], keys = [];
+  for (let i = 1; i < v.length; i++) {
+    const key = String(v[i][0] || ""); if (!key) continue;
+    keys.push([key, +v[i][3] || 0]);
+    if (since && +v[i][4] <= +since) continue;
+    let obj = null; try { obj = JSON.parse(rowJson(v[i])); } catch (x) { continue; }
+    rows.push({ key: key, ver: +v[i][3] || 0, obj: stripFin(kindOf(key), obj, u.role) });
+  }
+  return { ok: true, user: u, now: now - 5000, rows: rows, keys: keys };
+}
+
+function save(u, ops) {
+  const lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    const sh = dataSheet(), v = sh.getDataRange().getValues(), idx = {}, res = [], now = Date.now(), log = [];
+    for (let i = 1; i < v.length; i++) if (v[i][0]) idx[String(v[i][0])] = i;
+    const dropP = {}; ops.forEach(op => { if (op.obj == null && kindOf(op.key) === "P" && WRITE.P.indexOf(u.role) >= 0) dropP[pidOf(op.key)] = 1; });
+    const del = [];
+    ops.forEach(op => {
+      const key = String(op.key || ""), kind = kindOf(key), pid = pidOf(key);
+      if (!key || !WRITE[kind]) { res.push({ key: key, status: "bad_key" }); return; }
+      const ok = WRITE[kind].indexOf(u.role) >= 0 || (op.obj == null && dropP[pid]);
+      if (!ok) { res.push({ key: key, status: "forbidden" }); return; }
+      const i = idx[key], cur = i ? (+v[i][3] || 0) : 0;
+      if ((+op.ver || 0) !== cur) {
+        let obj = null; if (i) { try { obj = stripFin(kind, JSON.parse(rowJson(v[i])), u.role); } catch (x) {} }
+        res.push({ key: key, status: "conflict", ver: cur, obj: obj }); return;
+      }
+      if (op.obj == null) {
+        if (i) { del.push(i + 1); delete idx[key]; }
+        res.push({ key: key, status: "ok", ver: 0 }); log.push([new Date(now), u.email, "delete", key]);
+        if (kind === "P") mirror_(pid, null, u, now);
+        return;
+      }
+      let obj = op.obj;
+      if (kind === "P" && FIN.indexOf(u.role) < 0) {           // keep the money fields this user cannot see
+        let old = {}; if (i) { try { old = JSON.parse(rowJson(v[i])); } catch (x) {} }
+        obj = Object.assign({}, obj); FIN_FIELDS.forEach(f => { if (f in old) obj[f] = old[f]; else delete obj[f]; });
+      }
+      const s = JSON.stringify(obj), parts = [];
+      for (let p = 0; p < s.length; p += CHUNK) parts.push("~" + s.slice(p, p + CHUNK));
+      const row = [key, kind, pid, cur + 1, now, u.email, parts.length].concat(parts);
+      const oldW = i ? v[i].length : 0, w = Math.max(row.length, i ? 7 + (+v[i][6] || 0) : 0);
+      while (row.length < w) row.push("");
+      if (sh.getMaxColumns() < row.length) sh.insertColumnsAfter(sh.getMaxColumns(), row.length - sh.getMaxColumns());
+      if (i) sh.getRange(i + 1, 1, 1, row.length).setValues([row]);
+      else { sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setValues([row]); }
+      res.push({ key: key, status: "ok", ver: cur + 1 }); log.push([new Date(now), u.email, i ? "update" : "create", key]);
+      if (kind === "P") mirror_(pid, obj, u, now);
+    });
+    del.sort((a, b) => b - a).forEach(r => sh.deleteRow(r));
+    if (log.length) { const lg = SpreadsheetApp.getActive().getSheetByName("Log"); lg.getRange(lg.getLastRow() + 1, 1, log.length, 4).setValues(log); }
+    return { ok: true, results: res };
+  } finally { lock.releaseLock(); }
+}
+
+/* readable copy of the projects for people who open the spreadsheet */
+function mirror_(pid, p, u, now) {
+  const sh = SpreadsheetApp.getActive().getSheetByName("Projects"); if (!sh) return;
+  const v = sh.getDataRange().getValues(); let r = 0;
+  for (let i = 1; i < v.length; i++) if (String(v[i][0]) === pid) { r = i + 1; break; }
+  if (!p) { if (r) sh.deleteRow(r); return; }
+  const row = [pid, p.name || "", p.company || "", p.loc || "", p.status || "", p.pm || "", p.jobOwner || "", p.start || "", p.end || "",
+    p.value == null ? "" : p.value, p.approved == null ? "" : p.approved, new Date(now), u.email].map(x => typeof x === "string" && /^[=+\-@]/.test(x) ? "'" + x : x);
+  if (r) sh.getRange(r, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+}
+
+/* ---------- files (Drive folder) ---------- */
+function folder_() { return DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty("FOLDER_ID")); }
+function ownFile_(id) {
+  const f = DriveApp.getFileById(String(id)), fid = folder_().getId(), it = f.getParents();
+  while (it.hasNext()) if (it.next().getId() === fid) return f;
+  throw new Error("file_not_in_pcc_folder");
+}
+function upload(u, req) {
+  if (UPLOAD.indexOf(u.role) < 0) return { error: "forbidden" };
+  const bytes = Utilities.base64Decode(String(req.data || ""));
+  if (bytes.length > MAX_FILE) return { error: "file_too_large" };
+  const f = folder_().createFile(Utilities.newBlob(bytes, req.mime || "application/octet-stream", String(req.name || "file")));
+  f.setDescription("Uploaded by " + u.email + (req.key ? " · " + req.key : ""));
+  return { ok: true, fileId: f.getId(), size: bytes.length };
+}
+function download(u, id) {
+  const f = ownFile_(id), b = f.getBlob();
+  return { ok: true, name: f.getName(), mime: b.getContentType(), data: Utilities.base64Encode(b.getBytes()) };
+}
+function trash(u, id) {
+  if (UPLOAD.indexOf(u.role) < 0) return { error: "forbidden" };
+  ownFile_(id).setTrashed(true); return { ok: true };
+}
