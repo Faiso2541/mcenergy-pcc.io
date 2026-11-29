@@ -1297,7 +1297,7 @@ function vProcurement(){
   <div class="card mt"><div class="ch"><div><h3>PO buckets</h3></div><span class="r mono small">Total THB ${thb(tot)}</span></div>
    <div class="buckets">${B.map(x=>{const a=x.pk.reduce((s,k)=>s+k.alloc,0),o=x.pk.filter(k=>k.po).reduce((s,k)=>s+k.alloc,0);return `<button class="bk ${x.id===PS.b?"on":""}" onclick="PS.b='${x.id}';PS.k=null;render()"><div style="display:flex"><span class="notr">${esc(x.name)}</span><span style="margin-left:auto" title="Locked budget">🔒</span></div><div class="v">${thb(+x.budget||0)}</div><div class="small">${x.pk.length?`${x.pk.length} sub-packages · ${(x.budget?o/x.budget*100:0).toFixed(1)}% ordered`:"No sub-packages yet"}</div></button>`}).join("")}</div></div>
   <div class="g c21 mt"><div class="card"><div class="ch"><div><h3>Bucket · <span class="notr">${esc(b.name)}</span></h3></div></div>
-    <div style="display:flex;gap:8px"><button class="btn pri sm" ${dis("po")} onclick="pkForm('${PS.p}','${b.id}')">+ New PR/PO package</button><button class="btn pri sm" ${dis("po")} onclick="poOpen('${PS.p}','${b.id}')">📄 ${LL("Issue PO","ออก PO")}</button><button class="btn sm" ${dis("po")} onclick="bucketForm('${PS.p}','${b.id}')">✎ Edit bucket</button></div>
+    <div style="display:flex;gap:8px"><button class="btn pri sm" ${dis("po")} onclick="pkForm('${PS.p}','${b.id}')">+ New PR/PO package</button><button class="btn pri sm" ${dis("po")} onclick="poOpen('${PS.p}','${b.id}')">📄 ${LL("Issue PO","ออก PO")}</button><button class="btn sm" ${dis("po")} onclick="bucketForm('${PS.p}','${b.id}')">✎ Edit bucket</button><button class="btn sm" style="color:var(--r-tx)" ${dis("po")} onclick="bucketDel('${PS.p}','${b.id}')">🗑 ${LL("Delete bucket","ลบกลุ่มงบ")}</button></div>
     <div class="g k3" style="margin:12px 0"><div class="stat"><div class="small">Approved bucket</div><div class="v">${thb0(bud)}</div></div><div class="stat"><div class="small">Allocated</div><div class="v">${thb0(alloc)}</div></div><div class="stat"><div class="small">Ordered allocation</div><div class="v">${thb0(ordAlloc)}</div></div></div>
     <div class="small" style="display:flex"><span>Ordered vs approved bucket</span><span class="mono" style="margin-left:auto">${(bud?ordAlloc/bud*100:0).toFixed(1)}%</span></div>${bar(bud?ordAlloc/bud*100:0)}
     <p class="small" style="margin:6px 0 12px">Actual commitment THB <span class="mono">${thb(commit)}</span></p>${poList(PS.p,b)}
@@ -1319,7 +1319,11 @@ function bucketForm(pid,id){
   openForm({title:id?"Edit PO bucket":"Add PO bucket",fields:[["name","Bucket / vendor","text",b.name,{req:1}],["budget","Approved budget (THB)","number",b.budget,{req:1}]],
    save:v=>{ const al=b.pk.reduce((s,k)=>s+(+k.alloc||0),0); if(id&&v.budget<al) return "Budget is lower than allocated packages";
      if(!id){ const n={id:uid(),name:v.name,budget:v.budget,pk:[]}; L.push(n); PS.p=pid; PS.b=n.id; } else Object.assign(b,v); },
-   del:id?()=>{ if(b.pk.length&&!confirm(LANG==="th"?"กลุ่มนี้มีรายการ PR/PO อยู่ จะลบทั้งหมด?":"This bucket has PR/PO packages — delete them too?")) return; L.splice(L.indexOf(b),1); PS.b=null; }:null}); }
+   del:id?()=>{ if(b.pk.length&&!confirm(LANG==="th"?"กลุ่มนี้มีรายการ PR/PO อยู่ จะลบทั้งหมด?":"This bucket has PR/PO packages — delete them too?")) return; L.splice(L.indexOf(b),1); PS.b=null; PS.k=null; (BOQS[pid]||[]).forEach(q=>{ if(q.bucket===id) delete q.bucket; }); }:null}); }
+function bucketDel(pid,id){ if(!can("po")) return; const L=BUCKETS[pid]||[], b=L.find(x=>x.id===id); if(!b) return;
+  const np=b.pk.length, no=(b.pos||[]).length;
+  const msg=LANG==="th"?`ลบกลุ่มงบ "${b.name}"?`+(np||no?`\nจะลบ${np?` แพ็กเกจ PR/PO ${np} รายการ`:""}${no?` และใบ PO ${no} ใบ`:""} ไปด้วย`:""):`Delete PO bucket "${b.name}"?`+(np||no?`\nThis also deletes${np?` ${np} PR/PO package(s)`:""}${no?` and ${no} PO(s)`:""}.`:"");
+  if(!confirm(msg)) return; L.splice(L.indexOf(b),1); PS.b=null; PS.k=null; (BOQS[pid]||[]).forEach(q=>{ if(q.bucket===id) delete q.bucket; }); render(); toast(LL("Deleted","ลบแล้ว")); }
 function pkForm(pid,bid,id){
   const b=(BUCKETS[pid]||[]).find(x=>x.id===bid); if(!b) return;
   const k=b.pk.find(x=>x.id===id)||{item:"",qty:"",alloc:null,pr:"",po:"",poValue:null,status:"Pending",ros:"",conf:"",recv:"",task:"",owner:"",vendor:"",link:"",poDate:"",lead:null,warranty:"",wEnd:""};
