@@ -498,6 +498,7 @@ table.hm tr.sel td.hmn{font-weight:700}
 .lbox img{width:64px;height:64px;border-radius:14px}
 .lbox h2{font-size:20px;line-height:1.3}
 #loginMsg{min-height:18px;color:var(--mut);font-size:13px}
+#role[hidden]{display:none}
 .sync{font-size:12px;color:var(--g-tx);white-space:nowrap}
 .sync.saving{color:var(--mut)} .sync.err,.sync.auth{color:var(--r-tx);font-weight:600}
 </style>
@@ -518,6 +519,7 @@ table.hm tr.sel td.hmn{font-weight:700}
       <span class="asof" id="asof"></span>
       <div class="seg lang" role="group" aria-label="Language"><button id="lang-en" onclick="setLang('en')">EN</button><button id="lang-th" onclick="setLang('th')">TH</button></div>
       <button class="bell" aria-label="Notifications" title="Notifications" onclick="go('actions')"><span aria-hidden="true">🔔</span><i></i></button>
+      <select class="role" id="role" aria-label="Role" title="Role" hidden></select>
       <span class="sync" id="syncSt" role="status" aria-live="polite"></span>
       <button class="bell" aria-label="Settings" title="Settings" onclick="go('settings')"><span aria-hidden="true">⚙</span></button>
     </header>
@@ -626,7 +628,8 @@ const REVPREV = [];
    Fill in the two values below after setting up the Apps Script (see README.md). */
 const CONFIG = {
   API_URL: "",     /* Apps Script Web app URL, ends with /exec */
-  CLIENT_ID: ""    /* Google OAuth Client ID, ends with .apps.googleusercontent.com */
+  CLIENT_ID: "",   /* Google OAuth Client ID, ends with .apps.googleusercontent.com — only when LOGIN is true */
+  LOGIN: false     /* false = no Google sign-in: pick role and type your name (set REQUIRE_LOGIN the same in Code.gs) */
 };
 const DBKEY="pcc-db-v1";   /* v1.0.9 data kept in this browser — read once, to move it to the shared database */
 function dbData(){ const set=Object.assign({},SET); delete set.reportDate; delete set.uiScale; return {app:"McEnergy PCC",v:1,appVersion:APP_VERSION,saved:new Date().toISOString(),PROJECTS,OWNERS,DOCS,BUCKETS,WBS,DAILYS,MYTASKS,EXC,SPANS,KSTATE,SCHED,ATT,BOQS,SNAP,SET:set}; }
@@ -665,7 +668,7 @@ function pendingOps(){ const R=records(), ops=[];
 /* ---------- API ---------- */
 async function api(action,body){
   if(!CONFIG.API_URL) throw Object.assign(new Error("not_configured"),{data:{}});
-  const r=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify(Object.assign({action,token:TOKEN},body||{}))});
+  const r=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify(Object.assign({action,token:TOKEN},CONFIG.LOGIN?{}:{user:{name:USER,role:ROLE}},body||{}))});
   if(!r.ok) throw new Error("HTTP "+r.status);
   const j=await r.json();
   if(j.error==="auth"){ TOKEN=null; try{ sessionStorage.removeItem("pcc-tok"); }catch(e){} setSync("auth"); showLogin(LANG==="th"?"การเข้าสู่ระบบหมดอายุ — กรุณาเข้าสู่ระบบอีกครั้ง (ข้อมูลที่ยังไม่บันทึกจะบันทึกต่อหลังเข้าสู่ระบบ)":"Your sign-in has expired — sign in again (unsaved changes are saved after you sign in)"); throw new Error("auth"); }
@@ -709,8 +712,12 @@ async function pull(force){
   try{ applyLoad(await api("load",{since:force?0:REMOTE_SINCE}),force); }catch(e){ if(e.message!=="auth") setSync("err"); } }
 
 /* ---------- sign-in with Google ---------- */
-function setUser(u){ ROLE=u.role; USER=u.name||u.email; EMAIL=u.email;
+function setUser(u){ if(!CONFIG.LOGIN){ setAvatar(); return; } ROLE=u.role; USER=u.name||u.email; EMAIL=u.email; setAvatar(); }
+function setAvatar(){
   document.getElementById("avatar").textContent=(USER.split(/\s+/).map(w=>w[0]||"").join("").slice(0,2)||ROLE.slice(0,2)).toUpperCase(); }
+/* sign-in off: role picked here — reload so the right fields come from the server */
+async function setRole(r){ if(!ROLES[r]) return; await syncNow(); ROLE=r; try{ localStorage.setItem("pcc-role",r); }catch(e){} setAvatar(); render();
+  toast(LANG==="th"?"บทบาท "+r+(canFin()?"":" — ซ่อนข้อมูลการเงิน"):"Role "+r+(canFin()?"":" — financial fields hidden")); if(BOOTED) pull(true); }
 let GIS_INIT=false;
 function showLogin(msg,noBtn){ const el=document.getElementById("login"); el.hidden=false; document.getElementById("loginMsg").textContent=msg||"";
   if(noBtn) return;
@@ -1681,9 +1688,11 @@ function vSettings(){
    <div class="card"><h3>Screen size</h3><div class="sub">Auto fits the app to the screen; or pick a fixed size</div>
     <div class="seg">${[["auto","Auto"],["0.9","90%"],["1","100%"],["1.1","110%"],["1.25","125%"]].map(([v,l])=>`<button class="${SET.uiScale===v?"on":""}" onclick="SET.uiScale='${v}';try{localStorage.setItem('pcc-scale','${v}')}catch(e){};render()">${l}</button>`).join("")}</div>
     <p class="small" style="margin-top:8px">Current: ${Math.round((SET.uiScale==="auto"?autoScale():+SET.uiScale)*100)}% · window ${window.innerWidth}px</p></div>
-   <div class="card"><h3>Account</h3><div class="sub">Name and role come from the Users sheet</div>
+   ${!CONFIG.LOGIN?`<div class="card"><h3>Your name</h3><div class="sub">Recorded in history and the Log sheet</div>
+    <div style="display:flex;gap:8px"><label class="f" style="flex:1;margin:0"><input id="myName" class="notr" value="${esc(USER)}" placeholder="Name, e.g. Somchai K." onkeydown="if(event.key==='Enter')saveMe()"></label><button class="btn pri" onclick="saveMe()">Save</button></div>
+    <label class="f" style="margin-top:10px">Role<select onchange="setRole(this.value)">${Object.keys(ROLES).map(r=>`<option value="${r}" ${r===ROLE?"selected":""}>${esc(ROLES[r])}</option>`).join("")}</select></label></div>`:`<div class="card"><h3>Account</h3><div class="sub">Name and role come from the Users sheet</div>
     <dl class="kv"><dt>Name</dt><dd class="notr">${esc(USER)}</dd><dt>Email</dt><dd class="notr">${esc(EMAIL)}</dd><dt>Role</dt><dd>${esc(ROLES[ROLE]||ROLE)}</dd></dl>
-    <button class="btn" style="margin-top:10px" onclick="signOut()">Sign out</button></div>
+    <button class="btn" style="margin-top:10px" onclick="signOut()">Sign out</button></div>`}
    <div class="card"><h3>Team (project managers)</h3><div class="sub">Shown in the Project manager list</div>
     <ul class="list">${Object.keys(OWNERS).map(k=>`<li>${avatar(k,26)}<span class="notr">${esc(OWNERS[k][1])}</span><span class="r"><button class="btn sm" ${dis("project")} onclick="delOwner('${k}')">Remove</button></span></li>`).join("")||`<li class="small">No team members yet</li>`}</ul>
     <div style="display:flex;gap:8px;margin-top:10px"><input id="newOwner" class="notr" style="flex:1" placeholder="Name, e.g. Somchai K." onkeydown="if(event.key==='Enter')addOwner()"><button class="btn pri" ${dis("project")} onclick="addOwner()">Add</button></div></div>
@@ -1704,7 +1713,7 @@ function vSettings(){
 }
 
 const OWN_COL=["#6C5CE7","#00A3A3","#E17055","#0984E3","#D63384","#2E9E5B","#F08C00","#5B6B7F"];
-function saveMe(){ USER=document.getElementById("myName").value.trim(); try{localStorage.setItem("pcc-user",USER)}catch(e){} render(); toast("Saved"); }
+function saveMe(){ USER=document.getElementById("myName").value.trim(); try{localStorage.setItem("pcc-user",USER)}catch(e){} setAvatar(); render(); toast("Saved"); }
 function addOwner(){ const el=document.getElementById("newOwner"), n=el.value.trim(); if(!n){ toast("Enter a name"); return; } const k=uid(); OWNERS[k]=[OWN_COL[Object.keys(OWNERS).length%OWN_COL.length],n]; render(); toast("Saved"); }
 function delOwner(k){ const used=PROJECTS.filter(p=>p.owner===k).length; if(used&&!confirm((LANG==="th"?"คนนี้ดูแล ":"This person manages ")+used+(LANG==="th"?" โครงการ ลบออก?":" project(s). Remove?"))) return; delete OWNERS[k]; render(); }
 
@@ -1911,6 +1920,7 @@ function renderShell(){
   document.getElementById("roleName").textContent=ROLES[ROLE];
   document.getElementById("userName").textContent=USER||"—";
   document.getElementById("search").setAttribute("placeholder","Search project, document, PO…");
+  { const rs=document.getElementById("role"); if(rs&&!rs.hidden) rs.innerHTML=Object.keys(ROLES).map(r=>`<option value="${r}" ${r===ROLE?"selected":""}>${LANG==="th"?"บทบาท":"Role"}: ${r}</option>`).join(""); }
   document.getElementById("loginSub").textContent=LANG==="th"?"เข้าสู่ระบบด้วยบัญชี Google":"Sign in with your Google account";
   document.getElementById("lang-en").classList.toggle("on",LANG==="en");
   document.getElementById("lang-th").classList.toggle("on",LANG==="th");
@@ -2085,9 +2095,9 @@ function boqSign(i,ok){ const b=boqOf(); if(!b||b.step!==4) return; if(!can("boq
   if(!ok){ note=prompt((LANG==="th"?"เหตุผลที่ไม่อนุมัติ (":"Reason for disapproval (")+name+")",""); if(note===null) return; if(!note.trim()){ toast("A reason is required"); return; } }
   else if(!confirm((LANG==="th"?"ลงนามอนุมัติในนาม ":"Sign approval as ")+name+" · THB "+thb(b.final.total)+"?")) return;
   b.sign=b.sign||{};
-  if(ok&&Object.values(b.sign).some(g=>g&&g.email&&g.email===EMAIL)){ toast(LANG==="th"?"คุณลงนามใน BOQ นี้แล้ว — ผู้อนุมัติแต่ละท่านต้องลงนามด้วยบัญชีของตัวเอง":"You have already signed this BOQ — each approver signs with their own account",5000); return; }
+  if(ok&&Object.values(b.sign).some(g=>g&&g.email&&g.email===(EMAIL||USER))){ toast(LANG==="th"?"คุณลงนามใน BOQ นี้แล้ว — ผู้อนุมัติแต่ละท่านต้องลงนามด้วยบัญชีของตัวเอง":"You have already signed this BOQ — each approver signs with their own account",5000); return; }
   if(!ok){ b.hist.push(["Disapproved by "+name+" · "+note.trim()+" — back to Purchase",RD(),who()]); b.sign={}; b.step=1; b.ret=true; render(); toast("Disapproved — back to Purchase"); return; }
-  b.sign[i]={by:USER||ROLE,email:EMAIL,date:RD()}; b.hist.push(["Approved by "+name,RD(),who()]);
+  b.sign[i]={by:USER||ROLE,email:EMAIL||USER,date:RD()}; b.hist.push(["Approved by "+name,RD(),who()]);
   if(approvers().every((a,j)=>b.sign[j])){ b.step=5; b.hist.push(["Approved — ready for PR / PO",RD(),who()]); }
   render(); toast("Signed"); }
 function boqToPO(){ const b=boqOf(); if(!b||b.step!==5||b.bucket) return; if(!can("po")){ toast("Switch role to Procurement to create the PR/PO"); return; }
@@ -2302,6 +2312,10 @@ let RD_AUTO=true;
 setInterval(()=>{ const t=localISO(new Date()); if(RD_AUTO&&SET.reportDate!==t){ SET.reportDate=t; render(); } },60000);
 render();
 (()=>{ const logo=document.querySelector(".brand .logo-ic"); if(logo) document.getElementById("loginLogo").src=logo.src;
+  if(!CONFIG.LOGIN){ ROLE=(()=>{ try{ const r=localStorage.getItem("pcc-role"); return ROLES[r]?r:"GM"; }catch(e){ return "GM"; } })(); USER=(()=>{ try{ return localStorage.getItem("pcc-user")||""; }catch(e){ return ""; } })();
+    const rs=document.getElementById("role"); rs.hidden=false; rs.onchange=()=>setRole(rs.value); setAvatar();
+    if(!CONFIG.API_URL){ showLogin(LANG==="th"?"ยังไม่ได้ตั้งค่า — ใส่ API_URL ใน CONFIG ของ index.html (ดู README.md)":"Not set up yet — fill in API_URL in CONFIG inside index.html (see README.md)",true); return; }
+    TOKEN="none"; showLogin("",true); boot(); return; }
   if(!CONFIG.API_URL||!CONFIG.CLIENT_ID){ showLogin(LANG==="th"?"ยังไม่ได้ตั้งค่า — ใส่ API_URL และ CLIENT_ID ใน CONFIG ของ index.html (ดู README.md)":"Not set up yet — fill in API_URL and CLIENT_ID in CONFIG inside index.html (see README.md)",true); return; }
   if(location.protocol==="file:"){ showLogin(LANG==="th"?"Google sign-in ใช้กับไฟล์ที่เปิดจากเครื่องไม่ได้ — เปิดผ่านเว็บ (Vercel) หรือ http://localhost":"Google sign-in does not work on a file opened from disk — open it from the website (Vercel) or http://localhost",true); return; }
   let t=null; try{ t=sessionStorage.getItem("pcc-tok"); }catch(e){}

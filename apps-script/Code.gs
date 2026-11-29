@@ -7,6 +7,10 @@
    Setup: see README.md (run setup() once, set CLIENT_ID, deploy as Web app).
    ===================================================================== */
 
+/* Google sign-in. false = no sign-in: the web app sends the name and role picked by the user
+   (anyone with the web link can open the data). true = sign in with Google, role from sheet "Users" (needs CLIENT_ID). */
+const REQUIRE_LOGIN = false;
+
 const ROLES_ALL = ["Admin", "Procurement", "Engineer", "PM", "GM", "CEO"];
 const FIN = ["PM", "GM", "CEO"];                         // may see contract value / cost
 const FIN_FIELDS = ["value", "approved", "spent", "ld"]; // removed for other roles
@@ -59,7 +63,7 @@ function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (x) { return out({ error: "bad_request" }); }
   try {
-    const u = auth(req.token);
+    const u = REQUIRE_LOGIN ? auth(req.token) : noLoginUser_(req.user);
     if (!u) return out({ error: "auth" });
     if (u.error) return out(u);
     switch (req.action) {
@@ -96,6 +100,13 @@ function auth(token) {
   const u = users_()[email];
   if (!u) return { error: "not_registered", email: email };
   return u;
+}
+/* sign-in switched off: take the name and role sent by the web app */
+function noLoginUser_(x) {
+  x = x || {}; const role = String(x.role || "");
+  if (ROLES_ALL.indexOf(role) < 0) return { error: "bad_role" };
+  const name = String(x.name || "").trim().slice(0, 60) || role;
+  return { email: name + " (" + role + ")", name: name, role: role };
 }
 function users_() {
   const sh = SpreadsheetApp.getActive().getSheetByName("Users"), v = sh.getDataRange().getValues(), o = {};
