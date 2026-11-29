@@ -614,7 +614,10 @@ const WBS = {};
 let DAILYS = {};   /* daily updates: {projectId:{date:{date,due,status,today,tomorrow,blocker,tasks:[]}}} */
 let DAILY = {date:"",due:"17:00",status:"Draft",today:"",tomorrow:"",blocker:"",tasks:[]};
 let USER = "";
-const who = () => (USER||"—")+" ("+ROLE+")";
+/* testing phase (sign-in off): only two levels, both with every permission — internally they work as GM */
+const LEVELS = {Admin:"Admin",Developer:"Developer"};
+let LEVEL = (()=>{ try{ const l=localStorage.getItem("pcc-level"); return LEVELS[l]?l:"Admin"; }catch(e){ return "Admin"; } })();
+const who = () => (USER||"—")+" ("+(CONFIG.LOGIN?ROLE:LEVEL)+")";
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const ENG = {p:null,d:null};
 /* Daily record for a project/date — unfinished quantities carry forward from the last earlier day */
@@ -685,7 +688,7 @@ function pendingOps(){ const R=records(), ops=[];
 /* ---------- API ---------- */
 async function api(action,body){
   if(!CONFIG.API_URL) throw Object.assign(new Error("not_configured"),{data:{}});
-  const r=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify(Object.assign({action,token:TOKEN},CONFIG.LOGIN?{}:{user:{name:USER,role:ROLE}},body||{}))});
+  const r=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify(Object.assign({action,token:TOKEN},CONFIG.LOGIN?{}:{user:{name:(USER||"—")+" · "+LEVEL,role:ROLE}},body||{}))});
   if(!r.ok) throw new Error("HTTP "+r.status);
   const j=await r.json();
   if(j.error==="auth"){ TOKEN=null; try{ sessionStorage.removeItem("pcc-tok"); }catch(e){} setSync("auth"); showLogin(LANG==="th"?"การเข้าสู่ระบบหมดอายุ — กรุณาเข้าสู่ระบบอีกครั้ง (ข้อมูลที่ยังไม่บันทึกจะบันทึกต่อหลังเข้าสู่ระบบ)":"Your sign-in has expired — sign in again (unsaved changes are saved after you sign in)"); throw new Error("auth"); }
@@ -734,8 +737,8 @@ function setUser(u){ if(!CONFIG.LOGIN){ setAvatar(); return; } ROLE=u.role; USER
 function setAvatar(){
   document.getElementById("avatar").textContent=(USER.split(/\s+/).map(w=>w[0]||"").join("").slice(0,2)||ROLE.slice(0,2)).toUpperCase(); }
 /* sign-in off: role picked here — reload so the right fields come from the server */
-async function setRole(r){ if(!ROLES[r]) return; await syncNow(); ROLE=r; try{ localStorage.setItem("pcc-role",r); }catch(e){} setAvatar(); render();
-  toast(LANG==="th"?"บทบาท "+r+(canFin()?"":" — ซ่อนข้อมูลการเงิน"):"Role "+r+(canFin()?"":" — financial fields hidden")); if(BOOTED) pull(true); }
+async function setRole(r){ if(!LEVELS[r]) return; LEVEL=r; ROLE="GM"; try{ localStorage.setItem("pcc-level",r); }catch(e){} setAvatar(); render();
+  toast((LANG==="th"?"ระดับ ":"Level ")+r+(LANG==="th"?" — ใช้งานได้ทุกสิทธิ์":" — full access")); }
 let GIS_INIT=false;
 function showLogin(msg,noBtn){ const el=document.getElementById("login"); el.hidden=false; document.getElementById("loginMsg").textContent=msg||"";
   if(noBtn) return;
@@ -1728,7 +1731,7 @@ function vSettings(){
     <p class="small" style="margin-top:8px">Current: ${Math.round((SET.uiScale==="auto"?autoScale():+SET.uiScale)*100)}% · window ${window.innerWidth}px</p></div>
    ${!CONFIG.LOGIN?`<div class="card"><h3>Your name</h3><div class="sub">Recorded in history and the Log sheet</div>
     <div style="display:flex;gap:8px"><label class="f" style="flex:1;margin:0"><input id="myName" class="notr" value="${esc(USER)}" placeholder="Name, e.g. Somchai K." onkeydown="if(event.key==='Enter')saveMe()"></label><button class="btn pri" onclick="saveMe()">Save</button></div>
-    <label class="f" style="margin-top:10px">Role<select onchange="setRole(this.value)">${Object.keys(ROLES).map(r=>`<option value="${r}" ${r===ROLE?"selected":""}>${esc(ROLES[r])}</option>`).join("")}</select></label></div>`:`<div class="card"><h3>Account</h3><div class="sub">Name and role come from the Users sheet</div>
+    <label class="f" style="margin-top:10px">${LANG==="th"?"ระดับ":"Level"}<select onchange="setRole(this.value)">${Object.keys(LEVELS).map(r=>`<option value="${r}" ${r===LEVEL?"selected":""}>${esc(LEVELS[r])}</option>`).join("")}</select></label></div>`:`<div class="card"><h3>Account</h3><div class="sub">Name and role come from the Users sheet</div>
     <dl class="kv"><dt>Name</dt><dd class="notr">${esc(USER)}</dd><dt>Email</dt><dd class="notr">${esc(EMAIL)}</dd><dt>Role</dt><dd>${esc(ROLES[ROLE]||ROLE)}</dd></dl>
     <button class="btn" style="margin-top:10px" onclick="signOut()">Sign out</button></div>`}
    <div class="card"><h3>Team (project managers)</h3><div class="sub">Shown in the Project manager list</div>
@@ -1932,7 +1935,7 @@ for(const [k,v] of Object.entries({"Daily report": "รายงานประ�
 Object.assign(TH_PH,{"Required when returning to Purchase": "จำเป็นเมื่อส่งกลับจัดซื้อ", "Optional": "ไม่บังคับ", "e.g. Chiller replacement — materials": "เช่น เปลี่ยนชิลเลอร์ — วัสดุ", "e.g. 12 months from delivery": "เช่น 12 เดือนนับจากวันส่งของ"});
 TH_RX.push([/^(\d)\/6 · (.+)$/,(m,a,b)=>a+"/6 · "+(TH[b]||b)]);
 /* v1.1.0 strings */
-Object.assign(TH,{"Rename file":"เปลี่ยนชื่อไฟล์","File name":"ชื่อไฟล์","📁 Drive folder ↗":"📁 โฟลเดอร์ Drive ↗","Upload from your computer or add OneDrive links":"อัปโหลดจากเครื่อง หรือเพิ่มลิงก์ OneDrive","Upload from your computer or add OneDrive links · drag files here":"อัปโหลดจากเครื่อง หรือเพิ่มลิงก์ OneDrive · ลากไฟล์มาวางได้","⬆ Upload file":"⬆ อัปโหลดไฟล์","Account":"บัญชีผู้ใช้","Name and role come from the Users sheet":"ชื่อและบทบาทมาจากชีต Users","Name":"ชื่อ","Email":"อีเมล","Role":"บทบาท","Sign out":"ออกจากระบบ","Shared database (Google Sheets) · saved automatically for everyone":"ฐานข้อมูลกลาง (Google Sheets) · บันทึกอัตโนมัติ ทุกคนเห็นข้อมูลเดียวกัน","Attached files are kept in the Drive folder “McEnergy PCC files”. A backup .json holds the data only.":"ไฟล์แนบเก็บในโฟลเดอร์ Drive “McEnergy PCC files” · ไฟล์สำรอง .json มีเฉพาะข้อมูล","Only the GM can import data":"เฉพาะ GM เท่านั้นที่นำเข้าข้อมูลได้","GM only":"เฉพาะ GM เท่านั้น","Previous":"ก่อนหน้า"});
+Object.assign(TH,{"Developer":"Developer","Rename file":"เปลี่ยนชื่อไฟล์","File name":"ชื่อไฟล์","📁 Drive folder ↗":"📁 โฟลเดอร์ Drive ↗","Upload from your computer or add OneDrive links":"อัปโหลดจากเครื่อง หรือเพิ่มลิงก์ OneDrive","Upload from your computer or add OneDrive links · drag files here":"อัปโหลดจากเครื่อง หรือเพิ่มลิงก์ OneDrive · ลากไฟล์มาวางได้","⬆ Upload file":"⬆ อัปโหลดไฟล์","Account":"บัญชีผู้ใช้","Name and role come from the Users sheet":"ชื่อและบทบาทมาจากชีต Users","Name":"ชื่อ","Email":"อีเมล","Role":"บทบาท","Sign out":"ออกจากระบบ","Shared database (Google Sheets) · saved automatically for everyone":"ฐานข้อมูลกลาง (Google Sheets) · บันทึกอัตโนมัติ ทุกคนเห็นข้อมูลเดียวกัน","Attached files are kept in the Drive folder “McEnergy PCC files”. A backup .json holds the data only.":"ไฟล์แนบเก็บในโฟลเดอร์ Drive “McEnergy PCC files” · ไฟล์สำรอง .json มีเฉพาะข้อมูล","Only the GM can import data":"เฉพาะ GM เท่านั้นที่นำเข้าข้อมูลได้","GM only":"เฉพาะ GM เท่านั้น","Previous":"ก่อนหน้า"});
 /* v1.0.9 strings */
 for(const [k,v] of Object.entries({"Chiller Projects Board": "Chiller Projects Board", "Active projects": "โครงการที่ดำเนินการ", "Average progress": "ความคืบหน้าเฉลี่ย", "On track / At risk / Delayed": "ตามแผน / เสี่ยง / ล่าช้า", "Judged by SPI": "ตัดสินจาก SPI", "Open issues": "Issue ที่เปิดอยู่", "Budget used": "งบที่ใช้แล้ว", "Capacity not entered": "ยังไม่ได้ใส่ขนาด RT", "Cost Approved not entered": "ยังไม่ได้ใส่ Cost Approved", "PM · GM · CEO only": "เฉพาะ PM · GM · CEO", "All projects": "โครงการทั้งหมด", "Click a row to see that project's milestones and issues · click again to see all · SPI = actual ÷ plan": "คลิกแถวเพื่อดู milestone และ issue ของโครงการนั้น คลิกซ้ำเพื่อดูทั้งหมด · SPI = ความคืบหน้าจริง ÷ แผน", "Phase": "ช่วงงาน", "Progress (black line = plan)": "ความคืบหน้า (เส้นดำ = แผน)", "Next milestone": "Milestone ถัดไป", "On track": "ตามแผน", "At risk": "เสี่ยง", "Delayed": "ล่าช้า", "│ black line = plan": "│ เส้นดำ = แผน", "S-curve · all projects": "S-curve รวมทุกโครงการ", "Average progress · plan from each Schedule plan (or start → planned completion) · actual from daily snapshots": "ความคืบหน้าเฉลี่ย · แผนจากแผนงานของแต่ละโครงการ (หรือวันเริ่ม → วันเสร็จตามแผน) · ผลจริงจากการบันทึกรายวัน", "Actual": "จริง", "Plan": "แผน", "Milestones in 60 days": "Milestone ใน 60 วัน", "From each project's Overview tab": "จากแท็บภาพรวมของแต่ละโครงการ", "No milestones in the next 60 days": "ไม่มี milestone ใน 60 วันข้างหน้า", "From the Action Center": "จากศูนย์ติดตามงาน", "+ Issue": "+ Issue", "Owner": "ผู้รับผิดชอบ", "Due": "กำหนด", "No open issues": "ไม่มี issue ที่เปิดอยู่", "Progress by phase (%)": "ความคืบหน้าแยกช่วงงาน (%)", "Chiller plant phases: Design / Submittal → Procure → Install → T&C (FAT, SAT, commissioning, kW/RT test) → Handover": "ช่วงงานของ chiller plant: ออกแบบ/Submittal → จัดซื้อ → ติดตั้ง → T&C (FAT, SAT, commissioning, ทดสอบ kW/RT) → ส่งมอบ", "Red frame = 15 points or more behind plan": "กรอบแดง = ช้ากว่าแผน 15 จุดขึ้นไป", "Darker = further along": "สีเข้ม = คืบหน้ามาก", "No active projects": "ไม่มีโครงการที่ดำเนินการ", "Add projects with start and end dates to see the S-curve": "เพิ่มโครงการที่มีวันเริ่มและวันสิ้นสุดเพื่อดู S-curve", "Phases & milestones": "ช่วงงานและ milestone", "Feeds the dashboard · capacity, progress per phase, upcoming milestones": "ข้อมูลนี้แสดงบนแดชบอร์ด · ขนาด RT, ความคืบหน้าแต่ละช่วง, milestone ที่จะถึง", "✎ Edit capacity & phases": "✎ แก้ไขขนาดและช่วงงาน", "+ Milestone": "+ Milestone", "Capacity": "ขนาด", "Current phase": "ช่วงงานปัจจุบัน", "Plan window": "ช่วงตามแผน", "Plan %": "แผน %", "Actual %": "จริง %", "(auto)": "(อัตโนมัติ)", "Milestones": "Milestone", "No milestones yet": "ยังไม่มี milestone", "Capacity & phases": "ขนาดและช่วงงาน", "Capacity (RT, total)": "ขนาด (RT รวม)", "Chillers": "Chiller", "Add milestone": "เพิ่ม milestone", "Edit milestone": "แก้ไข milestone", "Milestone": "Milestone", "Done": "เสร็จแล้ว", "No": "ไม่", "Yes": "ใช่", "Severity": "ความรุนแรง", "Critical": "วิกฤต", "Watch": "ติดตาม", "Low": "ต่ำ", "Schedule status (SPI)": "สถานะตามแผน (SPI)", "SPI = actual progress ÷ planned progress": "SPI = ความคืบหน้าจริง ÷ ความคืบหน้าตามแผน", "On track: SPI at least": "ตามแผน: SPI ตั้งแต่", "At risk: SPI at least": "เสี่ยง: SPI ตั้งแต่", "Budget spent to date (THB) — blank = actual PO values": "งบที่ใช้ถึงวันนี้ (บาท) — เว้นว่าง = ใช้มูลค่า PO จริง", "Design": "Design", "Procure": "Procure", "Install": "Install", "Handover": "Handover", "Complete": "เสร็จสมบูรณ์"})) if(!TH[k]||k==="Complete") TH[k]=v;
 Object.assign(TH_PH,{"e.g. 2× 350 RT": "เช่น 2× 350 RT", "e.g. SAT chiller #3": "เช่น SAT chiller #3"});
@@ -1955,10 +1958,10 @@ function setLang(l){
   render();
 }
 function renderShell(){
-  document.getElementById("roleName").textContent=ROLES[ROLE];
+  document.getElementById("roleName").textContent=CONFIG.LOGIN?ROLES[ROLE]:LEVEL;
   document.getElementById("userName").textContent=USER||"—";
   document.getElementById("search").setAttribute("placeholder","Search project, document, PO…");
-  { const rs=document.getElementById("role"); if(rs&&!rs.hidden) rs.innerHTML=Object.keys(ROLES).map(r=>`<option value="${r}" ${r===ROLE?"selected":""}>${LANG==="th"?"บทบาท":"Role"}: ${r}</option>`).join(""); }
+  { const rs=document.getElementById("role"); if(rs&&!rs.hidden) rs.innerHTML=Object.keys(LEVELS).map(r=>`<option value="${r}" ${r===LEVEL?"selected":""}>${LANG==="th"?"ระดับ":"Level"}: ${r}</option>`).join(""); }
   document.getElementById("loginSub").textContent=LANG==="th"?"เข้าสู่ระบบด้วยบัญชี Google":"Sign in with your Google account";
   document.getElementById("lang-en").classList.toggle("on",LANG==="en");
   document.getElementById("lang-th").classList.toggle("on",LANG==="th");
@@ -2389,7 +2392,7 @@ let RD_AUTO=true;
 setInterval(()=>{ const t=localISO(new Date()); if(RD_AUTO&&SET.reportDate!==t){ SET.reportDate=t; render(); } },60000);
 render();
 (()=>{ const logo=document.querySelector(".brand .logo-ic"); if(logo) document.getElementById("loginLogo").src=logo.src;
-  if(!CONFIG.LOGIN){ ROLE=(()=>{ try{ const r=localStorage.getItem("pcc-role"); return ROLES[r]?r:"GM"; }catch(e){ return "GM"; } })(); USER=(()=>{ try{ return localStorage.getItem("pcc-user")||""; }catch(e){ return ""; } })();
+  if(!CONFIG.LOGIN){ ROLE="GM"; USER=(()=>{ try{ return localStorage.getItem("pcc-user")||""; }catch(e){ return ""; } })();
     const rs=document.getElementById("role"); rs.hidden=false; rs.onchange=()=>setRole(rs.value); setAvatar();
     if(!CONFIG.API_URL){ showLogin(LANG==="th"?"ยังไม่ได้ตั้งค่า — ใส่ API_URL ใน CONFIG ของ index.html (ดู README.md)":"Not set up yet — fill in API_URL in CONFIG inside index.html (see README.md)",true); return; }
     TOKEN="none"; showLogin("",true); boot(); return; }
