@@ -141,7 +141,7 @@ function load(u, since) {
     let obj = null; try { obj = JSON.parse(rowJson(v[i])); } catch (x) { continue; }
     rows.push({ key: key, ver: +v[i][3] || 0, obj: stripFin(kindOf(key), obj, u.role) });
   }
-  return { ok: true, user: u, now: now - 5000, rows: rows, keys: keys };
+  return { ok: true, user: u, now: now - 5000, rows: rows, keys: keys, folders: projectFolders_() };
 }
 
 function save(u, ops) {
@@ -164,7 +164,7 @@ function save(u, ops) {
       if (op.obj == null) {
         if (i) { del.push(i + 1); delete idx[key]; }
         res.push({ key: key, status: "ok", ver: 0 }); log.push([new Date(now), u.email, "delete", key]);
-        if (kind === "P") mirror_(pid, null, u, now);
+        if (kind === "P") { mirror_(pid, null, u, now); markFolderDeleted_(pid); }
         return;
       }
       let obj = op.obj;
@@ -181,7 +181,7 @@ function save(u, ops) {
       if (i) sh.getRange(i + 1, 1, 1, row.length).setValues([row]);
       else { sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setValues([row]); }
       res.push({ key: key, status: "ok", ver: cur + 1 }); log.push([new Date(now), u.email, i ? "update" : "create", key]);
-      if (kind === "P") mirror_(pid, obj, u, now);
+      if (kind === "P") { mirror_(pid, obj, u, now); try { projectFolder_(pid, obj.name); } catch (x) {} }
     });
     del.sort((a, b) => b - a).forEach(r => sh.deleteRow(r));
     if (log.length) { const lg = SpreadsheetApp.getActive().getSheetByName("Log"); lg.getRange(lg.getLastRow() + 1, 1, log.length, 4).setValues(log); }
@@ -202,16 +202,57 @@ function mirror_(pid, p, u, now) {
 
 /* ---------- files (Drive folder) ---------- */
 function folder_() { return DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty("FOLDER_ID")); }
+/* one folder per project inside "McEnergy PCC files", named after the project (renamed when the project is renamed) */
+function folderName_(name, pid) { return String(name || "").trim().slice(0, 150) || ("Project " + pid); }
+function projectName_(pid) {
+  const sh = SpreadsheetApp.getActive().getSheetByName("Projects"); if (!sh) return "";
+  const v = sh.getDataRange().getValues(); for (let i = 1; i < v.length; i++) if (String(v[i][0]) === pid) return String(v[i][1] || ""); return "";
+}
+function projectFolder_(pid, name) {
+  if (!pid || pid === "_") return folder_();
+  const props = PropertiesService.getScriptProperties(), k = "PF_" + pid, want = folderName_(name != null ? name : projectName_(pid), pid);
+  const id = props.getProperty(k);
+  if (id) { try { const f = DriveApp.getFolderById(id); if (name != null && f.getName() !== want) f.setName(want); return f; } catch (x) {} }
+  const f = folder_().createFolder(want); f.setDescription("McEnergy PCC project " + pid); props.setProperty(k, f.getId()); return f;
+}
+function folderForKey_(key) {
+  const pid = String(key || "").split(":")[1] || "";
+  const lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try { return projectFolder_(pid); } finally { lock.releaseLock(); }
+}
+function markFolderDeleted_(pid) {
+  const id = PropertiesService.getScriptProperties().getProperty("PF_" + pid); if (!id) return;
+  try { const f = DriveApp.getFolderById(id); if (f.getName().indexOf("(deleted) ") !== 0) f.setName("(deleted) " + f.getName()); } catch (x) {}
+}
+function projectFolders_() { const o = {}, p = PropertiesService.getScriptProperties().getProperties(); Object.keys(p).forEach(k => { if (k.indexOf("PF_") === 0) o[k.slice(3)] = p[k]; }); return o; }
+/* file must be in "McEnergy PCC files" or in one of its project folders */
 function ownFile_(id) {
-  const f = DriveApp.getFileById(String(id)), fid = folder_().getId(), it = f.getParents();
-  while (it.hasNext()) if (it.next().getId() === fid) return f;
+  const f = DriveApp.getFileById(String(id)), root = folder_().getId(), it = f.getParents();
+  while (it.hasNext()) { const p = it.next(); if (p.getId() === root) return f; const up = p.getParents(); while (up.hasNext()) if (up.next().getId() === root) return f; }
   throw new Error("file_not_in_pcc_folder");
+}
+/* run once from the editor: make a folder for every project and move files uploaded earlier into it */
+function organizeFiles() {
+  const v = dataSheet().getDataRange().getValues(); let moved = 0, made = 0;
+  for (let i = 1; i < v.length; i++) {
+    const key = String(v[i][0] || ""), kind = kindOf(key), pid = pidOf(key);
+    if (kind === "P") { let o = {}; try { o = JSON.parse(rowJson(v[i])); } catch (x) {} projectFolder_(pid, o.name); made++; }
+  }
+  for (let i = 1; i < v.length; i++) {
+    const key = String(v[i][0] || ""); if (kindOf(key) !== "ATT") continue;
+    let o = {}; try { o = JSON.parse(rowJson(v[i])); } catch (x) { continue; }
+    const dest = projectFolder_(pidOf(key));
+    Object.keys(o).forEach(k => (o[k] || []).forEach(a => { if (!a.drive) return;
+      try { const f = DriveApp.getFileById(a.drive); const it = f.getParents(); let inDest = false; while (it.hasNext()) if (it.next().getId() === dest.getId()) inDest = true;
+        if (!inDest) { f.moveTo(dest); moved++; } } catch (x) {} }));
+  }
+  Logger.log("Project folders: " + made + " · files moved: " + moved);
 }
 function upload(u, req) {
   if (UPLOAD.indexOf(u.role) < 0) return { error: "forbidden" };
   const bytes = Utilities.base64Decode(String(req.data || ""));
   if (bytes.length > MAX_FILE) return { error: "file_too_large" };
-  const f = folder_().createFile(Utilities.newBlob(bytes, req.mime || "application/octet-stream", String(req.name || "file")));
+  const f = folderForKey_(req.key).createFile(Utilities.newBlob(bytes, req.mime || "application/octet-stream", String(req.name || "file")));
   f.setDescription("Uploaded by " + u.email + (req.key ? " · " + req.key : ""));
   return { ok: true, fileId: f.getId(), size: bytes.length };
 }
@@ -220,7 +261,7 @@ function upStart(u, req) {
   if (UPLOAD.indexOf(u.role) < 0) return { error: "forbidden" };
   const size = +req.size || 0;
   if (size <= 0 || size > MAX_TOTAL) return { error: "file_too_large" };
-  const meta = { name: String(req.name || "file"), parents: [folder_().getId()], description: "Uploaded by " + u.email + (req.key ? " · " + req.key : "") };
+  const meta = { name: String(req.name || "file"), parents: [folderForKey_(req.key).getId()], description: "Uploaded by " + u.email + (req.key ? " · " + req.key : "") };
   const r = UrlFetchApp.fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id", {
     method: "post", contentType: "application/json; charset=UTF-8", payload: JSON.stringify(meta), muteHttpExceptions: true,
     headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken(), "X-Upload-Content-Type": String(req.mime || "application/octet-stream"), "X-Upload-Content-Length": String(size) }
