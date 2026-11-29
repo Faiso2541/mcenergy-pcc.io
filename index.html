@@ -37,7 +37,7 @@ aside{width:224px;flex:none;background:var(--nav);color:#C5CFDA;display:flex;fle
 .brand{display:flex;gap:10px;align-items:center;padding:18px 16px 20px}
 .brand .mk{width:30px;height:30px;border-radius:7px;background:var(--amber-mark);color:#14181F;font-weight:700;display:grid;place-items:center;font-size:13px}
 .brand b{display:block;color:#fff;font-size:15px}.brand small{font-size:9.5px;letter-spacing:.14em;color:#8496A9}
-.brand{padding:18px 18px 16px}.brand .logo-full{width:100%;flex:1;min-width:0;height:auto;display:block}
+.brand .logo-full{height:46px;width:auto;display:block}
 .ver{margin:-14px 16px 10px;font-family:var(--mono);font-size:10.5px;color:#8496A9;letter-spacing:.06em}
 @media (max-width:1180px){.ver{margin:-14px 0 10px;text-align:center}}.brand .logo-ic{display:none;width:34px;height:34px}
 nav a{display:flex;align-items:center;gap:10px;padding:9px 16px;color:#C5CFDA;border-left:3px solid transparent;font-size:13.5px}
@@ -2523,8 +2523,7 @@ function vDashboard(){
   const attn=(n,cls,title,sub,href)=>`<a class="attn ${n?cls:"ok"}" href="${href}"><span class="n">${n}</span><span><b>${title}</b><span class="s">${sub}</span></span><span class="go">View →</span></a>`;
   const chipF=(k,l)=>`<button class="fc ${DF===k?"on":""}" aria-pressed="${DF===k}" onclick="DF='${k}';render()">${l}<b>${PROJECTS.filter(flt[k]).length}</b></button>`;
   return `<div class="page">
-  <div class="ph"><div><h1>Portfolio dashboard</h1></div>
-   <div class="act"><button class="btn" onclick="go('reports')">Export</button><button class="btn pri" ${dis("project")} onclick="newProject()">+ New project</button></div></div>
+  <div class="ph"><div><h1>Portfolio dashboard</h1></div></div>
   <section class="attg" aria-label="Needs action today">
    ${attn(A.overdue,"r","Overdue items","Escalated to PM / GM","#actions")}
    ${attn(A.docs,"a","Documents awaiting approval","Due within 7 days","#documents")}
