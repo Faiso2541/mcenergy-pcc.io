@@ -1717,6 +1717,18 @@ function repVals(p,d){ const today=localISO(new Date()), sv=k=>SNAP[k]&&SNAP[k][
   const now=d===today?actual(p):sv(d), prev=Object.keys(SNAP).filter(k=>k<d&&sv(k)!=null).sort().pop(), y=prev?sv(prev):null;
   return {now,y,inc:now!=null&&y!=null?now-y:null}; }
 function repCSV(d){ exportCSV("daily-operations-"+d+".csv",[["Project","Days left","Previous %","Report date %","Increase pp","Plan %"]].concat(PROJECTS.map(p=>{const v=repVals(p,d);return [p.name,daysLeft(p),v.y==null?"":Math.round(v.y),v.now==null?"":Math.round(v.now),v.inc==null?"":Math.round(v.inc),p.plan];}))); }
+function vCost(pid){
+  const p=pid&&P(pid);
+  if(p) return `<div class="page"><div class="small"><a href="#cost">‹ ${LL("All projects","โครงการทั้งหมด")}</a></div><div class="ph" style="margin-top:6px"><div><h1>Cost Control</h1></div></div>${costCard(p)}</div>`;
+  if(!canFin()) return `<div class="page"><div class="ph"><div><h1>Cost Control</h1></div></div><div class="card">${restricted("Contract value, cost and margin")}</div></div>`;
+  const commitOf=p=>(BUCKETS[p.id]||[]).reduce((s,b)=>s+b.pk.reduce((a,k)=>a+(k.poValue||0),0),0);
+  const rows=PROJECTS.map(p=>{ const v=+p.value||0, ap=p.approved==null?null:+p.approved, gp=ap==null?null:v-ap; return {p,v,ap,gp,m:ap==null||!v?null:gp/v*100,c:commitOf(p)}; });
+  const T=k=>rows.reduce((s,r)=>s+(+r[k]||0),0);
+  return `<div class="page"><div class="ph"><div><h1>Cost Control</h1></div></div>
+  <div class="card"><div class="tw"><table><thead><tr><th>${LL("Project","โครงการ")}</th><th>${LL("Customer","ลูกค้า")}</th><th>${LL("Job status","สถานะงาน")}</th><th class="num">${LL("Contract value","มูลค่าสัญญา")}</th><th class="num">${LL("Approved cost","ต้นทุนที่อนุมัติ")}</th><th class="num">${LL("PO commitment","ผูกพันตาม PO")}</th><th class="num">${LL("Est. GP","กำไรขั้นต้น (ประมาณ)")}</th><th class="num">%</th></tr></thead>
+   <tbody>${rows.length?rows.map(r=>`<tr class="ck" onclick="go('cost/${r.p.id}')"><td><b class="notr">${esc(r.p.name)}</b></td><td class="notr">${esc(r.p.company||r.p.customer)||"—"}</td><td>${esc(r.p.status||"—")}</td><td class="num mono">${r.v?thb(r.v):"—"}</td><td class="num mono">${r.ap==null?"—":thb(r.ap)}</td><td class="num mono">${r.c?thb(r.c):"—"}</td><td class="num mono" style="color:${r.gp==null?"inherit":r.gp<0?"var(--r-tx)":"var(--g-tx)"}">${r.gp==null?"—":thb(r.gp)}</td><td class="num mono" style="color:${r.m==null?"inherit":r.m<0?"var(--r-tx)":"var(--g-tx)"}">${r.m==null?"—":r.m.toFixed(1)+"%"}</td></tr>`).join(""):`<tr><td colspan="8"><div class="empty">No projects yet</div></td></tr>`}</tbody>
+   ${rows.length?`<tfoot><tr><td colspan="3"><b>${LL("Total","รวม")}</b></td><td class="num mono"><b>${thb(T("v"))}</b></td><td class="num mono"><b>${thb(T("ap"))}</b></td><td class="num mono"><b>${thb(T("c"))}</b></td><td class="num mono"><b>${thb(T("gp"))}</b></td><td></td></tr></tfoot>`:""}</table></div></div></div>`;
+}
 function vReports(costOnly){
   const d=REP_DATE||RD();
   if(costOnly) return `<div class="page"><div class="ph"><div><h1>Cost Control</h1></div></div><div class="g">${PROJECTS.filter(p=>p.approved).map(costCard).join("")}</div></div>`;
@@ -2580,7 +2592,7 @@ addEventListener("resize",()=>{ clearTimeout(window._rz); window._rz=setTimeout(
 /* ---------- Router ---------- */
 function render(){
   const parts=(location.hash.slice(1)||"dashboard").split("/"), r=parts[0];
-  const map={dashboard:vDashboard,tasks:()=>vActions(true),projects:vProjects,calendar:vCalendarPage,pipeline:()=>vPipeline(parts[1]),documents:vDocuments,procurement:vProcurement,engineering:vEngineering,site:vSite,actions:()=>vActions(false),cost:()=>vReports(true),reports:()=>vReports(false),settings:vSettings};
+  const map={dashboard:vDashboard,tasks:()=>vActions(true),projects:vProjects,calendar:vCalendarPage,pipeline:()=>vPipeline(parts[1]),documents:vDocuments,procurement:vProcurement,engineering:vEngineering,site:vSite,actions:()=>vActions(false),cost:()=>vCost(parts[1]),reports:()=>vReports(false),settings:vSettings};
   let html, navKey=r;
   if(r==="project"){ html=vProject(parts[1],parts[2]||"overview"); navKey="projects"; }
   else { html=(map[r]||vDashboard)(); if(r==="site") navKey="engineering"; if(r==="pipeline") navKey="pipeline"; if(!map[r]) navKey="dashboard"; }
