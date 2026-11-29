@@ -76,6 +76,7 @@ function doPost(e) {
       case "upChunk":  return out(upChunk(u, req));
       case "download": return out(download(u, req.fileId, req.start));
       case "trash":    return out(trash(u, req.fileId));
+      case "rename":   return out(renameFile(u, req.fileId, req.name));
       default:         return out({ error: "unknown_action" });
     }
   } catch (x) {
@@ -292,6 +293,11 @@ function download(u, id, start) {
   const c = r.getResponseCode();
   if (c !== 206 && c !== 200) return { error: "download_failed", code: c };
   return { ok: true, name: f.getName(), mime: f.getMimeType(), size: size, data: Utilities.base64Encode(r.getContent()) };
+}
+function renameFile(u, id, name) {
+  if (UPLOAD.indexOf(u.role) < 0) return { error: "forbidden" };
+  const n = String(name || "").trim().slice(0, 200); if (!n) return { error: "bad_name" };
+  ownFile_(id).setName(n); return { ok: true };
 }
 function trash(u, id) {
   if (UPLOAD.indexOf(u.role) < 0) return { error: "forbidden" };
