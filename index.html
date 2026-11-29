@@ -1751,8 +1751,7 @@ function vSettings(){
    <div class="card"><h3>Schedule status (SPI)</h3><div class="f2"><label class="f">On track: SPI at least<input class="mono" type="number" step="0.01" value="${SET.spiGreen}" ${ro} onchange="SET.spiGreen=+this.value||0.95;render()"></label><label class="f">At risk: SPI at least<input class="mono" type="number" step="0.01" value="${SET.spiAmber}" ${ro} onchange="SET.spiAmber=+this.value||0.85;render()"></label></div></div>
    <div class="card"><h3>${LL("Company & purchase order","ข้อมูลบริษัทและใบสั่งซื้อ")}</h3>
     <div class="f2">${[["name",LL("Company name","ชื่อบริษัท")],["tax",LL("Tax ID","เลขประจำตัวผู้เสียภาษี")],["addr",LL("Address","ที่อยู่")],["phone",LL("Phone","โทรศัพท์")],["fax",LL("Fax","โทรสาร")],["email",LL("E-mail","อีเมล")]].map(([k,l])=>`<label class="f"${k==="addr"?' style="grid-column:1/-1"':""}>${l}<input class="notr" value="${esc(company()[k])}" ${cs?"":"disabled"} onchange="SET.company=Object.assign({},SET.company||{},{${k}:this.value});render()"></label>`).join("")}
-     <label class="f">${LL("PO prefix","คำนำหน้าเลข PO")}<input class="mono" value="${esc(poPrefix())}" ${cs?"":"disabled"} onchange="SET.poPrefix=this.value.trim().toUpperCase()||'POMCE';render()"></label><label class="f">${LL("Next PO no.","เลข PO ถัดไป")}<input class="mono" readonly value="${esc(nextPONo())}"></label>
-     <label class="f">${LL("PO design","แบบใบ PO")}<select ${cs?"":"disabled"} onchange="SET.poTemplate=this.value;render()">${PO_TPL.map(([k,l])=>`<option value="${k}" ${poTpl()===k?"selected":""}>${LL("Design","แบบ")} ${k} · ${l}</option>`).join("")}</select></label></div></div>
+     <label class="f">${LL("PO prefix","คำนำหน้าเลข PO")}<input class="mono" value="${esc(poPrefix())}" ${cs?"":"disabled"} onchange="SET.poPrefix=this.value.trim().toUpperCase()||'POMCE';render()"></label><label class="f">${LL("Next PO no.","เลข PO ถัดไป")}<input class="mono" readonly value="${esc(nextPONo())}"></label></div></div>
    <div class="card"><h3>BOQ approvers</h3>
     <label class="f"><input class="notr" value="${esc(SET.approvers||"")}" ${ROLE==="GM"||ROLE==="Admin"?"":"readonly"} onchange="SET.approvers=this.value;render();toast('Saved')"></label>
     </div>
@@ -2357,27 +2356,14 @@ function poModal(){ if(!POD) return ""; const bk=(BUCKETS[POD.pid]||[]).find(x=>
 
 /* ---------- PO document (A4) ---------- */
 /* ---------- PO document (A4) — 5 designs, Thai purchase order (fields as McEnergy's PO) ---------- */
-const PO_TPL=[["1","คลาสสิก (แถบน้ำเงิน)"],["2","แถบหัวน้ำเงิน"],["3","มินิมอล ขาว-ดำ"],["4","เขียวแบรนด์"],["5","ฟอร์มทางการ"],["6","แบบใบเสนอราคา (อังกฤษ)"]];
-const poTpl = () => PO_TPL.some(t=>t[0]===String(SET.poTemplate))?String(SET.poTemplate):"6";
+const poTpl = () => "6";
 const dmy = s => s?`${s.slice(8,10)}/${s.slice(5,7)}/${s.slice(0,4)}`:"-";
-const payTH = o => (o.pay==="credit"?`เครดิต ${+o.credit||15} วัน`:o.pay==="bill"?"วางบิล":"เงินสด")+(o.terms?`, ${o.terms}`:"");
-/* Thai baht text: 1,234.50 → หนึ่งพันสองร้อยสามสิบสี่บาทห้าสิบสตางค์ */
-function bahtTextTH(n){ const num=["ศูนย์","หนึ่ง","สอง","สาม","สี่","ห้า","หก","เจ็ด","แปด","เก้า"], pos=["","สิบ","ร้อย","พัน","หมื่น","แสน"];
-  const conv=s=>{ let out=""; if(s.length>6){ out=conv(s.slice(0,-6))+"ล้าน"; s=s.slice(-6); } s=String(+s); if(s==="0") return out; const L=s.length;
-    for(let i=0;i<L;i++){ const d=+s[i], k=L-i-1; if(!d) continue; out+=(k===0&&d===1&&L>1)?"เอ็ด":(k===1&&d===2)?"ยี่":(k===1&&d===1)?"":num[d]; out+=pos[k]; } return out; };
-  const r=Math.round((+n||0)*100), b=Math.floor(r/100), st=r%100; return (b?conv(String(b)):"ศูนย์")+"บาท"+(st?conv(String(st))+"สตางค์":"ถ้วน"); }
 function poData(pid,o){ const C=company(), p=P(pid)||{}, c=poCalc(o);
-  return {C,p,c,o,no:o.no,date:dmy(o.date),deliv:o.deliv?dmy(o.deliv):(o.delivery||"-"),pay:payTH(o),
+  return {C,p,c,o,no:o.no,date:dmy(o.date),deliv:o.deliv?dmy(o.deliv):(o.delivery||"-"),
     ship:{name:o.shipName||p.name||"-",addr:o.shipAddr||p.loc||"",contact:o.shipContact||o.by||"-",phone:o.shipPhone||"-"},
     v:{name:o.vendor||"-",addr:o.vaddr||"",contact:o.vcontact||"-",phone:o.vphone||"-",fax:o.vfax||"-",email:o.vemail||"-",tax:o.vtax||""},
     buyer:{name:o.by||"",date:dmy(o.date)}, appr:{name:o.apprName||((o.approvers||[])[0]||{}).by||"",date:o.apprName||(o.approvers||[]).length?dmy(o.apprDate||((o.approvers||[])[0]||{}).date||o.date):""},
-    words:bahtTextTH(c.grand), lines:(o.lines||[]).map((l,i)=>({i:i+1,desc:l.desc,spec:l.spec||"",qty:(+l.qty||0).toLocaleString("en-US",{maximumFractionDigits:2}),unit:l.unit||"",price:thb(+l.price||0),disc:l.disc&&pctOr(l.disc,boqGross(l))?thb(pctOr(l.disc,boqGross(l))):"-",amt:thb(boqLine(l))}))}; }
-const poTotRows = d => [["รวมเป็นเงิน",thb(d.c.sub)],["ส่วนลดพิเศษ",d.c.sp?thb(d.c.sp):"-","sp"],["จำนวนเงินหลังหักส่วนลด",thb(d.c.net)],
-  [d.c.mode==="none"?"VAT":"VAT 7%"+(d.c.mode==="in"?" (รวมในราคา)":""),d.c.mode==="none"?"-":thb(d.c.vat)]].concat(d.c.mode==="in"?[["ราคาไม่รวม VAT",thb(d.c.base)]]:[]);
-const poCo = (d,cls) => `<div class="${cls||"po-co"}"><b>${esc(d.C.name)}</b><div>${esc(d.C.addr)}</div><div>เลขประจำตัวผู้เสียภาษี: ${esc(d.C.tax)}</div><div>โทรศัพท์: ${esc(d.C.phone)}${d.C.fax&&d.C.fax!=="-"?` · โทรสาร: ${esc(d.C.fax)}`:""}</div><div>อีเมล: ${esc(d.C.email)}</div></div>`;
-const poLinesTable = (d,cls) => `<table class="${cls}"><thead><tr><th class="c" style="width:42px">ลำดับ</th><th>รายการ</th><th class="r" style="width:58px">จำนวน</th><th class="c" style="width:52px">หน่วย</th><th class="r" style="width:92px">ราคา/หน่วย</th><th class="r" style="width:78px">ส่วนลด</th><th class="r" style="width:100px">จำนวนเงิน</th></tr></thead>
-  <tbody>${d.lines.map(l=>`<tr><td class="c">${l.i}</td><td><div>${esc(l.desc)}</div>${l.spec?`<div class="po-spec">${esc(l.spec)}</div>`:""}</td><td class="r">${l.qty}</td><td class="c">${esc(l.unit)}</td><td class="r">${l.price}</td><td class="r">${l.disc}</td><td class="r">${l.amt}</td></tr>`).join("")}</tbody></table>`;
-const poSig = (d,cls) => `<div class="${cls}"><div><div class="po-sl"></div><b>${esc(d.buyer.name)}</b><span>ผู้สั่งซื้อ</span><span>${d.buyer.date}</span></div><div><div class="po-sl"></div><b>${esc(d.appr.name)||"&nbsp;"}</b><span>ผู้อนุมัติ</span><span>${d.appr.date||"&nbsp;"}</span></div></div>`;
+    lines:(o.lines||[]).map((l,i)=>({i:i+1,desc:l.desc,spec:l.spec||"",qty:(+l.qty||0).toLocaleString("en-US",{maximumFractionDigits:2}),unit:l.unit||"",price:thb(+l.price||0),disc:l.disc&&pctOr(l.disc,boqGross(l))?thb(pctOr(l.disc,boqGross(l))):"-",amt:thb(boqLine(l))}))}; }
 const poFoot = d => `<div class="po-foot"><span>${esc(d.no)} · Generated by McEnergy PCC</span><span>Page 1/1</span></div>`;
 const PO_BASE=`.podoc{font-family:"IBM Plex Sans Thai","Sarabun","IBM Plex Sans",Arial,sans-serif;color:#1d2433;font-size:11.5px;line-height:1.5;background:#fff}
 .podoc *{box-sizing:border-box}.podoc .po-pg{width:794px;min-height:1122px;padding:36px 42px 40px;position:relative;background:#fff}
@@ -2385,43 +2371,8 @@ const PO_BASE=`.podoc{font-family:"IBM Plex Sans Thai","Sarabun","IBM Plex Sans"
 .podoc .r{text-align:right}.podoc .c{text-align:center}.podoc .po-spec{color:#667085;font-size:10px;white-space:pre-wrap}
 .podoc .po-kv{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;font-size:11px}.podoc .po-kv span:nth-child(odd){color:#475467;white-space:nowrap}
 .podoc .po-foot{position:absolute;left:42px;right:42px;bottom:16px;display:flex;justify-content:space-between;font-size:9px;color:#98a2b3}
-.podoc .po-sig{display:flex;justify-content:center;gap:90px;margin-top:70px;page-break-inside:avoid}.podoc .po-sig>div{width:200px;text-align:center;display:flex;flex-direction:column;gap:2px}
-.podoc .po-sig .po-sl{border-bottom:1px dotted #667085;height:46px;margin-bottom:6px}.podoc .po-sig b{font-weight:600}.podoc .po-sig span{font-size:10.5px;color:#475467}
-.podoc .po-words{font-size:10.5px}`;
-const PO_CSS_T={
-"1":`.podoc.t1 .po-hd{display:flex;gap:16px;align-items:flex-start}.podoc.t1 .po-hd img{width:130px;margin-top:4px}.podoc.t1 .po-co{flex:1;font-size:10.5px;color:#344054}.podoc.t1 .po-co b{font-size:14px;color:#101828;display:block;margin-bottom:2px}
-.podoc.t1 .po-ttl{font-family:Kanit,"IBM Plex Sans Thai",sans-serif;font-size:38px;font-weight:600;line-height:1;margin-top:20px}
-.podoc.t1 .po-3{display:grid;grid-template-columns:1fr 1fr 220px;gap:22px;margin-top:26px}.podoc.t1 .po-lab{color:#98a2b3;font-weight:600;font-size:12px}.podoc.t1 .po-nm{font-weight:700;font-size:12.5px;margin:2px 0 10px}
-.podoc.t1 .po-no{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;text-align:right;align-content:start}.podoc.t1 .po-no b{font-size:13.5px;white-space:nowrap}
-.podoc.t1 table.po-it{margin-top:22px}.podoc.t1 .po-it th{background:#123b6d;color:#fff;font-weight:500;padding:7px 6px}.podoc.t1 .po-it td{border-bottom:1px solid #eaecf0}
-.podoc.t1 .po-bt{display:grid;grid-template-columns:1fr 300px;gap:20px;margin-top:8px}.podoc.t1 .po-bt h4{font-size:11px;margin:4px 0}.podoc.t1 .po-tr{display:flex;justify-content:space-between;padding:4px 0}.podoc.t1 .po-tr.sp span:first-child{color:#d92d20}
-.podoc.t1 .po-tr.g{font-weight:700;font-size:14px;margin-top:6px}`,
-"2":`.podoc.t2 .po-pg{padding:0 0 40px}.podoc.t2 .po-band{background:#123b6d;color:#fff;padding:26px 42px 22px;display:flex;gap:18px;align-items:center}
-.podoc.t2 .po-band .po-logo{background:#fff;border-radius:10px;padding:8px 12px}.podoc.t2 .po-band img{width:120px;display:block}
-.podoc.t2 .po-co{flex:1;font-size:10px;color:#c7d7ee}.podoc.t2 .po-co b{color:#fff;font-size:14px;display:block}.podoc.t2 .po-ttl{text-align:right}.podoc.t2 .po-ttl b{font-family:Kanit,sans-serif;font-size:32px;font-weight:600;display:block;line-height:1.1}
-.podoc.t2 .po-ttl span{font-size:10px;letter-spacing:.2em;color:#9fb6d6}.podoc.t2 .po-in{padding:0 42px}.podoc.t2 .po-meta{display:flex;gap:10px;margin-top:-1px}
-.podoc.t2 .po-chip{flex:1;background:#eef4fb;padding:10px 14px;border-radius:0 0 10px 10px}.podoc.t2 .po-chip span{display:block;font-size:9.5px;color:#4a6a92}.podoc.t2 .po-chip b{font-size:13px;color:#123b6d}
-.podoc.t2 .po-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}.podoc.t2 .po-card{border:1px solid #d6e2f0;border-radius:10px;padding:12px 14px}.podoc.t2 .po-card h4{font-size:10.5px;color:#4a6a92;margin:0 0 4px}
-.podoc.t2 .po-nm{font-weight:700;font-size:12.5px;margin-bottom:6px}.podoc.t2 table.po-it{margin-top:18px}.podoc.t2 .po-it th{background:#123b6d;color:#fff;font-weight:500;padding:7px 6px}.podoc.t2 .po-it tbody tr:nth-child(even) td{background:#f5f8fc}
-.podoc.t2 .po-bt{display:grid;grid-template-columns:1fr 300px;gap:20px;margin-top:12px}.podoc.t2 .po-note{background:#f8fafc;border-radius:10px;padding:10px 14px}.podoc.t2 .po-note h4{font-size:10.5px;margin:0 0 2px;color:#123b6d}
-.podoc.t2 .po-tr{display:flex;justify-content:space-between;padding:4px 2px}.podoc.t2 .po-tr.g{background:#123b6d;color:#fff;border-radius:8px;padding:9px 12px;margin-top:6px;font-weight:700;font-size:14px}.podoc.t2 .po-words{text-align:right;color:#4a6a92;margin-top:4px}`,
-"3":`.podoc.t3{color:#111;font-family:"IBM Plex Sans Thai","IBM Plex Sans",sans-serif}.podoc.t3 .po-top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:14px}
-.podoc.t3 .po-ttl{font-size:30px;font-weight:400;line-height:1.1}.podoc.t3 .po-ttl small{display:block;font-size:10px;letter-spacing:.3em;color:#666;margin-top:6px}
-.podoc.t3 .po-co{text-align:right;font-size:10px;color:#444}.podoc.t3 .po-co b{font-size:12px;color:#111}.podoc.t3 img{display:none}
-.podoc.t3 .po-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;margin-top:20px;font-size:10.5px}.podoc.t3 .po-lab{font-size:10px;color:#666;margin-bottom:4px;font-weight:600}
-.podoc.t3 .po-nm{font-weight:600;font-size:12px}.podoc.t3 .po-big{font-family:"IBM Plex Mono",monospace;font-size:16px;font-weight:600}
-.podoc.t3 table.po-it{margin-top:26px}.podoc.t3 .po-it th{font-weight:600;font-size:10px;border-bottom:1px solid #111;padding:6px}.podoc.t3 .po-it td{border-bottom:1px solid #ddd}.podoc.t3 .po-it td.r{font-family:"IBM Plex Mono",monospace;font-size:10.5px}
-.podoc.t3 .po-bt{display:grid;grid-template-columns:1fr 280px;gap:30px;margin-top:14px}.podoc.t3 .po-tr{display:flex;justify-content:space-between;padding:3px 0;font-size:11px}.podoc.t3 .po-tr span:last-child{font-family:"IBM Plex Mono",monospace}
-.podoc.t3 .po-tr.g{border-top:2px solid #111;margin-top:6px;padding-top:8px;font-weight:700;font-size:13px}.podoc.t3 h4{font-size:10px;color:#666;margin:10px 0 2px;font-weight:600}.podoc.t3 .po-sig .po-sl{border-bottom:1px solid #111}`,
-"4":`.podoc.t4 .po-pg{padding-left:66px}.podoc.t4 .po-bar{position:absolute;left:0;top:0;bottom:0;width:22px;background:linear-gradient(#2e9e4f,#1f6fb2)}
-.podoc.t4 .po-hd{display:flex;justify-content:space-between;align-items:flex-start}.podoc.t4 .po-hd img{width:150px}.podoc.t4 .po-ttl{text-align:right}.podoc.t4 .po-ttl b{font-family:Kanit,sans-serif;font-size:30px;color:#2e7d43;font-weight:600;display:block;line-height:1.1}
-.podoc.t4 .po-ttl div{font-size:13px;font-weight:700;color:#1f6fb2}.podoc.t4 .po-co{font-size:10px;color:#475467;margin-top:8px;border-left:3px solid #2e9e4f;padding-left:10px}.podoc.t4 .po-co b{font-size:12.5px;color:#101828;display:block}
-.podoc.t4 .po-3{display:grid;grid-template-columns:1fr 1fr 170px;gap:12px;margin-top:20px}.podoc.t4 .po-card{background:#f3faf5;border-radius:10px;padding:10px 12px}.podoc.t4 .po-card.b{background:#eef5fc}
-.podoc.t4 .po-card h4{font-size:10px;color:#2e7d43;margin:0 0 4px;font-weight:700}.podoc.t4 .po-card.b h4{color:#1f6fb2}.podoc.t4 .po-nm{font-weight:700;font-size:12px;margin-bottom:6px}
-.podoc.t4 table.po-it{margin-top:18px;border-radius:10px;overflow:hidden}.podoc.t4 .po-it th{background:#2e7d43;color:#fff;font-weight:500;padding:7px 6px}.podoc.t4 .po-it td{border-bottom:1px solid #e4efe7}
-.podoc.t4 .po-bt{display:grid;grid-template-columns:1fr 290px;gap:18px;margin-top:12px}.podoc.t4 h4{font-size:10.5px;margin:6px 0 2px;color:#2e7d43}.podoc.t4 .po-tr{display:flex;justify-content:space-between;padding:4px 2px;border-bottom:1px dashed #d0d5dd}
-.podoc.t4 .po-tbox{border:2px solid #2e7d43;border-radius:12px;padding:10px 12px;margin-top:8px}.podoc.t4 .po-tbox div:first-child{display:flex;justify-content:space-between;font-weight:700;font-size:14.5px;color:#2e7d43}.podoc.t4 .po-words{color:#475467;margin-top:2px}`,
-"6":`.podoc.t6 .po-pg{padding:30px 34px 36px}.podoc.t6 .po-top{display:flex;justify-content:space-between;font-weight:700;font-size:12.5px}
+`;
+const PO_CSS6=`.podoc.t6 .po-pg{padding:30px 34px 36px}.podoc.t6 .po-top{display:flex;justify-content:space-between;font-weight:700;font-size:12.5px}
 .podoc.t6 .po-hd{display:grid;grid-template-columns:110px 1fr;gap:10px;margin-top:14px;padding-right:40px}.podoc.t6 .po-hd img{width:104px;margin-top:22px}
 .podoc.t6 .po-co{font-size:10px;color:#222}.podoc.t6 .po-co b{font-size:12.5px;display:block;margin-bottom:2px}.podoc.t6 .po-co .po-gap{height:14px}
 .podoc.t6 .po-side{position:absolute;right:34px;top:58px;width:22px;height:118px;background:#123b6d;color:#fff;font-size:10px;font-weight:600}.podoc.t6 .po-side span{position:absolute;left:50%;top:50%;width:118px;text-align:center;transform:translate(-50%,-50%) rotate(-90deg);white-space:nowrap}
@@ -2432,41 +2383,9 @@ const PO_CSS_T={
 .podoc.t6 .po-tot{margin-left:auto;width:310px;margin-top:12px}.podoc.t6 .po-tr{display:flex;justify-content:flex-end;gap:24px;padding:2px 0}.podoc.t6 .po-tr span:first-child{text-align:right}.podoc.t6 .po-tr span:last-child{width:110px;text-align:right}
 .podoc.t6 .po-tr.g{border-top:1px solid #111;margin-top:10px;padding-top:12px;font-weight:600}.podoc.t6 .po-words{text-align:right;color:#98a2b3;font-size:10px}
 .podoc.t6 .po-note{margin-top:20px;font-size:10.5px;white-space:pre-wrap}.podoc.t6 .po-note b{display:block;margin-top:8px}
-.podoc.t6 table.po-sg{margin-top:40px;page-break-inside:avoid}.podoc.t6 .po-sg th{background:#123b6d;color:#fff;font-weight:500;padding:5px 6px;width:50%;border:1px solid #123b6d}.podoc.t6 .po-sg td{border:1px solid #98a2b3;height:78px;vertical-align:bottom;padding:5px 6px;font-size:10px}.podoc.t6 .po-sg td span{float:right}`,
-"5":`.podoc.t5{font-family:"Sarabun","IBM Plex Sans Thai",sans-serif;font-size:12px}.podoc.t5 .po-box{border:1.2px solid #222}.podoc.t5 .po-hd{display:grid;grid-template-columns:150px 1fr 190px;border:1.2px solid #222}
-.podoc.t5 .po-hd>div{padding:10px 12px}.podoc.t5 .po-hd>div+div{border-left:1.2px solid #222}.podoc.t5 .po-hd img{width:126px;margin-top:6px}.podoc.t5 .po-co{font-size:10.5px}.podoc.t5 .po-co b{font-size:13px;display:block}
-.podoc.t5 .po-ttl{text-align:center;display:flex;flex-direction:column;justify-content:center}.podoc.t5 .po-ttl b{font-size:24px;font-weight:700}.podoc.t5 .po-ttl span{font-size:11px;letter-spacing:.15em}
-.podoc.t5 .po-g2{display:grid;grid-template-columns:1fr 1fr 190px;border:1.2px solid #222;border-top:0}.podoc.t5 .po-g2>div{padding:8px 12px}.podoc.t5 .po-g2>div+div{border-left:1.2px solid #222}
-.podoc.t5 .po-g2 h4{font-size:11px;margin:0 0 4px;text-decoration:underline}.podoc.t5 .po-nm{font-weight:700}
-.podoc.t5 table.po-it{border:1.2px solid #222;border-top:0}.podoc.t5 .po-it th{border:1px solid #222;background:#f2f2f2;font-weight:700;padding:6px;font-size:11.5px}.podoc.t5 .po-it td{border-left:1px solid #222;border-right:1px solid #222;font-size:11.5px;padding:5px 6px}
-.podoc.t5 .po-it tbody tr:last-child td{border-bottom:1px solid #222}.podoc.t5 .po-it td.r{font-variant-numeric:tabular-nums}
-.podoc.t5 .po-bt{display:grid;grid-template-columns:1fr 300px;border:1.2px solid #222;border-top:0}.podoc.t5 .po-bt>div{padding:8px 12px}.podoc.t5 .po-bt>div+div{border-left:1.2px solid #222;padding:0}
-.podoc.t5 .po-tr{display:flex;justify-content:space-between;padding:4px 12px;border-bottom:1px solid #222}.podoc.t5 .po-tr:last-child{border-bottom:0}.podoc.t5 .po-tr.g{background:#f2f2f2;font-weight:700;font-size:13px}
-.podoc.t5 .po-wd{border:1.2px solid #222;border-top:0;padding:7px 12px;background:#fafafa;font-weight:600;text-align:center}.podoc.t5 h4{font-size:11px;margin:2px 0;text-decoration:underline}
-.podoc.t5 .po-sig{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;margin-top:0;border:1.2px solid #222;border-top:0}.podoc.t5 .po-sig>div{width:auto;padding:12px 10px 10px}.podoc.t5 .po-sig>div+div{border-left:1.2px solid #222}`};
-function poDocHTML(pid,o,tpl){ const d=poData(pid,o), t=String(tpl||poTpl()), L=d.lines.length, tot=poTotRows(d);
-  const vend=`<div class="po-nm">${esc(d.v.name)}</div>${d.v.addr?`<div style="white-space:pre-wrap">${esc(d.v.addr)}</div>`:""}<div class="po-kv" style="margin-top:6px"><span>ชื่อผู้ติดต่อ:</span><span>${esc(d.v.contact)}</span><span>โทรศัพท์:</span><span>${esc(d.v.phone)}</span><span>โทรสาร:</span><span>${esc(d.v.fax)}</span><span>อีเมล:</span><span>${esc(d.v.email)}</span>${d.v.tax?`<span>เลขผู้เสียภาษี:</span><span>${esc(d.v.tax)}</span>`:""}</div>`;
-  const ship=`<div class="po-nm">${esc(d.ship.name)}</div>${d.ship.addr?`<div style="white-space:pre-wrap">${esc(d.ship.addr)}</div>`:""}<div class="po-kv" style="margin-top:6px"><span>ผู้รับผิดชอบ:</span><span>${esc(d.ship.contact)}</span><span>โทรศัพท์:</span><span>${esc(d.ship.phone)}</span></div>`;
-  const notes=`<h4>เงื่อนไขการชำระเงิน :</h4><div style="white-space:pre-wrap">${esc(d.pay)}</div><h4 style="margin-top:12px">หมายเหตุ :</h4><div style="white-space:pre-wrap">${esc(o.remark||"-")}</div>`;
-  const trs=(gl)=>tot.map(r=>`<div class="po-tr ${r[2]||""}"><span>${r[0]}</span><span>${r[1]}</span></div>`).join("")+(gl===false?"":`<div class="po-tr g"><span>จำนวนเงินรวมทั้งสิ้น</span><span>${thb(d.c.grand)}</span></div>`);
-  const css=`<style>${PO_BASE}${PO_CSS_T[t]}</style>`; let body="";
-  if(t==="1") body=`<div class="po-hd"><img src="${MCE_LOGO}" alt="">${poCo(d)}<div class="po-ttl">ใบสั่งซื้อ</div></div>
-    <div class="po-3"><div><div class="po-lab">ผู้ขาย</div>${vend}</div><div><div class="po-lab">สถานที่จัดส่ง</div>${ship}</div>
-     <div class="po-no"><span style="font-weight:700">ใบสั่งซื้อ</span><b>${esc(d.no)}</b><span>วันที่:</span><span>${d.date}</span><span>กำหนดจัดส่ง:</span><span>${esc(d.deliv)}</span></div></div>
-    ${poLinesTable(d,"po-it")}<div class="po-bt"><div>${notes}</div><div>${trs()}</div></div>${poSig(d,"po-sig")}`;
-  else if(t==="2") body=`<div class="po-band"><div class="po-logo"><img src="${MCE_LOGO}" alt=""></div>${poCo(d)}<div class="po-ttl"><b>ใบสั่งซื้อ</b><span>PURCHASE ORDER</span></div></div><div class="po-in">
-    <div class="po-meta"><div class="po-chip"><span>เลขที่ใบสั่งซื้อ</span><b>${esc(d.no)}</b></div><div class="po-chip"><span>วันที่</span><b>${d.date}</b></div><div class="po-chip"><span>กำหนดจัดส่ง</span><b>${esc(d.deliv)}</b></div><div class="po-chip"><span>ยอดสุทธิ (บาท)</span><b>${thb(d.c.grand)}</b></div></div>
-    <div class="po-2"><div class="po-card"><h4>ผู้ขาย · VENDOR</h4>${vend}</div><div class="po-card"><h4>สถานที่จัดส่ง · SHIP TO</h4>${ship}</div></div>
-    ${poLinesTable(d,"po-it")}<div class="po-bt"><div class="po-note">${notes}</div><div>${trs()}<div class="po-words">(${esc(d.words)})</div></div></div>${poSig(d,"po-sig")}</div>`;
-  else if(t==="3") body=`<div class="po-top"><div class="po-ttl">ใบสั่งซื้อ<small>PURCHASE ORDER</small></div>${poCo(d)}</div>
-    <div class="po-3"><div><div class="po-lab">ผู้ขาย</div>${vend}</div><div><div class="po-lab">สถานที่จัดส่ง</div>${ship}</div>
-     <div><div class="po-lab">เลขที่</div><div class="po-big">${esc(d.no)}</div><div class="po-kv" style="margin-top:8px"><span>วันที่</span><span>${d.date}</span><span>กำหนดจัดส่ง</span><span>${esc(d.deliv)}</span></div></div></div>
-    ${poLinesTable(d,"po-it")}<div class="po-bt"><div>${notes}</div><div>${trs()}<div class="po-words" style="text-align:right;margin-top:4px;color:#666">${esc(d.words)}</div></div></div>${poSig(d,"po-sig")}`;
-  else if(t==="4") body=`<div class="po-bar"></div><div class="po-hd"><div><img src="${MCE_LOGO}" alt="">${poCo(d)}</div><div class="po-ttl"><b>ใบสั่งซื้อ</b><div>${esc(d.no)}</div></div></div>
-    <div class="po-3"><div class="po-card"><h4>ผู้ขาย</h4>${vend}</div><div class="po-card b"><h4>สถานที่จัดส่ง</h4>${ship}</div>
-     <div class="po-card"><h4>รายละเอียด</h4><div class="po-kv"><span>วันที่</span><span>${d.date}</span><span>กำหนดส่ง</span><span>${esc(d.deliv)}</span><span>รายการ</span><span>${L}</span></div></div></div>
-    ${poLinesTable(d,"po-it")}<div class="po-bt"><div>${notes}</div><div>${trs(false)}<div class="po-tbox"><div><span>รวมทั้งสิ้น</span><span>${thb(d.c.grand)}</span></div><div class="po-words">(${esc(d.words)})</div></div></div></div>${poSig(d,"po-sig")}`;
-  else if(t==="6"){ const E=Object.assign({name:"McEnergy Evolution Co.,Ltd.",addr:"32/1 Soi Ramintra 58, Ramintra Khannayao, Bangkok 10230, Thailand",tax:d.C.tax,phone:"02-509-3211",email:d.C.email||"-"},SET.companyEn||{});
+.podoc.t6 table.po-sg{margin-top:40px;page-break-inside:avoid}.podoc.t6 .po-sg th{background:#123b6d;color:#fff;font-weight:500;padding:5px 6px;width:50%;border:1px solid #123b6d}.podoc.t6 .po-sg td{border:1px solid #98a2b3;height:78px;vertical-align:bottom;padding:5px 6px;font-size:10px}.podoc.t6 .po-sg td span{float:right}`;
+function poDocHTML(pid,o){ const d=poData(pid,o); let body="";
+  const E=Object.assign({name:"McEnergy Evolution Co.,Ltd.",addr:"32/1 Soi Ramintra 58, Ramintra Khannayao, Bangkok 10230, Thailand",tax:d.C.tax,phone:"02-509-3211",email:d.C.email||"-"},SET.companyEn||{});
     const pay=(o.pay==="credit"?`Credit ${+o.credit||15} day(s)`:o.pay==="bill"?"Billing":"Cash");
     body=`<div class="po-top"><span>${d.date}</span><span>${esc(d.no)}</span></div>
     <div class="po-hd"><img src="${MCE_LOGO}" alt=""><div class="po-co"><b>${esc(E.name)}</b><div>${esc(E.addr)}</div><div class="po-gap"></div><div>Tax Identification No. : ${esc(E.tax)}</div><div>Phone : ${esc(E.phone)} &nbsp;E-mail : ${esc(E.email)}</div></div></div><div class="po-side"><span>PURCHASE ORDER</span></div>
@@ -2479,18 +2398,15 @@ function poDocHTML(pid,o,tpl){ const d=poData(pid,o), t=String(tpl||poTpl()), L=
      ${d.c.mode!=="none"?`<div class="po-tr"><span>VAT 7 %${d.c.mode==="in"?" (included)":""}</span><span>${thb(d.c.vat)}</span></div><div class="po-tr"><span>Total Exclude VAT</span><span>${thb(d.c.base)}</span></div>`:""}
      <div class="po-tr g"><span>Grand total THB</span><span>${thb(d.c.grand)}</span></div><div class="po-words">(${esc(bahtWords(d.c.grand))})</div></div>
     <div class="po-note">${o.terms?`<b>Payment Details</b>${esc(o.terms)}`:""}<b>Remark</b>${esc(o.remark||"")}</div>
-    <table class="po-sg"><tr><th>Prepared by</th><th>Approved by</th></tr><tr><td>${esc(d.buyer.name)} <span>${fd(o.date)}</span></td><td>${esc(d.appr.name)} <span>${d.appr.name?fd(o.apprDate||o.date):""}</span></td></tr></table>`; }
-  else body=`<div class="po-hd"><div><img src="${MCE_LOGO}" alt=""></div>${poCo(d)}<div class="po-ttl"><b>ใบสั่งซื้อ</b><span>PURCHASE ORDER</span></div></div>
-    <div class="po-g2"><div><h4>ผู้ขาย</h4>${vend}</div><div><h4>สถานที่จัดส่ง</h4>${ship}</div><div><div class="po-kv"><span>เลขที่:</span><span><b>${esc(d.no)}</b></span><span>วันที่:</span><span>${d.date}</span><span>กำหนดจัดส่ง:</span><span>${esc(d.deliv)}</span></div></div></div>
-    ${poLinesTable(d,"po-it")}<div class="po-bt"><div>${notes}</div><div>${trs()}</div></div><div class="po-wd">( ${esc(d.words)} )</div>${poSig(d,"po-sig").replace(/<\/div>$/,`<div><div class="po-sl"></div><b>${esc(d.v.name)}</b><span>ผู้ขาย (รับทราบคำสั่งซื้อ)</span><span>....../....../......</span></div></div>`)}`;
-  return `<div class="podoc t${t}">${css}<div class="po-pg">${body}${poFoot(d)}</div></div>`; }
+    <table class="po-sg"><tr><th>Prepared by</th><th>Approved by</th></tr><tr><td>${esc(d.buyer.name)} <span>${fd(o.date)}</span></td><td>${esc(d.appr.name)} <span>${d.appr.name?fd(o.apprDate||o.date):""}</span></td></tr></table>`; 
+  return `<div class="podoc t6"><style>${PO_BASE}${PO_CSS6}</style><div class="po-pg">${body}${poFoot(d)}</div></div>`; }
 
 function poView(pid,bid,no){ POV={pid,bid,no}; render(); }
 function poViewModal(){ if(!POV) return ""; const r=findPO(POV.pid,POV.no); if(!r){ POV=null; return ""; }
   const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(POV.no)}</title><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=Kanit:wght@500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet"><style>@page{size:A4;margin:0}body{margin:0;background:#e9ecf1}@media print{body{background:#fff}}.podoc{margin:0 auto}</style></head><body>${poDocHTML(POV.pid,r.o)}</body></html>`;
   return `<div class="mdl" onclick="POV=null;render()"><div class="mdlc" style="width:min(900px,100%)" onclick="event.stopPropagation()" role="dialog" aria-label="PO">
    <div class="ch" style="margin-bottom:10px"><div><div class="small notr">${esc(pname(POV.pid))}</div><h3 class="mono" style="font-size:18px">${esc(POV.no)}</h3><div class="sub notr">${esc(r.o.vendor)} · THB ${thb(poCalc(r.o).grand)}</div></div>
-    <span class="r" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="seg" role="group" aria-label="PO design">${PO_TPL.map(([k,l])=>`<button class="${poTpl()===k?"on":""}" title="${esc(l)}" onclick="SET.poTemplate='${k}';render()">${LL("Design","แบบ")} ${k}</button>`).join("")}</span><button class="btn" onclick="poPrint()">🖨 ${LL("Print","พิมพ์")}</button><button class="btn pri" onclick="poPDF(0)">⬇ ${LL("Download PDF","ดาวน์โหลด PDF")}</button><button class="btn" ${dis("po")} onclick="poPDF(1)">📎 ${LL("Save PDF to PR/PO files","เก็บ PDF เข้าไฟล์ PR/PO")}</button><button class="btn sm" aria-label="Close" onclick="POV=null;render()">✕</button></span></div>
+    <span class="r" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="poPrint()">🖨 ${LL("Print","พิมพ์")}</button><button class="btn pri" onclick="poPDF(0)">⬇ ${LL("Download PDF","ดาวน์โหลด PDF")}</button><button class="btn" ${dis("po")} onclick="poPDF(1)">📎 ${LL("Save PDF to PR/PO files","เก็บ PDF เข้าไฟล์ PR/PO")}</button><button class="btn sm" aria-label="Close" onclick="POV=null;render()">✕</button></span></div>
    <iframe id="po-frame" title="PO" style="width:100%;height:72vh;border:1px solid var(--line);border-radius:8px;background:#e9ecf1" srcdoc="${esc(html)}"></iframe></div></div>`; }
 function poPrint(){ const fr=document.getElementById("po-frame"); if(fr&&fr.contentWindow){ fr.contentWindow.focus(); fr.contentWindow.print(); } }
 let H2P=null;
