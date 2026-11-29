@@ -458,6 +458,8 @@ thead th{text-transform:none;letter-spacing:0;font-size:12px}
 /* v1.0.8 */
 .attl{display:flex;flex-direction:column;gap:2px}
 .fic{flex:none;display:block}
+.fgrp{margin-top:8px}.fgh{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--mut);padding:4px 0 2px;border-bottom:1px solid var(--line)}
+.lnk2{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--mut);cursor:pointer;text-align:left}.lnk2:hover{color:var(--pri);text-decoration:underline}
 .attr .fmb{padding:2px 9px;font-size:16px;line-height:1;letter-spacing:1px}
 .fmn{position:fixed;z-index:400;width:240px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(16,24,40,.18);padding:6px;font:14px/1.4 var(--sans);color:var(--ink)}
 .fmn .fmh{display:flex;gap:8px;align-items:center;padding:6px 8px 8px;border-bottom:1px solid var(--line);margin-bottom:4px;font-weight:600;font-size:13px}
@@ -1093,6 +1095,20 @@ function contractCard(p){
   return `<div class="card"><div class="ch"><div><h3>Contract time control</h3><div class="sub">Countdown colour is separate from schedule health</div></div><button class="btn sm r" ${["PM","GM"].includes(ROLE)?"":"disabled"} onclick="toast('EOT request sent to GM (prototype)')">Request EOT</button></div>
    <table><tbody>${rows.map(r=>`<tr><td>${r[0]}<div class="small">${r[1]}</div></td><td class="num">${r[2]}</td></tr>`).join("")}</tbody></table></div>`;
 }
+/* All files of a project, grouped by where they are attached — shown on Overview › Project files and on Documents */
+function projFileGroups(pid){ const th=LANG==="th", G=[], P_=P(pid)||{};
+  const add=(key,label,go,ed)=>{ if((ATT[key]||[]).length) G.push({key,label,go,ed}); };
+  add("pf:"+pid,th?"ไฟล์โครงการ":"Project files","",can("project")||can("doc"));
+  (DOCS[pid]||[]).forEach(d=>add("doc:"+pid+":"+d.id,(th?"เอกสาร":"Document")+" · "+[d.no,d.title].filter(Boolean).join(" "),`DS.p='${pid}';DS.sel='${d.id}';DS.cat='All';DS.f='All';go('documents')`,can("doc")));
+  (BUCKETS[pid]||[]).forEach(b=>b.pk.forEach(k=>add("pk:"+pid+":"+k.id,"PR/PO · "+k.item,`PS.p='${pid}';PS.b='${b.id}';PS.k='${k.id}';go('procurement')`,can("po"))));
+  (BOQS[pid]||[]).forEach(b=>add("boq:"+pid+":"+b.id,"BOQ · "+b.title,`BQ={pid:'${pid}',id:'${b.id}'};render()`,can("boqPE")||can("boqPU")||can("boqSign")));
+  HO_ITEMS.forEach((x,i)=>add("ho:"+pid+":"+i,(th?"ส่งมอบ":"Handover")+" · "+(TH[x]&&th?TH[x]:x),`go('project/${pid}/handover')`,can("doc")||can("project")));
+  return G; }
+function fileGroupsHTML(G){ return G.map(g=>`<div class="fgrp"><div class="fgh">${g.go?`<button class="lnk2 notr" onclick="${g.go}" title="${LANG==="th"?"ไปที่รายการนี้":"Go to this item"}">${esc(g.label)} ›</button>`:`<span class="notr">${esc(g.label)}</span>`}<span class="small mono">${(ATT[g.key]||[]).length}</span></div><div class="attl">${attRows(g.key,g.ed)}</div></div>`).join(""); }
+function allFilesCard(pid){ const G=projFileGroups(pid), n=G.reduce((s,g)=>s+(ATT[g.key]||[]).length,0), th=LANG==="th";
+  return `<div class="card mt"><div class="ch"><div><h3>${th?"ไฟล์ทั้งหมดของโครงการ":"All project files"}</h3><div class="sub">${th?"รวมไฟล์จากไฟล์โครงการ เอกสาร PR/PO BOQ และส่งมอบ":"From Project files, documents, PR/PO, BOQ and handover"} · ${n} ${th?"ไฟล์":"files"}</div></div>
+   <span class="r"><a class="btn sm" href="#project/${pid}/overview">${th?"ไปที่ไฟล์โครงการ":"Open Project files"} →</a></span></div>
+   ${G.length?fileGroupsHTML(G):`<div class="empty">${th?"ยังไม่มีไฟล์":"No files yet"}</div>`}</div>`; }
 /* Project files — links to the project's OneDrive folder and files */
 const FTYPE={"Folder":"📁","Contract / PO":"📄","Drawing":"📐","Schedule":"🗓","Cost sheet":"💰","Report":"📊","Photo":"📷","Other":"📎"};
 function filesCard(p){
@@ -1100,8 +1116,9 @@ function filesCard(p){
   return `<div class="card" ${up?`ondragover="event.preventDefault();this.classList.add('dz-on')" ondragleave="this.classList.remove('dz-on')" ondrop="attDropZone(event,'${k}')"`:""}><div class="ch"><div><h3>Project files</h3><div class="sub">Upload from your computer or add OneDrive links${up?" · drag files here":""}</div></div><span class="r" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
     ${PFOLD[p.id]?`<a class="btn sm" href="https://drive.google.com/drive/folders/${encodeURIComponent(PFOLD[p.id])}" target="_blank" rel="noopener" title="Google Drive">📁 Drive folder ↗</a>`:""}${p.folder?`<a class="btn sm" href="${esc(safeUrl(p.folder))}" target="_blank" rel="noopener">📁 Open OneDrive folder ↗</a>`:""}<button class="btn pri sm" ${up?"":'disabled title="No permission"'} onclick="attPick('${k}')">⬆ Upload file</button><button class="btn sm" ${up?"":'disabled title="No permission"'} onclick="attLink('${k}')">+ Add file link</button></span></div>
    ${U.length?`<div class="attl" style="margin-top:8px">${attRows(k,up)}</div>`:""}
+   ${(()=>{ const O=projFileGroups(p.id).filter(g=>g.key!==k); return O.length?`<div class="fother"><div class="small" style="font-weight:600;margin:12px 0 2px">${LANG==="th"?"ไฟล์ที่แนบจากส่วนอื่นของโครงการ":"Files attached elsewhere in this project"}</div>${fileGroupsHTML(O)}</div>`:""; })()}
    <ul class="list" style="margin-top:8px">${L.map(f=>`<li>${fileIcon({name:f.url&&/\.[a-z0-9]{2,5}(\?|$)/i.test(f.url)?f.url.split("?")[0]:f.name,url:1})}<div style="flex:1;min-width:0"><a class="notr" href="${esc(safeUrl(f.url))}" target="_blank" rel="noopener" style="font-weight:600">${esc(f.name)} ↗</a><div class="small">${esc(f.type)}${f.note?` · <span class="notr">${esc(f.note)}</span>`:""}</div></div>
-     ${ed?`<span class="r"><button class="btn sm" onclick="fileForm('${p.id}','${f.id}')">✎</button></span>`:""}</li>`).join("")||(U.length?"":`<li class="small">${LANG==="th"?"ยังไม่มีไฟล์ — กด ⬆ อัปโหลดไฟล์ หรือลากไฟล์มาวางที่นี่":"No files yet — click ⬆ Upload file or drag files here"}</li>`)}</ul>
+     ${ed?`<span class="r"><button class="btn sm" onclick="fileForm('${p.id}','${f.id}')">✎</button></span>`:""}</li>`).join("")||(U.length||projFileGroups(p.id).length?"":`<li class="small">${LANG==="th"?"ยังไม่มีไฟล์ — กด ⬆ อัปโหลดไฟล์ หรือลากไฟล์มาวางที่นี่":"No files yet — click ⬆ Upload file or drag files here"}</li>`)}</ul>
    <div style="margin-top:10px"><button class="btn sm" ${dis("project")} onclick="folderForm('${p.id}')">${p.folder?"✎ Change folder link":"📁 Link OneDrive folder"}</button></div></div>`;
 }
 function fileForm(pid,id){
@@ -1197,7 +1214,7 @@ function vDocuments(){
      <dt>Approved by</dt><dd class="notr">${esc(d.appBy)||"—"}</dd><dt>Approval evidence</dt><dd>${d.appLink?`<a href="${esc(safeUrl(d.appLink))}" target="_blank" rel="noopener">Open evidence ↗</a>`:"—"}</dd></dl>
     <h3 style="font-size:14px">Files</h3><div style="margin-bottom:12px">${attList("doc:"+DS.p+":"+d.id,can("doc"))}</div>
     <h3 style="font-size:14px">History</h3><ul class="list">${(d.hist||[]).slice().reverse().map(h=>`<li><span class="mono small" style="width:56px">${fds(h[1])}</span><span class="notr">${esc(h[0])}${h[2]?`<div class="small">${esc(h[2])}</div>`:""}</span></li>`).join("")||`<li class="small">No submissions yet</li>`}</ul>
-    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn pri sm" ${dis("doc")} onclick="newRev('${DS.p}','${d.id}')">Submit new rev</button></div></div>`:`<div class="card" style="align-self:start"><div class="empty">No documents yet — click “+ Add document”</div></div>`}</div></div>`;
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn pri sm" ${dis("doc")} onclick="newRev('${DS.p}','${d.id}')">Submit new rev</button></div></div>`:`<div class="card" style="align-self:start"><div class="empty">No documents yet — click “+ Add document”</div></div>`}</div>${allFilesCard(DS.p)}</div>`;
 }
 
 const safeUrl = u => /^(https?:|mailto:|file:|\\\\)/i.test(u) ? u : "https://"+u;
@@ -2083,7 +2100,7 @@ const catLabel = c => (DOC_CAT.find(x=>x[0]===c)||["",c])[1];
 const catChips = (D,pid) => `<div class="chips" role="group" aria-label="Document category" style="margin-bottom:8px">${[["All","All categories"]].concat(DOC_CAT).map(([k,l])=>`<button class="fc ${DS.cat===k?"on":""}" aria-pressed="${DS.cat===k}" onclick="DS.cat='${k}';render()">${l}<b>${k==="All"?D.length:D.filter(x=>catOf(x)===k).length}</b></button>`).join("")}</div>`;
 function projDocs(pid){ const D=DOCS[pid]||[];
   return `<div class="card"><div class="ch"><div><h3>Documents</h3><div class="sub">Mat · Quotation · Hand over document</div></div><span class="r" style="display:flex;gap:8px"><button class="btn pri sm" ${dis("doc")} onclick="docForm('${pid}',null,DS.cat!=='All'?DS.cat:'')">+ Add document</button></span></div>
-   ${catChips(D,pid)}${docTable(pid)}<div style="margin-top:10px"><a href="#documents" onclick="DS.p='${pid}';DS.sel=null">Open Document control →</a></div></div>`; }
+   ${catChips(D,pid)}${docTable(pid)}<div style="margin-top:10px"><a href="#documents" onclick="DS.p='${pid}';DS.sel=null">Open Document control →</a></div></div>${allFilesCard(pid)}`; }
 
 /* ---------- Handover with files (comment p.8) ---------- */
 const HO_ITEMS=["T&C report","As-built drawings","O&M manuals","Training record","Warranty certificates","Customer acceptance certificate"];
