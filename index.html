@@ -458,6 +458,13 @@ thead th{text-transform:none;letter-spacing:0;font-size:12px}
 /* v1.0.8 */
 .attl{display:flex;flex-direction:column;gap:2px}
 .fic{flex:none;display:block}
+.bqs{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);gap:24px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+@media (max-width:900px){.bqs{grid-template-columns:1fr}}
+.bqr{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}.bql{width:130px;flex:none;text-align:right;font-weight:600;font-size:13px;padding-top:6px}
+.bqr textarea,.bqr input:not([type]){flex:1;width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+.bqpay{display:flex;flex-direction:column;gap:6px;padding-top:5px}.bqpay label{display:flex;gap:8px;align-items:center}.bqpay select{width:80px;border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+.bqt{display:flex;flex-direction:column;gap:2px}.bqk{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:7px 2px;border-bottom:1px dashed var(--line)}
+.bqk input,.bqk select{border:1px solid var(--line);border-radius:8px;padding:5px 8px}.bqk.bqg{border-bottom:0;border-top:2px solid var(--ink);margin-top:4px;font-size:16px}.bqk.bqg b{font-size:18px}
 .fgrp{margin-top:8px}.fgh{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--mut);padding:4px 0 2px;border-bottom:1px solid var(--line)}
 .lnk2{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--mut);cursor:pointer;text-align:left}.lnk2:hover{color:var(--pri);text-decoration:underline}
 .attr .fmb{padding:2px 9px;font-size:16px;line-height:1;letter-spacing:1px}
@@ -2135,7 +2142,13 @@ const BOQ_STEPS=[["Prepare BOQ","Project Engineer"],["Purchase fills prices","Pu
 CAN.boqPE=["Engineer","PM","GM"]; CAN.boqPU=["Procurement","GM"]; CAN.boqSign=["GM","CEO"];
 const BOQ_ROLE=["boqPE","boqPU","boqPE","boqPU","boqSign","po"];
 const approvers = () => { const a=String(SET.approvers||"").split(",").map(s=>s.trim()).filter(Boolean).slice(0,4); return a.length?a:["Approver"]; };
-const boqTotal = b => b.items.reduce((s,x)=>s+(+x.qty||0)*(+x.price||0),0);
+/* BOQ money: line = qty × unit price − line discount (amount or %) · special discount (amount or %) · VAT 7% separate (ex) or included (in) */
+const pctOr = (v,base) => { const t=String(v??"").trim().replace(/,/g,""); if(!t) return 0; const n=parseFloat(t); if(!isFinite(n)||n<0) return 0; return Math.min(base, /%$/.test(t)?base*n/100:n); };
+const boqGross = x => (+x.qty||0)*(+x.price||0);
+const boqLine = x => { const g=boqGross(x); return g-pctOr(x.disc,g); };
+function boqCalc(b){ const sub=b.items.reduce((s,x)=>s+boqLine(x),0), sp=pctOr(b.special,sub), net=sub-sp, m=b.vat||"none";
+  const vat=m==="ex"?net*0.07:m==="in"?net*7/107:0; return {sub,sp,net,vat,mode:m,grand:m==="ex"?net+vat:net,base:m==="in"?net-vat:net}; }
+const boqTotal = b => boqCalc(b).grand;
 const boqWait = b => b.step>=5?(b.bucket?"PR/PO created":"Purchase · create PR/PO"):b.step===4?approvers().filter((a,i)=>!(b.sign&&b.sign[i])).join(" & "):BOQ_STEPS[b.step][1];
 const boqChip = b => chip((Math.min(b.step,5)+1)+"/6 · "+BOQ_STEPS[Math.min(b.step,5)][0], b.step>=5?"c-g":b.step===4?"c-a":b.ret?"c-r":"c-b");
 let BQ=null;
@@ -2146,7 +2159,11 @@ function boqNew(pid){ if(!can("boqPE")){ toast("Switch role to Engineer or PM to
 function boqCard(pid){ const L=BOQS[pid]||[];
   return `<div class="card"><div class="ch"><div><h3>BOQ → PR / PO workflow</h3><div class="sub">Project Engineer prepares BOQ → Purchase fills prices → Project checks price, qty, spec → Purchase makes Final Cost → <span class="notr">${esc(approvers().join(" & "))}</span> sign → PR / PO</div></div><span class="r"><button class="btn pri sm" ${dis("boqPE")} onclick="boqNew('${pid}')">+ New BOQ</button></span></div>
    ${L.length?`<div class="tw"><table><thead><tr><th>BOQ</th><th>Step</th><th>Waiting for</th><th class="num">Items</th><th class="num">Total THB</th><th>Updated</th></tr></thead><tbody>${L.map(b=>`<tr class="ck" onclick="BQ={pid:'${pid}',id:'${b.id}'};render()"><td><b class="notr">${esc(b.title)}</b>${b.ret?`<div class="small" style="color:var(--r-tx)">${LANG==="th"?"ส่งกลับแก้ไข":"Returned for revision"}</div>`:""}</td><td>${boqChip(b)}</td><td class="notr">${esc(boqWait(b))}</td><td class="num">${b.items.length}</td><td class="num mono">${thb(b.final&&b.final.total!=null?b.final.total:boqTotal(b))}</td><td class="mono small">${fds((b.hist[b.hist.length-1]||[])[1])}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No BOQ yet — the Project Engineer starts with “+ New BOQ”</div>`}</div>`; }
-function boqSet(i,k,v,num){ const b=boqOf(); if(!b||!b.items[i]) return; b.items[i][k]=num?(v===""?null:+v):v;
+function boqRefresh(){ const b=boqOf(); if(!b) return; const c=boqCalc(b), set=(id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=thb(v); };
+  b.items.forEach((x,i)=>set("bq-amt-"+i,boqLine(x))); set("bq-tot",c.sub); set("bq-sub",c.sub); set("bq-spa",c.sp); set("bq-net",c.net); set("bq-vat",c.vat); set("bq-base",c.base); set("bq-grand",c.grand); }
+function boqF(k,v,re){ const b=boqOf(); if(!b) return; b[k]=v; if(re) render(); else boqRefresh(); }
+function boqVat(on,mode){ const b=boqOf(); if(!b) return; if(mode) b.vatMode=mode; b.vat=on?(b.vatMode||"ex"):"none"; render(); }
+function boqSet(i,k,v,num){ const b=boqOf(); if(!b||!b.items[i]) return; b.items[i][k]=num?(v===""?null:+v):v; boqRefresh(); return;
   const x=b.items[i], a=document.getElementById("bq-amt-"+i), t=document.getElementById("bq-tot"); if(a) a.textContent=thb((+x.qty||0)*(+x.price||0)); if(t) t.textContent=thb(boqTotal(b)); }
 function boqAdd(){ const b=boqOf(); if(!b) return; b.items.push({id:uid(),desc:"",spec:"",qty:null,unit:"",price:null,vendor:""}); render(); setTimeout(()=>{ const el=document.getElementById("bq-d-"+(b.items.length-1)); if(el) el.focus(); },40); }
 function boqDelItem(i){ const b=boqOf(); if(!b) return; b.items.splice(i,1); render(); }
@@ -2180,15 +2197,15 @@ function boqSign(i,ok){ const b=boqOf(); if(!b||b.step!==4) return; if(!can("boq
   render(); toast("Signed"); }
 function boqToPO(){ const b=boqOf(); if(!b||b.step!==5||b.bucket) return; if(!can("po")){ toast("Switch role to Procurement to create the PR/PO"); return; }
   const pid=BQ.pid; if(!confirm(LANG==="th"?"สร้างกลุ่มงบ PO และรายการ PR/PO จาก BOQ นี้?":"Create a PO bucket and PR/PO packages from this BOQ?")) return;
-  const budget=+b.final.total||boqTotal(b), sum=boqTotal(b), f=sum>budget&&sum>0?budget/sum:1;
-  const bk={id:uid(),name:b.title,budget,boq:b.id,pk:b.items.map(x=>({id:uid(),item:x.desc+(x.spec?" — "+x.spec:""),qty:(x.qty!=null?x.qty:"")+(x.unit?" "+x.unit:""),alloc:Math.round((+x.qty||0)*(+x.price||0)*f*100)/100,pr:"",po:"",poValue:null,status:"Pending",ros:"",conf:"",recv:"",task:"",owner:"",vendor:x.vendor||"",link:"",poDate:"",lead:null,warranty:"",wEnd:""}))};
+  const budget=+b.final.total||boqTotal(b), sum=b.items.reduce((s,x)=>s+boqLine(x),0), f=sum>0?budget/sum:1;
+  const bk={id:uid(),name:b.title,budget,boq:b.id,pk:b.items.map(x=>({id:uid(),item:x.desc+(x.spec?" — "+x.spec:""),qty:(x.qty!=null?x.qty:"")+(x.unit?" "+x.unit:""),alloc:Math.round(boqLine(x)*f*100)/100,pr:"",po:"",poValue:null,status:"Pending",ros:"",conf:"",recv:"",task:"",owner:"",vendor:x.vendor||"",link:"",poDate:"",lead:null,warranty:"",wEnd:""}))};
   (BUCKETS[pid]=BUCKETS[pid]||[]).push(bk); b.bucket=bk.id; b.hist.push(["PR/PO created — "+bk.pk.length+" packages",RD(),who()]);
   BQ=null; PS.p=pid; PS.b=bk.id; PS.k=null; go("procurement"); render(); toast("PR/PO created"); }
 function boqDel(){ const b=boqOf(); if(!b) return; if(!can("boqPE")&&ROLE!=="GM"){ toast("No permission"); return; }
   if(!confirm((LANG==="th"?"ลบ BOQ ":"Delete BOQ ")+b.title+"?")) return; const L=BOQS[BQ.pid]; L.splice(L.indexOf(b),1); attDrop0("boq:"+BQ.pid+":"+b.id); BQ=null; render(); toast("Deleted"); }
 function attDrop0(k){ (ATT[k]||[]).forEach(fileGone); delete ATT[k]; }
 function boqModal(){ const b=boqOf(); if(!b){ BQ=null; return ""; }
-  const pid=BQ.pid, s=Math.min(b.step,5), eQ=s===0&&can("boqPE"), eP=s===1&&can("boqPU"), mine=can(BOQ_ROLE[s]), tot=boqTotal(b), k="boq:"+pid+":"+b.id;
+  const pid=BQ.pid, s=Math.min(b.step,5), eQ=s===0&&can("boqPE"), eP=s===1&&can("boqPU"), eM=eQ||eP, mine=can(BOQ_ROLE[s]), tot=boqTotal(b), k="boq:"+pid+":"+b.id, C=boqCalc(b), L=(en,th)=>LANG==="th"?th:en, ro=eM?"":"disabled";
   const inp=(i,f,ed,num,w)=>`<input ${num?'type="number" step="any" min="0"':""} id="bq-${f[0]}-${i}" class="notr${num?" mono":""}" style="${w?`min-width:${w}px`:""}${num?";text-align:right":""}" value="${esc(b.items[i][f]??"")}" ${ed?"":"readonly tabindex=\"-1\""} oninput="boqSet(${i},'${f}',this.value${num?",1":""})">`;
   let act="";
   if(s===0) act=`<button class="btn pri" ${eQ?"":"disabled"} onclick="boqGo(1)">Send to Purchase ›</button>`;
@@ -2202,15 +2219,36 @@ function boqModal(){ const b=boqOf(); if(!b){ BQ=null; return ""; }
    <div class="stepper">${BOQ_STEPS.map((x,i)=>`<span class="${i<s?"ok":i===s?"on":""}"><b>${i+1}</b> ${x[0]}<small>${x[1]}</small></span>`).join("")}</div>
    ${s<5?`<div class="small" style="margin-bottom:8px">${mine?`<b style="color:var(--pri)">${LANG==="th"?"ถึงคิวคุณ":"Your turn"}</b> · `:""}<span>Waiting for</span>: <b class="notr">${esc(boqWait(b))}</b>${mine?"":` · <span>Switch role to continue</span>`}</div>`:""}
    ${b.ret&&s===1?`<div class="banner" style="margin-bottom:10px"><span>↩ ${esc((b.hist.slice().reverse().find(h=>/Returned|Disapproved/.test(h[0]))||[""])[0])}</span></div>`:""}
-   <div class="tw boqt"><table><thead><tr><th>#</th><th>Description</th><th>Spec</th><th class="num">Qty</th><th>Unit</th><th class="num">Unit price THB</th><th>Vendor</th><th class="num">Amount THB</th>${eQ?"<th></th>":""}</tr></thead><tbody>
-    ${b.items.map((x,i)=>`<tr><td class="mono small">${i+1}</td><td>${inp(i,"desc",eQ,0,200)}</td><td>${inp(i,"spec",eQ||(s===2&&mine),0,160)}</td><td style="width:90px">${inp(i,"qty",eQ||(s===2&&mine),1)}</td><td style="width:80px">${inp(i,"unit",eQ)}</td><td style="width:130px">${inp(i,"price",eP,1)}</td><td>${inp(i,"vendor",eP,0,120)}</td><td class="num mono" id="bq-amt-${i}">${thb((+x.qty||0)*(+x.price||0))}</td>${eQ?`<td><button class="btn sm" aria-label="Delete row" onclick="boqDelItem(${i})">🗑</button></td>`:""}</tr>`).join("")||`<tr><td colspan="9" class="empty">No items yet${eQ?" — click “+ Add item” or paste rows from Excel":""}</td></tr>`}
-    <tr><td></td><td colspan="6"><b>Total</b></td><td class="num mono"><b id="bq-tot">${thb(tot)}</b></td>${eQ?"<td></td>":""}</tr></tbody></table></div>
+   <div class="tw boqt"><table><thead><tr><th>#</th><th>Description</th><th>Spec</th><th class="num">Qty</th><th>Unit</th><th class="num">Unit price THB</th><th class="num">${L("Discount","ส่วนลด")}</th><th>Vendor</th><th class="num">Amount THB</th>${eQ?"<th></th>":""}</tr></thead><tbody>
+    ${b.items.map((x,i)=>`<tr><td class="mono small">${i+1}</td><td>${inp(i,"desc",eQ,0,200)}</td><td>${inp(i,"spec",eQ||(s===2&&mine),0,160)}</td><td style="width:90px">${inp(i,"qty",eQ||(s===2&&mine),1)}</td><td style="width:80px">${inp(i,"unit",eQ)}</td><td style="width:130px">${inp(i,"price",eM,1)}</td><td style="width:100px"><input id="bq-c-${i}" class="mono" style="text-align:right" placeholder="0 / 5%" value="${esc(x.disc??"")}" ${eM?"":'readonly tabindex="-1"'} oninput="boqSet(${i},'disc',this.value)"></td><td>${inp(i,"vendor",eM,0,120)}</td><td class="num mono" id="bq-amt-${i}">${thb(boqLine(x))}</td>${eQ?`<td><button class="btn sm" aria-label="Delete row" onclick="boqDelItem(${i})">🗑</button></td>`:""}</tr>`).join("")||`<tr><td colspan="10" class="empty">No items yet${eQ?" — click “+ Add item” or paste rows from Excel":""}</td></tr>`}
+    <tr><td></td><td colspan="7"><b>Total</b></td><td class="num mono"><b id="bq-tot">${thb(C.sub)}</b></td>${eQ?"<td></td>":""}</tr></tbody></table></div>
    ${eQ?`<div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm" onclick="boqAdd()">+ Add item</button><button class="btn sm" onclick="boqPaste()">📋 Paste from Excel</button></div>`:""}
+   <div class="bqs">
+    <div class="bqf">
+     <div class="bqr"><span class="bql">${L("Attach files","แนบไฟล์")}</span><div style="flex:1;min-width:0">${attList(k,can("boqPE")||can("boqPU")||can("boqSign"),0)}<div class="small" style="margin-top:2px">${L("Quotations, BOQ sheet, Final Cost sheet","ใบเสนอราคา, ไฟล์ BOQ, Final Cost sheet")}</div></div></div>
+     <div class="bqr"><span class="bql">${L("Payment","วิธีการชำระเงิน")}</span><div class="bqpay">
+       <label><input type="radio" name="bqpay" ${(b.pay||"cash")==="cash"?"checked":""} ${ro} onchange="boqF('pay','cash',1)"> ${L("Cash","เงินสด")}</label>
+       <label><input type="radio" name="bqpay" ${b.pay==="credit"?"checked":""} ${ro} onchange="boqF('pay','credit',1)"> ${L("Credit","เครดิต")} <select class="mono" ${ro||(b.pay==="credit"?"":"disabled")} onchange="boqF('credit',+this.value)">${[7,15,30,45,60,90,120].map(d=>`<option ${(+b.credit||15)===d?"selected":""}>${d}</option>`).join("")}</select> ${L("days","วัน")}</label>
+       <label><input type="radio" name="bqpay" ${b.pay==="bill"?"checked":""} ${ro} onchange="boqF('pay','bill',1)"> ${L("Pay by billing","ชำระผ่านการวางบิล")}</label></div></div>
+     <div class="bqr"><span class="bql">${L("Payment terms","เงื่อนไขการชำระ")}</span><textarea class="notr" rows="2" ${ro} oninput="boqF('terms',this.value)">${esc(b.terms||"")}</textarea></div>
+     <div class="bqr"><span class="bql">${L("Remarks","หมายเหตุ")}</span><textarea class="notr" rows="2" ${ro} oninput="boqF('remark',this.value)">${esc(b.remark||"")}</textarea></div>
+     <div class="bqr"><span class="bql">${L("Tags","แท็ก")}</span><input class="notr" ${ro} value="${esc(b.tags||"")}" placeholder="${L("e.g. chiller, urgent","เช่น chiller, ด่วน")}" oninput="boqF('tags',this.value)"></div>
+    </div>
+    <div class="bqt">
+     <div class="bqk"><span>${L("Subtotal","รวมเป็นเงิน")}</span><b class="mono" id="bq-sub">${thb(C.sub)}</b></div>
+     <div class="bqk"><span>${L("Special discount","ส่วนลดพิเศษ")}</span><input class="mono" style="text-align:right;max-width:150px" placeholder="0.00 / 5%" value="${esc(b.special??"")}" ${ro} oninput="boqF('special',this.value)"></div>
+     ${C.sp?`<div class="bqk small"><span></span><span class="mono">− <span id="bq-spa">${thb(C.sp)}</span></span></div>`:""}
+     <div class="bqk"><span>${L("Amount after discount","จำนวนเงินหลังหักส่วนลด")}</span><b class="mono" id="bq-net">${thb(C.net)}</b></div>
+     <div class="bqk"><label class="chk" style="min-height:0;margin:0"><input type="checkbox" ${C.mode!=="none"?"checked":""} ${ro} onchange="boqVat(this.checked)"> VAT 7%</label>
+       <select style="width:auto" ${ro||(C.mode==="none"?"disabled":"")} onchange="boqVat(true,this.value)"><option value="ex" ${(b.vatMode||"ex")==="ex"?"selected":""}>${L("separate","แยก")}</option><option value="in" ${b.vatMode==="in"?"selected":""}>${L("included","รวมใน")}</option></select><b class="mono" id="bq-vat" style="margin-left:auto">${thb(C.vat)}</b></div>
+     ${C.mode==="in"?`<div class="bqk small"><span>${L("Price before VAT","ราคาไม่รวม VAT")}</span><span class="mono" id="bq-base">${thb(C.base)}</span></div>`:""}
+     <div class="bqk bqg"><span>${L("Grand total","จำนวนเงินรวมทั้งสิ้น")}</span><b class="mono" id="bq-grand">${thb(C.grand)}</b></div>
+    </div>
+   </div>
    ${s>=3?`<div class="card" style="margin-top:12px;background:var(--gray-bg)"><h3 style="font-size:14px">Final Cost</h3>
-     ${s===3?`<div class="f2" style="margin-top:8px"><label class="f">Final Cost (THB)<input id="bq-ft" type="number" step="any" class="mono" value="${b.final?b.final.total:tot}" ${mine?"":"readonly"}></label><label class="f">Note<input id="bq-fn" class="notr" value="${esc(b.final?b.final.note:"")}" ${mine?"":"readonly"}></label></div>`
+     ${s===3?`<div class="f2" style="margin-top:8px"><label class="f">${L("Final Cost (THB) — default = grand total","Final Cost (บาท) — ค่าเริ่มต้น = จำนวนเงินรวมทั้งสิ้น")}<input id="bq-ft" type="number" step="any" class="mono" value="${b.final?b.final.total:tot}" ${mine?"":"readonly"}></label><label class="f">Note<input id="bq-fn" class="notr" value="${esc(b.final?b.final.note:"")}" ${mine?"":"readonly"}></label></div>`
       :`<p style="margin:6px 0"><b class="mono" style="font-size:20px">THB ${thb(b.final.total)}</b>${b.final.note?` · <span class="notr">${esc(b.final.note)}</span>`:""}</p>`}
      ${s>=4?`<div class="g k${Math.min(4,approvers().length)}" style="margin-top:10px">${approvers().map((a,i)=>{const g=b.sign&&b.sign[i];return `<div class="stat"><div class="small">Approver</div><div class="notr" style="font-weight:700;margin:2px 0 6px">${esc(a)}</div>${g?`${chip("Approved","c-g")}<div class="small notr" style="margin-top:4px">${esc(g.by)} · ${fds(g.date)}</div>`:s===4?`<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn pri sm" ${dis("boqSign")} onclick="boqSign(${i},1)">✓ Approve</button><button class="btn sm" style="color:var(--r-tx)" ${dis("boqSign")} onclick="boqSign(${i},0)">✕ Disapprove</button></div>`:chip("Approved","c-g")}</div>`}).join("")}</div>`:""}</div>`:""}
-   <h3 style="font-size:14px;margin-top:14px">Files</h3><div class="sub">Quotations, BOQ sheet, Final Cost sheet</div>${attList(k,can("boqPE")||can("boqPU")||can("boqSign"),0)}
    ${s<5?`<label class="f" style="margin-top:12px">Comment (saved in history)<input id="bq-cm" class="notr" placeholder="${s===2?"Required when returning to Purchase":"Optional"}"></label>`:""}
    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center"><button class="btn" style="color:var(--r-tx)" ${can("boqPE")||ROLE==="GM"?"":"disabled"} onclick="boqDel()">🗑 Delete BOQ</button><span style="flex:1"></span>${act}</div>
    <h3 style="font-size:14px;margin-top:16px">History</h3><ul class="list">${b.hist.slice().reverse().map(h=>`<li><span class="mono small" style="width:56px;flex:none">${fds(h[1])}</span><span class="notr">${esc(h[0])}<div class="small">${esc(h[2]||"")}</div></span></li>`).join("")}</ul></div></div>`; }
