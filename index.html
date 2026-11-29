@@ -548,7 +548,7 @@ table.hm tr.sel td.hmn{font-weight:700}
    The role comes from the Users sheet and the API checks it on every save; buttons here only mirror those rules.
    ===================================================================== */
 
-const APP_VERSION = "1.1.0";   /* v1.1.0 — shared database on Google Sheets (Apps Script API), Google sign-in, role from the Users sheet, files in a Drive folder, save status in the header; fixes: XSS in carried-forward list, pdf.js eval off, job status / resolve / daily qty / BOQ signing permissions, reports by date from snapshots, report date rolls over at midnight, blank rev, docs without approval due, negative margin colour · v1.0.9 — Chiller projects board on the dashboard: 5 KPIs, SPI status, budget used, next milestone, S-curve, milestones in 60 days, open issues by severity, progress by phase · v1.0.8 — review comments 26 Nov 2026: daily progress per schedule task, Thai task names from PDF / Excel, job status In progress / Complete / Delay, document categories, PR/PO lead time · vendor · warranty, project daily report, handover files, BOQ → PR/PO workflow · v1.0.7 — Doc no. is optional · v1.0.6 — UX/UI on remaining pages: KPI bars, document filter chips, job status on project list, readable calendar bars · v1.0.5 — UX/UI refresh: action strip, KPI bar, job status pills, schedule side panel + 60/14-day range · v1.0.4 — delete project from the project list and project page · v1.0.3 — import schedule from PDF / MS Project XML / CSV · v1.0.2 — schedule sub-tasks (＋) and split-by-day (⇶) · v1.0.1 — Project Scheduled Plan (Gantt), Calendar & CRM pipeline pages, Thai local date */
+const APP_VERSION = "1.1.0";   /* v1.1.0 — 8 job steps of v1.0.7 back (Wait PO → Done, step bar n/8) + Delay; Portfolio dashboard of v1.0.7 (job status, countdown, Doc/PO/Delivery, actual/plan, health) with budget used, S-curve, milestones, issues by severity, progress by phase · shared database on Google Sheets (Apps Script API), Google sign-in, role from the Users sheet, files in a Drive folder, save status in the header; fixes: XSS in carried-forward list, pdf.js eval off, job status / resolve / daily qty / BOQ signing permissions, reports by date from snapshots, report date rolls over at midnight, blank rev, docs without approval due, negative margin colour · v1.0.9 — Chiller projects board on the dashboard: 5 KPIs, SPI status, budget used, next milestone, S-curve, milestones in 60 days, open issues by severity, progress by phase · v1.0.8 — review comments 26 Nov 2026: daily progress per schedule task, Thai task names from PDF / Excel, job status In progress / Complete / Delay, document categories, PR/PO lead time · vendor · warranty, project daily report, handover files, BOQ → PR/PO workflow · v1.0.7 — Doc no. is optional · v1.0.6 — UX/UI on remaining pages: KPI bars, document filter chips, job status on project list, readable calendar bars · v1.0.5 — UX/UI refresh: action strip, KPI bar, job status pills, schedule side panel + 60/14-day range · v1.0.4 — delete project from the project list and project page · v1.0.3 — import schedule from PDF / MS Project XML / CSV · v1.0.2 — schedule sub-tasks (＋) and split-by-day (⇶) · v1.0.1 — Project Scheduled Plan (Gantt), Calendar & CRM pipeline pages, Thai local date */
 /* ---------- Settings (§7.2, §7.6, §7.7 — configurable) ---------- */
 const localISO = d => new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);   /* local date (Thailand), not UTC */
 const SET = {
@@ -576,16 +576,20 @@ const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">"
 /* ---------- Example data ---------- */
 const PROJECTS = [];
 const P = id => PROJECTS.find(p=>p.id===id);
-const BLANKP = () => ({id:"_new",name:"",scope:"",customer:"",pm:"",eng:"",stage:0,start:SET.reportDate,end:"",eot:0,planned:"",forecast:"",plan:0,act:null,yest:0,doc:0,po:0,del:0,value:null,approved:null,ld:"",stages:["prog","ns","ns","ns","ns"],status:"In progress",owner:"",loc:"",order:0,orderDate:"",company:"",contact:"",cpos:"",phone:"",email:"",jobOwner:"",ho:[]});
+const BLANKP = () => ({id:"_new",name:"",scope:"",customer:"",pm:"",eng:"",stage:0,start:SET.reportDate,end:"",eot:0,planned:"",forecast:"",plan:0,act:null,yest:0,doc:0,po:0,del:0,value:null,approved:null,ld:"",stages:["prog","ns","ns","ns","ns"],status:"Wait PO",owner:"",loc:"",order:0,orderDate:"",company:"",contact:"",cpos:"",phone:"",email:"",jobOwner:"",ho:[]});
 const emptyPage = (t,m) => `<div class="page"><div class="ph"><div><h1>${t}</h1></div></div><div class="card"><div class="empty">${m}</div></div></div>`;
 /* ---------- CRM job status (board, sidebar, pipeline) ---------- */
-const CRM = [["In progress","#0086C0","#fff"],["Delay","#E2445C","#fff"],["Complete","#00C875","#fff"]];
+/* v1.1.0: the 8 job steps of v1.0.7 again (Wait PO → Done) + Delay (from v1.0.8) as a red status outside the steps */
+const CRM = [
+  ["Wait PO","#C4C4C4","#323338"],["Cost Approved","#A25DDC","#fff"],["Schedule Plan","#579BFC","#fff"],["Procurement","#FDAB3D","#fff"],
+  ["In progress","#0086C0","#fff"],["Report","#9CD326","#1E3A00"],["Commissioning","#FF642E","#fff"],["Delay","#E2445C","#fff"],["Done","#00C875","#fff"]];
+const STEPS = CRM.filter(c=>c[0]!=="Delay");   /* 8 steps — Delay is not a step */
+const stepNo = s => STEPS.findIndex(c=>c[0]===s);
 const crmIdx = s => CRM.findIndex(c=>c[0]===s);
-/* v1.0.8: only 3 job statuses — older statuses map to In progress, Done maps to Complete */
-const CRM_OLD = s => s==="Done"?"Complete":crmIdx(s)<0?"In progress":s;
+const CRM_OLD = s => s==="Complete"?"Done":crmIdx(s)<0?"Wait PO":s;
 /* job status pills: light tint + dark text (passes 4.5:1), same order as CRM */
-const CRM_T = [["#E0F1F9","#005A82"],["#FDECEA","#B42318"],["#E3F7EE","#0B6B43"]];
-const crmPill = p => { const i=Math.max(0,crmIdx(p.status)), t=CRM_T[i]; return `<span class="spill3 notr" style="background:${t[0]};color:${t[1]}">${esc(CRM[i][0])}</span>`; };
+const CRM_T = [["#EEF0F3","#3D434C"],["#F3EAFB","#6B2FA0"],["#E8F1FF","#1F5BB8"],["#FFF1DC","#8A4B00"],["#E0F1F9","#005A82"],["#EEF8DC","#3F6200"],["#FFEBE3","#A33A10"],["#FDECEA","#B42318"],["#E3F7EE","#0B6B43"]];
+const crmPill = p => { const i=Math.max(0,crmIdx(p.status)), t=CRM_T[i], n=stepNo(CRM[i][0]); return `<span class="spill3 notr" style="background:${t[0]};color:${t[1]}">${esc(CRM[i][0])}${n<0?"":` · ${n+1}/${STEPS.length}`}</span>`; };
 const OWNERS = {};
 const ORD=[["Not ordered","c-x"],["Partly ordered","c-a"],["Ordered","c-b"],["Goods received","c-g"]];
 const ordChip = p => `<span class="chip nod ${ORD[p.order||0][1]}">${ORD[p.order||0][0]}</span>`;
@@ -823,7 +827,7 @@ function band(d){
   if(d<=SET.bandGreen) return {c:"c-a",t:(SET.bandAmber+1)+"–"+SET.bandGreen+" d",a:"Review completion plan"};
   return {c:"c-g",t:">"+SET.bandGreen+" d",a:"Normal monitoring"};
 }
-const cdChip = p => { if(p.status==="Complete") return `<span class="cd c-g">✓</span>`; const d=daysLeft(p), b=band(d); return `<span class="cd ${b.c}">${d} d</span>`; };
+const cdChip = p => { if(p.status==="Done") return `<span class="cd c-g">✓</span>`; const d=daysLeft(p), b=band(d); return `<span class="cd ${b.c}">${d} d</span>`; };
 function majorPct(m){ return m.subs&&m.subs.length ? m.subs.reduce((s,x)=>s+(+x.w||0)*Math.min(1,x.scope?(+x.cum||0)/x.scope:0),0) : (+m.pct||0); }
 function wbsTotal(id){ return (WBS[id]||[]).reduce((s,m)=>s+m.w*majorPct(m)/100,0); }
 function actual(p){ return p.act!=null&&p.act!=="" ? +p.act : (WBS[p.id]&&WBS[p.id].length ? +wbsTotal(p.id).toFixed(1) : 0); }
@@ -855,9 +859,9 @@ const NAV = [["dashboard","Dashboard","▦"],["tasks","My Tasks","☑"],["projec
 function renderPipe(cur){
   const sel=(location.hash.split("/")[1]);
   document.getElementById("pipe").innerHTML=`<div class="ph2"><span>CRM status</span><a href="#pipeline" class="${cur==="pipeline"&&sel==null?"on":""}">All ${PROJECTS.length}</a></div>`+
-   CRM.map((c,i)=>{const n=PROJECTS.filter(p=>p.status===c[0]);const d=n.filter(p=>p.status!=="Complete"&&health(p).t==="Delayed").length;
+   CRM.map((c,i)=>{const n=PROJECTS.filter(p=>p.status===c[0]);const d=n.filter(p=>p.status!=="Done"&&health(p).t==="Delayed").length;
     return `<a href="#pipeline/${i}" class="${cur==="pipeline"&&sel===String(i)?"on":""}"><span class="st" style="background:${c[1]}"></span><span class="notr">${c[0]}</span><span class="c">${d?`<i>${d}</i>`:""}${n.length}</span></a>`}).join("")+
-   `<div class="pf"><span>${PROJECTS.filter(p=>p.status!=="Complete"&&health(p).t==="Delayed").length} delayed</span><span>${openExc().length} open exceptions</span></div>`;
+   `<div class="pf"><span>${PROJECTS.filter(p=>p.status!=="Done"&&health(p).t==="Delayed").length} delayed</span><span>${openExc().length} open exceptions</span></div>`;
 }
 function renderNav(cur){
   renderPipe(cur);
@@ -872,18 +876,18 @@ function go(h){ location.hash = h; }
 let F = {status:"All",risk:"All"}, ST_OPEN=null, CAL_M=null;
 const BD = {group:"phase", st:null, sort:"status", closed:{}, sel:null};
 function topIssue(p){ return openExc().find(x=>x.p===p.id)||null; }
-const GROUPS = [["Active",["In progress","Delay"],"#0086C0"],["Completed",["Complete"],"#00C875"]];
+const GROUPS = [["Preparation",["Wait PO","Cost Approved","Schedule Plan","Procurement"],"#579BFC"],["On site",["In progress","Report","Commissioning","Delay"],"#FF642E"],["Completed",["Done"],"#00C875"]];
 function setStatus(id,st){ const p=P(id); if(!p) return; if(!can("project")){ toast("No permission"); ST_OPEN=null; render(); return; } const old=p.status; p.status=st; ST_OPEN=null; render(); toast(`${p.name}: ${old} → ${st}`); }
-function stCell(p){ const i=crmIdx(p.status), c=CRM[i]||CRM[0];
+function stCell(p){ const i=crmIdx(p.status), c=CRM[i]||CRM[0], n=stepNo(c[0]);
   return `<div class="js notr"><button class="spill" style="background:${c[1]};color:${c[2]}" ${dis("project")} onclick="event.stopPropagation();ST_OPEN=ST_OPEN==='${p.id}'?null:'${p.id}';render()">${c[0]} <span aria-hidden="true">▾</span></button>
-   
+   <div class="step" title="${n<0?"Delay":"Step "+(n+1)+" of "+STEPS.length}">${STEPS.map((x,j)=>`<i style="background:${n<0?"#F4B6BE":j<=n?c[1]:"#E2E5EA"}"></i>`).join("")}<span class="mono">${n<0?"!":(n+1)+"/"+STEPS.length}</span></div>
    ${ST_OPEN===p.id?`<div class="stm" onclick="event.stopPropagation()">${CRM.map(x=>`<button style="background:${x[1]};color:${x[2]}" onclick="setStatus('${p.id}','${x[0]}')">${x[0]}</button>`).join("")}</div>`:""}</div>`; }
 function tlCell(p){
-  const s=dn(p.start), e=dn(revisedEnd(p)), t=dn(RD()), used=Math.max(0,Math.min(100,(t-s)/(e-s)*100)), left=e-t, done=p.status==="Complete";
+  const s=dn(p.start), e=dn(revisedEnd(p)), t=dn(RD()), used=Math.max(0,Math.min(100,(t-s)/(e-s)*100)), left=e-t, done=p.status==="Done";
   const b=band(left), col=done?"#00C875":b.c==="c-g"?"#579BFC":b.c==="c-a"?"#FDAB3D":"#E2445C";
   return `<div class="jtl"><div class="jd"><span class="mono">${fds(p.start)} → ${fds(revisedEnd(p))}</span><span class="cd ${done?"c-g":b.c}">${done?"✓":left<0?`${-left} d late`:`${left} d`}</span></div>
    <div class="jb2"><i style="width:${done?100:used}%;background:${col}"></i>${!done&&used>0&&used<100?`<span style="left:${used}%"></span>`:""}</div></div>`; }
-function pctCell(p){ const a=Math.round(actual(p)), late=a<p.plan&&p.status!=="Complete";
+function pctCell(p){ const a=Math.round(actual(p)), late=a<p.plan&&p.status!=="Done";
   return `<div class="jp"><div class="jd"><b class="mono">${a}%</b>${late?`<span class="small" style="color:var(--r-tx)">${fpp(a-p.plan)}</span>`:`<span class="small">plan ${p.plan}%</span>`}</div>
    <div class="pcb"><i style="width:${a}%;background:${a>=100?"#00C875":late?"#FDAB3D":"#0086C0"}"></i><span class="pm" style="left:calc(${Math.min(p.plan,100)}% - 1px)" title="Plan ${p.plan}%"></span></div></div>`; }
 function jobRow(p){ const iss=topIssue(p), c=CRM[crmIdx(p.status)]||CRM[0];
@@ -988,13 +992,14 @@ function vPipeline(sel){
    return `<div class="kcol ${sel!=null&&+sel===i?"on":""}"><div class="kh notr"><span style="width:10px;height:10px;border-radius:3px;background:${c[1]}"></span>${c[0]}<span class="cnt mono">${it.length}</span></div>
    <div class="small mono" style="margin:-6px 0 10px">${val&&canFin()?"Value "+(val/1e6).toFixed(1)+" M ฿":"&nbsp;"}</div>
    ${it.map(p=>{const h=health(p),iss=topIssue(p);return `<div class="kc" style="border-left:4px solid ${c[1]}" onclick="go('project/${p.id}/overview')">
-     <div style="display:flex;gap:6px;align-items:center"><b>${esc(p.name)}</b><span style="margin-left:auto">${p.status==="Complete"?chip("Complete","c-g"):cdChip(p)}</span></div>
+     <div style="display:flex;gap:6px;align-items:center"><b>${esc(p.name)}</b><span style="margin-left:auto">${p.status==="Done"?chip("Done","c-g"):cdChip(p)}</span></div>
      <div class="small">📍 ${esc(p.loc||"—")}</div>
      <div style="display:flex;align-items:center;gap:6px;margin:8px 0">${avatar(p.owner,22)}<span class="small">${esc((OWNERS[p.owner]||["",p.owner])[1])}</span></div>
      ${bar(actual(p),h.v<0?"y":"t",p.plan)}
-     <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span class="small mono">${Math.round(actual(p))}% / ${p.plan}%</span><span style="margin-left:auto">${p.status==="Complete"?"":chip(h.t,h.c)}</span></div>
+     <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span class="small mono">${Math.round(actual(p))}% / ${p.plan}%</span><span style="margin-left:auto">${p.status==="Done"?"":chip(h.t,h.c)}</span></div>
      ${iss?`<div class="kp-i">⚠ ${esc(iss.title)}</div>`:""}
-     <div style="display:flex;gap:6px;margin-top:8px">${i>0?`<button class="btn sm" ${dis("project")} onclick="event.stopPropagation();setStatus('${p.id}','${CRM[i-1][0]}')">‹</button>`:""}${i<CRM.length-1?`<button class="btn sm notr" style="margin-left:auto" ${dis("project")} onclick="event.stopPropagation();setStatus('${p.id}','${CRM[i+1][0]}')">${CRM[i+1][0]} ›</button>`:""}</div></div>`}).join("")||`<div class="empty" style="padding:14px 6px">No projects</div>`}</div>`}).join("")}</div></div>`;
+     <div style="display:flex;gap:6px;margin-top:8px">${(()=>{ const n=stepNo(c[0]), pv=n>0?STEPS[n-1][0]:null, nx=n<0?"In progress":n<STEPS.length-1?STEPS[n+1][0]:null;
+       return (pv?`<button class="btn sm" ${dis("project")} onclick="event.stopPropagation();setStatus('${p.id}','${pv}')">‹</button>`:"")+(nx?`<button class="btn sm notr" style="margin-left:auto" ${dis("project")} onclick="event.stopPropagation();setStatus('${p.id}','${nx}')">${nx} ›</button>`:""); })()}</div></div>`}).join("")||`<div class="empty" style="padding:14px 6px">No projects</div>`}</div>`}).join("")}</div></div>`;
 }
 
 /* ======================= Projects list ======================= */
@@ -1024,8 +1029,8 @@ function vProject(id,tab){
     <p>${esc(p.scope)}</p>
     <dl class="kv" style="grid-template-columns:repeat(4,auto);gap:2px 22px;margin-top:10px;font-size:12px"><dt>Customer</dt><dt>PM</dt><dt>Engineer</dt><dt>Stage</dt><dd>${esc(p.customer)}</dd><dd>${esc(p.pm)}</dd><dd>${esc(p.eng)}</dd><dd>${STAGES[p.stage][0]}</dd></dl>
    </div>
-   <div class="hero"><div class="l">Contract countdown<span style="margin-left:auto">${p.status==="Complete"?chip("Handed over","c-g"):chip(b.t+" · "+b.a.split(" ")[0].toLowerCase(),b.c)}</span></div>
-    <div class="big">${p.status==="Complete"?`✓<small>Handed over</small>`:`${c.left}<small>days remaining</small>`}</div>${bar(c.used,"y")}
+   <div class="hero"><div class="l">Contract countdown<span style="margin-left:auto">${p.status==="Done"?chip("Handed over","c-g"):chip(b.t+" · "+b.a.split(" ")[0].toLowerCase(),b.c)}</span></div>
+    <div class="big">${p.status==="Done"?`✓<small>Handed over</small>`:`${c.left}<small>days remaining</small>`}</div>${bar(c.used,"y")}
     <div class="row"><span>${fd(p.start)}</span><span>Time used ${c.used.toFixed(1)}% · ${c.el} of ${c.dur} d</span><span>${fd(c.re)}</span></div>
     <div class="row" style="justify-content:flex-start">Approved EOT ${p.eot} d · revised end = original end</div></div>
   </div>
@@ -1076,7 +1081,7 @@ function saveEdit(id){
   if(v("end")<v("start")){ toast("End date must be after start date"); return; }
   if(isNew){ p.id=uid(); PROJECTS.push(p); NEWP=null; }
   Object.assign(p,{name:v("name"),loc:v("loc"),scope:v("scope"),jobOwner:v("jobOwner"),order:+v("order"),orderDate:v("orderDate"),company:v("company"),contact:v("contact"),cpos:v("cpos"),phone:v("phone"),email:v("email"),owner:v("owner"),status:v("status"),plan:Math.max(0,Math.min(100,+v("plan")||0)),start:v("start"),end:v("end"),eot:Math.max(0,+v("eot")||0),forecast:v("forecast")||v("planned")||v("end"),planned:v("planned")||v("end"),eng:v("eng"),stage:+v("stage")||0,act:v("act")===""?null:Math.max(0,Math.min(100,+v("act")))});
-  p.customer=p.company; p.pm=(OWNERS[p.owner]||["",""])[1]; p.stages=STAGES.map((s,i)=>i<p.stage?"gate":i===p.stage?(p.status==="Complete"?"gate":"prog"):"ns");
+  p.customer=p.company; p.pm=(OWNERS[p.owner]||["",""])[1]; p.stages=STAGES.map((s,i)=>i<p.stage?"gate":i===p.stage?(p.status==="Done"?"gate":"prog"):"ns");
   if(document.getElementById("ed-value")){ p.value=v("value")===""?null:+v("value"); p.approved=v("approved")===""?null:+v("approved"); p.ld=v("ld"); p.spent=v("spent")===""?null:+v("spent"); }
   EDIT=null; if(isNew){ go("project/"+p.id+"/overview"); } render(); toast("Project saved");
 }
@@ -2212,13 +2217,13 @@ const PHASES=[["design","Design"],["procure","Procure"],["install","Install"],["
 if(SET.spiGreen==null) SET.spiGreen=0.95; if(SET.spiAmber==null) SET.spiAmber=0.85;
 /* SPI = actual ÷ plan · on track ≥ spiGreen · at risk ≥ spiAmber · otherwise delayed */
 const spiOf = p => +p.plan>0 ? actual(p)/p.plan : null;
-const spiSt = p => { if(p.status==="Complete") return ["Complete","c-g","g"]; const s=spiOf(p); if(s==null||s>=SET.spiGreen) return ["On track","c-g","g"]; if(s>=SET.spiAmber) return ["At risk","c-a","a"]; return ["Delayed","c-r","r"]; };
+const spiSt = p => { if(p.status==="Done") return ["Done","c-g","g"]; const s=spiOf(p); if(s==null||s>=SET.spiGreen) return ["On track","c-g","g"]; if(s>=SET.spiAmber) return ["At risk","c-a","a"]; return ["Delayed","c-r","r"]; };
 const spiCol = p => ({g:"var(--g-tx)",a:"var(--a-tx)",r:"var(--r-tx)"})[spiSt(p)[2]];
 /* phase actual %: typed by PM; when blank, Design follows document approvals and Procure follows PO + delivery */
 const phaseAuto = (p,k) => { const v=(p.ph||{})[k]; return (v==null||v==="")&&((k==="design"&&(DOCS[p.id]||[]).length>0)||(k==="procure"&&(BUCKETS[p.id]||[]).length>0)); };
 function phaseAct(p,k){ const v=(p.ph||{})[k]; if(v!=null&&v!=="") return +v; if(phaseAuto(p,k)) return k==="design"?docPct(p):Math.round((poPct(p)+delPct(p))/2); return 0; }
 function phasePlan(p,k){ const w=(p.phd||{})[k]; if(!w||!w.s||!w.f) return null; const x=dn(RD()), s=dn(w.s), f=dn(w.f); return Math.round(Math.max(0,Math.min(1,(x-s+1)/(f-s+1)))*100); }
-function curPhase(p){ if(p.status==="Complete") return "Done"; const i=PHASES.findIndex(([k])=>phaseAct(p,k)<100); return i<0?"Handover":PHASES[i][1]; }
+function curPhase(p){ if(p.status==="Done") return "Done"; const i=PHASES.findIndex(([k])=>phaseAct(p,k)<100); return i<0?"Handover":PHASES[i][1]; }
 const spentOf = p => p.spent!=null&&p.spent!=="" ? +p.spent : (BUCKETS[p.id]||[]).reduce((s,b)=>s+b.pk.reduce((a,k)=>a+(+k.poValue||0),0),0);
 const mil = v => { const m=(+v||0)/1e6; return (m>=10?Math.round(m):Math.round(m*10)/10).toLocaleString("en-US"); };
 const MU = () => LANG==="th"?" ล้าน":" M";
@@ -2265,21 +2270,20 @@ function phaseHeat(list){
 
 function vDashboard(){
   const A=attnCounts(), rd=dn(RD());
-  const flt={all:()=>true,late:p=>p.status!=="Complete"&&spiSt(p)[2]==="r",risk:p=>p.status!=="Complete"&&spiSt(p)[2]==="a",soon:p=>p.status!=="Complete"&&daysLeft(p)<=SET.bandAmber,done:p=>p.status==="Complete"};
-  const rk=p=>p.status==="Complete"?9:(spiOf(p)==null?5:spiOf(p));
-  const rows=PROJECTS.filter(flt[DF]||flt.all).sort((a,b)=>rk(a)-rk(b));
-  const act=PROJECTS.filter(p=>p.status!=="Complete"); if(DSEL&&!P(DSEL)) DSEL=null;
-  const rt=act.reduce((s,p)=>s+(+p.rt||0),0), avgA=act.length?act.reduce((s,p)=>s+actual(p),0)/act.length:0, avgP=act.length?act.reduce((s,p)=>s+(+p.plan||0),0)/act.length:0;
-  const cnt={g:0,a:0,r:0}; act.forEach(p=>cnt[spiSt(p)[2]]++);
-  const iss=openExc().filter(e=>{ const q=P(e.p); return !q||q.status!=="Complete"; }), crit=iss.filter(e=>sevOf(e)[0]==="Critical").length;
+  const flt={all:()=>true,late:p=>p.status!=="Done"&&health(p).t==="Delayed",soon:p=>p.status!=="Done"&&daysLeft(p)<=SET.bandAmber,done:p=>p.status==="Done"};
+  const risk=p=>p.status==="Done"?1e6:daysLeft(p)-(health(p).t==="Delayed"?1e4:0);
+  const rows=PROJECTS.filter(flt[DF]||flt.all).sort((a,b)=>risk(a)-risk(b));
+  const act=PROJECTS.filter(p=>p.status!=="Done"), onT=act.filter(p=>health(p).t==="On track").length;
+  const near=act.slice().sort((a,b)=>daysLeft(a)-daysLeft(b))[0];
+  const keep=CAL.proj; CAL.proj="All"; const ev=calEventsAll(); CAL.proj=keep;
+  const up=ev.filter(e=>dn(e.d)>=rd&&dn(e.d)<rd+14).sort((a,b)=>dn(a.d)-dn(b.d)).slice(0,6);
   const fin=act.filter(p=>+p.approved>0), bud=fin.reduce((s,p)=>s+(+p.approved),0), sp=fin.reduce((s,p)=>s+spentOf(p),0);
-  const MS=[]; PROJECTS.forEach(p=>(p.ms||[]).forEach(m=>{ if(!m.done&&m.date&&dn(m.date)<=rd+60&&(!DSEL||DSEL===p.id)) MS.push(Object.assign({p},m)); })); MS.sort((a,b)=>a.date<b.date?-1:1);
-  const IS=iss.filter(e=>!DSEL||e.p===DSEL).sort((a,b)=>SEV.indexOf(sevOf(a))-SEV.indexOf(sevOf(b))||(a.due<b.due?-1:1));
+  const MS=[]; PROJECTS.forEach(p=>(p.ms||[]).forEach(m=>{ if(!m.done&&m.date&&dn(m.date)<=rd+60) MS.push(Object.assign({p},m)); })); MS.sort((a,b)=>a.date<b.date?-1:1);
+  const IS=openExc().filter(e=>{ const q=P(e.p); return !q||q.status!=="Done"; }).sort((a,b)=>SEV.indexOf(sevOf(a))-SEV.indexOf(sevOf(b))||(a.due<b.due?-1:1)), crit=IS.filter(e=>sevOf(e)[0]==="Critical").length;
   const attn=(n,cls,title,sub,href)=>`<a class="attn ${n?cls:"ok"}" href="${href}"><span class="n">${n}</span><span><b>${title}</b><span class="s">${sub}</span></span><span class="go">View →</span></a>`;
   const chipF=(k,l)=>`<button class="fc ${DF===k?"on":""}" aria-pressed="${DF===k}" onclick="DF='${k}';render()">${l}<b>${PROJECTS.filter(flt[k]).length}</b></button>`;
-  const selName=DSEL?`<span class="chip c-b nod notr" style="margin-left:6px">${esc(pname(DSEL))}</span> <button class="btn sm" onclick="DSEL=null;render()">${LANG==="th"?"ดูทั้งหมด":"Show all"}</button>`:"";
   return `<div class="page">
-  <div class="ph"><div><h1>Chiller Projects Board</h1><p>Every chiller plant project · as of ${fd(RD())}</p></div>
+  <div class="ph"><div><h1>Portfolio dashboard</h1><p>Executive view — start with what needs a decision today</p></div>
    <div class="act"><button class="btn" onclick="go('reports')">Export</button><button class="btn pri" ${dis("project")} onclick="newProject()">+ New project</button></div></div>
   <section class="attg" aria-label="Needs action today">
    ${attn(A.overdue,"r","Overdue items","Escalated to PM / GM","#actions")}
@@ -2287,32 +2291,35 @@ function vDashboard(){
    ${attn(A.daily,"b","Daily updates to verify","PM verifies before 17:30","#actions")}
   </section>
   <section class="kbar k5 mt" aria-label="Key figures">
-   <div><div class="l">Active projects</div><div class="v">${act.length}</div><div class="n">${rt?thb0(rt)+" RT "+(LANG==="th"?"รวม":"total"):"Capacity not entered"}</div></div>
-   <div><div class="l">Average progress</div><div class="v">${avgA.toFixed(0)}%</div><div class="n">${LANG==="th"?"แผน":"Plan"} ${avgP.toFixed(0)}% (${LANG==="th"?"ต่างกัน":"gap"} ${(avgA-avgP>=0?"+":"")+(avgA-avgP).toFixed(0)} ${LANG==="th"?"จุด":"pts"})</div></div>
-   <div><div class="l">On track / At risk / Delayed</div><div class="v"><span style="color:var(--g-tx)">${cnt.g}</span><span class="vs">/</span><span style="color:var(--a-tx)">${cnt.a}</span><span class="vs">/</span><span style="color:var(--r-tx)">${cnt.r}</span></div><div class="n">Judged by SPI</div></div>
-   <div><div class="l">Open issues</div><div class="v" style="color:${crit?"var(--r-tx)":"inherit"}">${iss.length}</div><div class="n">${crit} ${LANG==="th"?"รายการวิกฤต":"critical"}</div></div>
+   <div><div class="l">Projects on hand</div><div class="v">${act.length}</div><div class="n">Active contracts</div></div>
+   <div><div class="l">On track</div><div class="v" style="color:var(--g-tx)">${onT}</div><div class="n">Actual ≥ plan</div></div>
+   <div><div class="l">Delayed</div><div class="v" style="color:${act.length-onT?"var(--r-tx)":"inherit"}">${act.length-onT}</div><div class="n">${act.length-onT?`<span class="notr">${esc(act.filter(p=>health(p).t==="Delayed").map(p=>p.name).join(" · "))}</span>`:"Needs a recovery plan"}</div></div>
+   <div><div class="l">Nearest deadline</div><div class="v">${near?daysLeft(near)+"<span style='font-size:16px'> d</span>":"—"}</div><div class="n">${near?`<span class="notr">${esc(near.name)}</span> · ${fd(revisedEnd(near))}`:"&nbsp;"}</div></div>
    <div><div class="l">Budget used</div><div class="v">${canFin()?(bud?Math.round(sp/bud*100)+"%":"—"):"🔒"}</div><div class="n">${canFin()?(bud?mil(sp)+" / "+mil(bud)+MU():"Cost Approved not entered"):"PM · GM · CEO only"}</div></div>
   </section>
   <div class="card mt">
-   <div class="ch" style="flex-wrap:wrap"><div><h3>All projects</h3><div class="sub">Click a row to see that project's milestones and issues · click again to see all · SPI = actual ÷ plan</div></div>
-    <div class="r chips" role="group" aria-label="Filter projects">${chipF("all","All")}${chipF("late","Delayed")}${chipF("risk","At risk")}${chipF("soon",`Due ≤ ${SET.bandAmber} days`)}${chipF("done","Complete")}</div></div>
-   <div class="tw"><table><thead><tr><th>Project</th><th>Phase</th><th>Progress (black line = plan)</th><th class="num">SPI</th><th>Budget used</th><th>Next milestone</th><th>Status</th></tr></thead><tbody>
-   ${rows.map(p=>{const a=actual(p),st=spiSt(p),s=spiOf(p),done=p.status==="Complete",m=nextMs(p),sp1=spentOf(p);return `<tr class="ck ${DSEL===p.id?"sel":""}" onclick="DSEL=DSEL==='${p.id}'?null:'${p.id}';render()">
-    <td><a class="notr" href="#project/${p.id}/overview" onclick="event.stopPropagation()" style="font-weight:700;color:inherit">${esc(p.name)}</a><div class="small notr">${[p.loc,p.rt?thb0(+p.rt)+" RT":"",p.chillers].filter(Boolean).map(esc).join(" · ")||esc(p.scope)}</div></td>
-    <td><b>${curPhase(p)}</b><div class="small notr">${p.pm?"PM "+esc(p.pm):"—"}</div></td>
-    <td style="min-width:190px">${bar(a,st[2]==="r"?"r":st[2]==="a"?"y":"t",done?null:+p.plan)}<div class="small mono" style="margin-top:3px">${Math.round(a)}% / ${LANG==="th"?"แผน":"plan"} ${+p.plan||0}%</div></td>
-    <td class="num mono" style="font-weight:700;color:${spiCol(p)}">${s==null?"—":s.toFixed(2)}</td>
-    <td>${!canFin()?"🔒":+p.approved?`<b class="mono">${Math.round(sp1/p.approved*100)}%</b><div class="small mono">${mil(sp1)}/${mil(p.approved)}${MU()}</div>`:"—"}</td>
-    <td>${m?`<b class="notr">${esc(m.name)}</b><div class="small" style="${dn(m.date)<rd?"color:var(--r-tx)":""}">${fds(m.date)} · ${inDays(m.date)}</div>`:`<span class="small">—</span>`}</td>
-    <td>${chip(st[0],st[1])}</td></tr>`}).join("") || `<tr><td colspan="7" class="empty">${PROJECTS.length?"No project matches the filters":"No projects yet — click “+ New project”"}</td></tr>`}
+   <div class="ch" style="flex-wrap:wrap"><div><h3>Projects</h3><div class="sub">Sorted by risk · click a row to open the project</div></div>
+    <div class="r chips" role="group" aria-label="Filter projects">${chipF("all","All")}${chipF("late","Delayed")}${chipF("soon",`Due ≤ ${SET.bandAmber} days`)}${chipF("done","Handed over")}</div></div>
+   <div class="tw"><table><thead><tr><th>Project / scope</th><th>Job status</th><th>Contract countdown</th><th>Doc / PO / Delivery</th><th>Actual / Plan</th><th>Health</th></tr></thead><tbody>
+   ${rows.map(p=>{const a=actual(p),h=health(p),done=p.status==="Done",b=band(daysLeft(p));return `<tr class="ck" onclick="go('project/${p.id}/overview')">
+    <td><b class="notr">${esc(p.name)}</b><div class="small notr">${esc(p.scope)}${p.pm?" · PM "+esc(p.pm):""}</div></td>
+    <td>${crmPill(p)}</td>
+    <td>${cdChip(p)}<div class="small" style="margin-top:4px">${done?fd(revisedEnd(p)):b.a}</div></td>
+    <td><div class="mini"><span>Doc</span>${bar(docPct(p),docPct(p)>=100?"t":"")}<span class="mono">${docPct(p)}%</span><span>PO</span>${bar(poPct(p),poPct(p)>=100?"t":"")}<span class="mono">${poPct(p)}%</span><span>Del</span>${bar(delPct(p),delPct(p)>=100?"t":"")}<span class="mono">${delPct(p)}%</span></div></td>
+    <td style="min-width:170px"><div class="small mono" style="display:flex;justify-content:space-between"><span>${Math.round(a)}% / ${p.plan}%</span><span style="color:${h.v<0?"var(--r-tx)":"var(--g-tx)"}">${fpp(h.v)}</span></div>${bar(a,h.v<0?"y":"t",done?null:p.plan)}</td>
+    <td>${chip(h.t,h.c)}</td></tr>`}).join("") || `<tr><td colspan="6" class="empty">${PROJECTS.length?"No project matches the filters":"No projects yet — click “+ New project”"}</td></tr>`}
    </tbody></table></div>
-   <div class="legend"><span>SPI:</span><span>${chip("On track ≥ "+SET.spiGreen,"c-g")}</span><span>${chip("At risk ≥ "+SET.spiAmber,"c-a")}</span><span>${chip("Delayed < "+SET.spiAmber,"c-r")}</span><span>│ black line = plan</span></div>
+   <div class="legend"><span>Countdown:</span><span>${chip(">"+SET.bandGreen+" d","c-g")}</span><span>${chip((SET.bandAmber+1)+"–"+SET.bandGreen+" d","c-a")}</span><span>${chip("0–"+SET.bandAmber+" d","c-r")}</span><span>${chip("Overdue","c-od")}</span><span>│ dark line = plan</span></div>
   </div>
   <div class="card mt"><div class="ch"><div><h3>S-curve · all projects</h3><div class="sub">Average progress · plan from each Schedule plan (or start → planned completion) · actual from daily snapshots</div></div><span class="r legend" style="margin:0"><span><i style="background:var(--pri)"></i>Actual</span><span><i style="background:#9AA5B1"></i>Plan</span></span></div>${sCurve()}</div>
   <div class="g c11 mt">
-   <div class="card"><div class="ch"><div><h3>Milestones in 60 days</h3><div class="sub">From each project's Overview tab${selName}</div></div></div>
+   <div class="card"><div class="ch"><h3>Next 14 days</h3><a class="r small" href="#calendar">Open calendar →</a></div>
+    <div style="margin-top:6px">${up.map(e=>{const t=EVT[e.kind];return `<div class="up2" onclick="${e.p?`go('project/${e.p.id}/overview')`:""}"><span class="mono">${fds(e.d)}</span><span class="dot" style="background:${t[1]}"></span><span class="t"><span>${t[0]}</span> · <span class="notr">${esc(e.t)}</span></span>${e.p?`<span class="r notr">${esc(e.p.name)}</span>`:""}</div>`}).join("")||`<div class="empty">Nothing in the next 14 days</div>`}</div></div>
+   <div class="card"><div class="ch"><div><h3>Milestones in 60 days</h3><div class="sub">From each project's Overview tab</div></div></div>
     <ul class="list">${MS.map(m=>`<li class="ck" onclick="go('project/${m.p.id}/overview')"><span class="mono small" style="width:56px;flex:none;${dn(m.date)<rd?"color:var(--r-tx)":""}">${fds(m.date)}</span><span style="flex:1;min-width:0"><b class="notr">${esc(m.name)}</b><div class="small"><span class="notr">${esc(m.p.name)}</span> · ${inDays(m.date)}</div></span></li>`).join("")||`<li class="small">No milestones in the next 60 days</li>`}</ul></div>
-   <div class="card"><div class="ch"><div><h3>Open issues</h3><div class="sub">From the Action Center${selName}</div></div><span class="r"><button class="btn sm" ${dis("task")} onclick="excForm(null,${DSEL?`{p:'${DSEL}'}`:"null"})">+ Issue</button></span></div>
+  </div>
+  <div class="mt">
+   <div class="card"><div class="ch"><div><h3>Management attention</h3><div class="sub">Open issues from the Action Center · ${IS.length} open${crit?" · "+crit+" critical":""}</div></div><span class="r"><button class="btn sm" ${dis("task")} onclick="excForm()">+ Issue</button></span></div>
     <ul class="list">${IS.map(e=>{const v=sevOf(e);return `<li class="ck" onclick="excForm('${e.id}')"><span style="width:78px;flex:none">${chip(v[2]+" "+v[0],v[1],1)}</span><span style="flex:1;min-width:0"><b class="notr">${esc(e.title)}</b><div class="small"><span class="notr">${esc(pname(e.p))}</span> · <span>Owner</span> <span class="notr">${esc(e.owner||"—")}</span> · <span>Due</span> <span class="mono" style="${dn(e.due)<rd?"color:var(--r-tx)":""}">${fds(e.due)}</span></div></span></li>`}).join("")||`<li class="small">No open issues</li>`}</ul></div>
   </div>
   <div class="card mt"><div class="ch"><div><h3>Progress by phase (%)</h3><div class="sub">Chiller plant phases: Design / Submittal → Procure → Install → T&C (FAT, SAT, commissioning, kW/RT test) → Handover</div></div></div>
