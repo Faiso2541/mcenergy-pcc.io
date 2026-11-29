@@ -2415,8 +2415,9 @@ async function poPDF(save){ if(!POV) return; const r=findPO(POV.pid,POV.no); if(
   toast(LL("Making PDF…","กำลังสร้าง PDF…"),20000);
   try{ const h2p=await loadH2P(); if(document.fonts&&document.fonts.ready) await document.fonts.ready;
     const box=document.createElement("div"); box.style.cssText="position:fixed;left:-10000px;top:0;width:794px;background:#fff;zoom:1"; box.innerHTML=poDocHTML(pid,r.o); document.body.appendChild(box);
-    const blob=await h2p().set({margin:0,filename:no+".pdf",image:{type:"jpeg",quality:0.95},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff"},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(box.querySelector(".podoc")).outputPdf("blob");
-    box.remove();
+    const sx=window.scrollX, sy=window.scrollY; window.scrollTo(0,0);
+    const blob=await h2p().set({margin:0,filename:no+".pdf",image:{type:"jpeg",quality:0.95},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(box.querySelector(".podoc")).outputPdf("blob");
+    box.remove(); window.scrollTo(sx,sy);
     if(save){ const k=(r.o.pkIds||[])[0]; if(!k){ toast("No package"); return; } POV=null; render(); await attAdd("pk:"+pid+":"+k,[new File([blob],no+".pdf",{type:"application/pdf"})]); }
     else { const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=no+".pdf"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); toast("✓ "+no+".pdf"); } }
   catch(e){ console.warn("PCC PDF",e); toast(LL("Could not make the PDF — use 🖨 Print › Save as PDF","สร้าง PDF ไม่สำเร็จ — ใช้ 🖨 พิมพ์ › บันทึกเป็น PDF แทน"),6000); } }
