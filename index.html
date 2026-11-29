@@ -136,6 +136,11 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:#F8F9FB}tr.sel td{background:#EEF
 .life p{font-size:11.5px;color:var(--mut);margin-bottom:8px;min-height:32px}
 /* countdown hero */
 .hero{background:var(--nav);color:#fff;border-radius:10px;padding:16px 18px;min-width:330px}
+.phd{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:18px;margin:8px 0 14px;padding:18px 20px}.phd h1{margin:0;line-height:1.25}
+.phg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:14px}
+.phc{padding:10px 14px;border-right:1px solid var(--line);min-width:0}.phc:nth-child(4n){border-right:0}.phc:nth-child(-n+4){border-bottom:1px solid var(--line);background:#FAFBFC}
+.phl{font-size:11.5px;color:var(--mut)}.phv{font-weight:600;margin-top:2px;overflow-wrap:anywhere}
+@media (max-width:1100px){.phd{grid-template-columns:1fr}.phg{grid-template-columns:repeat(2,minmax(0,1fr))}.phc:nth-child(2n){border-right:0}.phc{border-bottom:1px solid var(--line)}}
 .hero .l{font-size:11px;letter-spacing:.08em;color:#9FB0C2;text-transform:uppercase;display:flex}
 .hero .big{font-family:var(--mono);font-size:52px;font-weight:500;line-height:1;margin:8px 0}
 .hero .big small{font-family:var(--sans);font-size:14px;color:#9FB0C2;margin-left:6px}
@@ -1032,12 +1037,15 @@ function vProject(id,tab){
   if(id==="new"){ if(can("project")){ NEWP=BLANKP(); EDIT="_new"; } history.replaceState(null,"","#projects"); return vProjects(); }
   const p=P(id); if(!p) return vProjects();
   const c=contractCalc(p), b=band(c.left), h=health(p), a=actual(p);
+  const hv=(l,v,cls)=>`<div class="phc"><div class="phl">${l}</div><div class="phv ${cls||"notr"}">${v||"—"}</div></div>`;
   const head = `<div class="page"><div class="small"><a href="#projects">‹ Portfolio</a></div>
-  <div class="ph" style="align-items:flex-start;margin-top:6px"><div style="flex:1;min-width:280px">
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h1>${esc(p.name)}</h1>${chip(h.t==="On track"?"On plan":"Behind plan "+fpp(h.v),h.c)}${c.delay>0?chip("Forecast delay "+c.delay+" d","c-a"):""}
-     <button class="btn" style="margin-left:6px" ${dis("project")} onclick="EDIT='${id}';render()">✎ Edit project</button><button class="btn" style="color:var(--r-tx)" ${dis("project")} onclick="deleteProject('${id}')">🗑 Delete project</button></div>
-    <p>${esc(p.scope)}</p>
-    <dl class="kv" style="grid-template-columns:repeat(4,auto);gap:2px 22px;margin-top:10px;font-size:12px"><dt>Customer</dt><dt>PM</dt><dt>Engineer</dt><dt>Stage</dt><dd>${esc(p.customer)}</dd><dd>${esc(p.pm)}</dd><dd>${esc(p.eng)}</dd><dd>${STAGES[p.stage][0]}</dd></dl>
+  <div class="card phd"><div style="min-width:0">
+    <div style="display:flex;gap:12px;align-items:flex-start"><div style="flex:1;min-width:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h1 class="notr" style="font-size:23px">${esc(p.name)}</h1>${chip(h.t==="On track"?"On plan":"Behind plan "+fpp(h.v),h.c)}${c.delay>0?chip("Forecast delay "+c.delay+" d","c-a"):""}</div>
+     <span style="flex:none;display:flex;gap:6px"><button class="btn" ${dis("project")} onclick="EDIT='${id}';render()">✎ Edit project</button><button class="btn" style="color:var(--r-tx)" ${dis("project")} onclick="deleteProject('${id}')">🗑 Delete project</button></span></div>
+    ${p.scope?`<p class="notr" style="margin:3px 0 0;color:var(--mut)">${esc(p.scope)}</p>`:""}
+    <div class="phg">${hv(LL("Customer","ลูกค้า"),esc(p.company||p.customer))}${hv(LL("Location","สถานที่"),esc(p.loc))}${hv(LL("Customer contact","ผู้ติดต่อลูกค้า"),p.contact?esc(p.contact)+(p.cpos?" · "+esc(p.cpos):""):"")}${hv(LL("Phone / email","โทร / อีเมล"),[p.phone,p.email].filter(Boolean).map(esc).join(" · "))}
+     ${hv("PM",esc(p.pm))}${hv(LL("Engineer","วิศวกร"),esc(p.eng))}${hv(LL("Job owner","เจ้าของงาน"),esc(p.jobOwner))}${hv(LL("Contract value","มูลค่าสัญญา"),canFin()?(p.value?"THB "+thb(p.value):""):"🔒","mono")}</div>
+    <div class="small" style="display:flex;gap:18px;margin-top:10px"><span>${LL("Stage","ขั้นตอน")} <b style="color:var(--ink)">${STAGES[p.stage][0]}</b></span><span>${LL("Job status","สถานะงาน")} <b style="color:var(--ink)">${esc(p.status||"—")}</b></span></div>
    </div>
    <div class="hero"><div class="l">Contract countdown<span style="margin-left:auto">${p.status==="Done"?chip("Handed over","c-g"):chip(b.t+" · "+b.a.split(" ")[0].toLowerCase(),b.c)}</span></div>
     <div class="big">${p.status==="Done"?`✓<small>Handed over</small>`:`${c.left}<small>days remaining</small>`}</div>${bar(c.used,"y")}
