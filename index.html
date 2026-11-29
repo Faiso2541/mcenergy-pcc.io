@@ -2383,7 +2383,7 @@ const PO_CSS6=`.podoc.t6 .po-pg{padding:30px 34px 36px}.podoc.t6 .po-top{display
 .podoc.t6 .po-tot{margin-left:auto;width:310px;margin-top:12px}.podoc.t6 .po-tr{display:flex;justify-content:flex-end;gap:24px;padding:2px 0}.podoc.t6 .po-tr span:first-child{text-align:right}.podoc.t6 .po-tr span:last-child{width:110px;text-align:right}
 .podoc.t6 .po-tr.g{border-top:1px solid #111;margin-top:10px;padding-top:12px;font-weight:600}.podoc.t6 .po-words{text-align:right;color:#98a2b3;font-size:10px}
 .podoc.t6 .po-note{margin-top:20px;font-size:10.5px;white-space:pre-wrap}.podoc.t6 .po-note b{display:block;margin-top:8px}
-.podoc.t6 table.po-sg{margin-top:40px;page-break-inside:avoid}.podoc.t6 .po-sg th{background:#123b6d;color:#fff;font-weight:500;padding:5px 6px;width:50%;border:1px solid #123b6d}.podoc.t6 .po-sg td{border:1px solid #98a2b3;height:78px;vertical-align:bottom;padding:5px 6px;font-size:10px}.podoc.t6 .po-sg td span{float:right}`;
+.podoc.t6 table.po-sg{width:66.67%;margin-top:40px;page-break-inside:avoid}.podoc.t6 .po-sg th{background:#123b6d;color:#fff;font-weight:500;padding:5px 6px;width:50%;border:1px solid #123b6d}.podoc.t6 .po-sg td{border:1px solid #98a2b3;height:78px;vertical-align:bottom;padding:5px 6px;font-size:10px}.podoc.t6 .po-sg td span{float:right}`;
 function poDocHTML(pid,o){ const d=poData(pid,o); let body="";
   const E=Object.assign({name:"McEnergy Evolution Co.,Ltd.",addr:"32/1 Soi Ramintra 58, Ramintra Khannayao, Bangkok 10230, Thailand",tax:d.C.tax,phone:"02-509-3211",email:d.C.email||"-"},SET.companyEn||{});
     const pay=(o.pay==="credit"?`Credit ${+o.credit||15} day(s)`:o.pay==="bill"?"Billing":"Cash");
