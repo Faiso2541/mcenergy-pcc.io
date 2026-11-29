@@ -2358,7 +2358,7 @@ function poModal(){ if(!POD) return ""; const bk=(BUCKETS[POD.pid]||[]).find(x=>
 
 /* ---------- PO document (A4) ---------- */
 /* ---------- PO document (A4) — 5 designs, Thai purchase order (fields as McEnergy's PO) ---------- */
-const PO_TPL=[["1","คลาสสิก"],["2","แถบหัวน้ำเงิน"],["3","มินิมอล ขาว-ดำ"],["4","เขียวแบรนด์"],["5","ฟอร์มทางการ"]];
+const PO_TPL=[["1","คลาสสิก (แถบน้ำเงิน)"],["2","แถบหัวน้ำเงิน"],["3","มินิมอล ขาว-ดำ"],["4","เขียวแบรนด์"],["5","ฟอร์มทางการ"]];
 const poTpl = () => PO_TPL.some(t=>t[0]===String(SET.poTemplate))?String(SET.poTemplate):"1";
 const dmy = s => s?`${s.slice(8,10)}/${s.slice(5,7)}/${s.slice(0,4)}`:"-";
 const payTH = o => (o.pay==="credit"?`เครดิต ${+o.credit||15} วัน`:o.pay==="bill"?"วางบิล":"เงินสด")+(o.terms?`, ${o.terms}`:"");
@@ -2394,7 +2394,7 @@ const PO_CSS_T={
 .podoc.t1 .po-ttl{font-family:Kanit,"IBM Plex Sans Thai",sans-serif;font-size:38px;font-weight:600;line-height:1;margin-top:20px}
 .podoc.t1 .po-3{display:grid;grid-template-columns:1fr 1fr 220px;gap:22px;margin-top:26px}.podoc.t1 .po-lab{color:#98a2b3;font-weight:600;font-size:12px}.podoc.t1 .po-nm{font-weight:700;font-size:12.5px;margin:2px 0 10px}
 .podoc.t1 .po-no{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;text-align:right;align-content:start}.podoc.t1 .po-no b{font-size:13.5px;white-space:nowrap}
-.podoc.t1 table.po-it{margin-top:22px}.podoc.t1 .po-it th{background:#e4e7ec;font-weight:600;border-top:1px solid #98a2b3;border-bottom:1px solid #98a2b3;padding:5px 6px}.podoc.t1 .po-it td{border-bottom:1px solid #eaecf0}
+.podoc.t1 table.po-it{margin-top:22px}.podoc.t1 .po-it th{background:#123b6d;color:#fff;font-weight:500;padding:7px 6px}.podoc.t1 .po-it td{border-bottom:1px solid #eaecf0}
 .podoc.t1 .po-bt{display:grid;grid-template-columns:1fr 300px;gap:20px;margin-top:8px}.podoc.t1 .po-bt h4{font-size:11px;margin:4px 0}.podoc.t1 .po-tr{display:flex;justify-content:space-between;padding:4px 0}.podoc.t1 .po-tr.sp span:first-child{color:#d92d20}
 .podoc.t1 .po-tr.g{font-weight:700;font-size:14px;margin-top:6px}`,
 "2":`.podoc.t2 .po-pg{padding:0 0 40px}.podoc.t2 .po-band{background:#123b6d;color:#fff;padding:26px 42px 22px;display:flex;gap:18px;align-items:center}
