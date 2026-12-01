@@ -663,7 +663,7 @@ const PERMS=[["fin","View contract value, cost and margin","ดูมูลค�
  ["gate","Verify Kick off gate","ยืนยัน Kick off gate",["Admin","GM"]],
  ["eot","Request time extension (EOT)","ขอขยายเวลา (EOT)",["Admin","GM","PM"]],
  ["task","Tasks and Action Center issues","งานและเรื่องในศูนย์ติดตามงาน",["Admin","CEO","GM","PM","Engineer","Procurement"]],
- ["settings","Company, approvers, import backup","ตั้งค่าบริษัท ผู้อนุมัติ นำเข้าข้อมูล",["Admin","GM"]]];
+ ["settings","Edit Settings (company & PO, approvers, report, escalation, import backup)","แก้ไขหน้าตั้งค่า (บริษัท/PO, ผู้อนุมัติ, รายงาน, การยกระดับ, นำเข้าข้อมูล)",["Admin","GM"]]];
 const CAN={};
 const permOf = a => { const d=PERMS.find(x=>x[0]===a); const s=SET.perms&&SET.perms[a]; return Array.isArray(s)?s:(d?d[3]:[]); };
 const normN = n => String(n||"").trim().toLowerCase().replace(/\s+/g," ");
