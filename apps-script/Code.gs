@@ -15,6 +15,9 @@ const REQUIRE_LOGIN = LOGIN_MODE !== "none";
 const SESSION_DAYS = 30;
 /* always allowed in, with every right (keep the same list as CONFIG.DEV_EMAILS in index.html) */
 const DEV_EMAILS = ["faiso.mce@gmail.com"];
+/* backup Developer sign-in by user name (not an email). Its password is set by a Developer in Settings › Access rights —
+   never on first sign-in. Keep the same list as CONFIG.DEV_EMAILS in index.html. */
+const BACKUP_LOGINS = { "admin": "Faiso Teh" };
 const APP_URL = "https://mcenergy-pccio.vercel.app";   // link in the invitation email
 
 const ROLES_ALL = ["Admin", "Procurement", "Engineer", "PM", "GM", "CEO"];
@@ -209,6 +212,7 @@ function users_() {
       o[email] = { email: email, name: String(u.name || "").trim() || email.split("@")[0], role: "GM", level: u.level || "" }; });
   }
   DEV_EMAILS.forEach(e => { const email = String(e).trim().toLowerCase(); o[email] = Object.assign({ name: email.split("@")[0] }, o[email] || {}, { email: email, role: "GM", level: "Developer" }); });
+  Object.keys(BACKUP_LOGINS).forEach(k => { o[k] = { email: k, name: BACKUP_LOGINS[k], role: "GM", level: "Developer" }; });
   try { c.put("users_v1", JSON.stringify(o), 60); } catch (x) {}
   return o;
 }
