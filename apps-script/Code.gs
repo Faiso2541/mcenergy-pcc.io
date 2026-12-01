@@ -10,6 +10,8 @@
 /* Google sign-in. false = no sign-in: the web app sends the name and role picked by the user
    (anyone with the web link can open the data). true = sign in with Google, role from sheet "Users" (needs CLIENT_ID). */
 const REQUIRE_LOGIN = false;
+/* always allowed in, with every right (keep the same list as CONFIG.DEV_EMAILS in index.html) */
+const DEV_EMAILS = ["faiso.mce@gmail.com"];
 
 const ROLES_ALL = ["Admin", "Procurement", "Engineer", "PM", "GM", "CEO"];
 const FIN = ["PM", "GM", "CEO"];                         // may see contract value / cost
@@ -113,13 +115,23 @@ function noLoginUser_(x) {
   const name = String(x.name || "").trim().slice(0, 60) || role;
   return { email: name + " (" + role + ")", name: name, role: role };
 }
+/* who may sign in: the user list in the web app (Settings › Access rights), the sheet "Users", and DEV_EMAILS.
+   Rights inside the app follow the level ticked in Settings › Access rights. */
 function users_() {
-  const sh = SpreadsheetApp.getActive().getSheetByName("Users"), v = sh.getDataRange().getValues(), o = {};
-  for (let i = 1; i < v.length; i++) {
-    const email = String(v[i][0] || "").trim().toLowerCase(), role = String(v[i][2] || "").trim(), act = String(v[i][3]).trim().toLowerCase();
-    if (!email || ROLES_ALL.indexOf(role) < 0 || ["false", "no", "0", "n"].indexOf(act) >= 0) continue;
-    o[email] = { email: email, name: String(v[i][1] || "").trim() || email.split("@")[0], role: role };
+  const o = {}, sh = SpreadsheetApp.getActive().getSheetByName("Users");
+  if (sh) { const v = sh.getDataRange().getValues();
+    for (let i = 1; i < v.length; i++) {
+      const email = String(v[i][0] || "").trim().toLowerCase(), role = String(v[i][2] || "").trim(), act = String(v[i][3]).trim().toLowerCase();
+      if (!email || ROLES_ALL.indexOf(role) < 0 || ["false", "no", "0", "n"].indexOf(act) >= 0) continue;
+      o[email] = { email: email, name: String(v[i][1] || "").trim() || email.split("@")[0], role: role };
+    } }
+  const d = dataSheet().getDataRange().getValues();
+  for (let i = 1; i < d.length; i++) if (String(d[i][0]) === "G:SET") {
+    let set = {}; try { set = JSON.parse(rowJson(d[i])); } catch (x) {}
+    (set.users || []).forEach(u => { const email = String(u.email || "").trim().toLowerCase(); if (!email) return;
+      o[email] = { email: email, name: String(u.name || "").trim() || email.split("@")[0], role: "GM", level: u.level || "" }; });
   }
+  DEV_EMAILS.forEach(e => { const email = String(e).trim().toLowerCase(); o[email] = Object.assign({ name: email.split("@")[0] }, o[email] || {}, { email: email, role: "GM", level: "Developer" }); });
   return o;
 }
 

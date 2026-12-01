@@ -667,7 +667,10 @@ const PERMS=[["fin","View contract value, cost and margin","ดูมูลค�
 const CAN={};
 const permOf = a => { const d=PERMS.find(x=>x[0]===a); const s=SET.perms&&SET.perms[a]; return Array.isArray(s)?s:(d?d[3]:[]); };
 const normN = n => String(n||"").trim().toLowerCase().replace(/\s+/g," ");
-const curUser = () => normN(USER)?(SET.users||[]).find(u=>normN(u.name)===normN(USER)):null;
+const isDevEmail = e => CONFIG.DEV_EMAILS.map(normN).includes(normN(e));
+const curUser = () => { if(CONFIG.LOGIN){ const e=normN(EMAIL); if(!e) return null; const u=(SET.users||[]).find(x=>normN(x.email)===e);
+    return isDevEmail(e)?Object.assign({},u||{id:"dev",name:USER,email:EMAIL},{level:"Developer",ov:{}}):u||null; }
+  return normN(USER)?(SET.users||[]).find(u=>normN(u.name)===normN(USER)):null; };
 let LEVEL_PICK = LEVEL;   /* level picked at the top bar; a listed user gets the level set in Settings › Access rights */
 function syncLevel(){ const u=curUser(); LEVEL=u&&LEVELS[u.level]?u.level:LEVEL_PICK; }
 const can = a => { if(LEVEL==="Developer") return true; const u=curUser(); if(u&&u.ov&&a in u.ov) return !!u.ov[a]; return permOf(a).includes(LEVEL); };
@@ -689,7 +692,8 @@ const REVPREV = [];
 const CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbwt6apncDu_1ecOjBbKLu_V-AH0D_x1fWQpnvBm4MQRqerWB_ujOZ7o4OOllfwwTWgkYA/exec",     /* Apps Script Web app URL, ends with /exec */
   CLIENT_ID: "",   /* Google OAuth Client ID, ends with .apps.googleusercontent.com — only when LOGIN is true */
-  LOGIN: false     /* false = no Google sign-in: pick role and type your name (set REQUIRE_LOGIN the same in Code.gs) */
+  LOGIN: false,    /* false = no Google sign-in: pick role and type your name (set REQUIRE_LOGIN the same in Code.gs) */
+  DEV_EMAILS: ["faiso.mce@gmail.com"]   /* always Developer (every right) once sign-in is on — keep the same list in Code.gs */
 };
 const DBKEY="pcc-db-v1";   /* v1.0.9 data kept in this browser — read once, to move it to the shared database */
 function dbData(){ const set=Object.assign({},SET); delete set.reportDate; delete set.uiScale; return {app:"McEnergy PCC",v:1,appVersion:APP_VERSION,saved:new Date().toISOString(),PROJECTS,OWNERS,DOCS,BUCKETS,WBS,DAILYS,MYTASKS,EXC,SPANS,KSTATE,SCHED,ATT,BOQS,SNAP,SET:set}; }
