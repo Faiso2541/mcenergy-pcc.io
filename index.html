@@ -1023,9 +1023,10 @@ function renderPipe(cur){
 function renderNav(cur){
   renderPipe(cur);
   const myOpen = MYTASKS.filter(t=>!t.done).length;
-  document.getElementById("nav").innerHTML = NAV.map(([id,l,ic])=>{
+  document.getElementById("nav").innerHTML = NAV.filter(([id])=>!dashOnly()||id==="dashboard").map(([id,l,ic])=>{
     const b = id==="tasks"?`<span class="bd">${myOpen}</span>`: id==="actions"?`<span class="bd red">${openExc().length}</span>`:"";
-    return `<a href="#${id}" class="${cur===id?"on":""}"><span class="ic" aria-hidden="true">${ic}</span><span class="lbl">${l}</span>${b}</a>`;}).join("");
+    return `<a href="#${id}" class="${cur===id?"on":""}"><span class="ic" aria-hidden="true">${ic}</span><span class="lbl">${l}</span>${b}</a>`;}).join("")
+    + (dashOnly()?`<a href="#dashboard" onclick="signOut();return false"><span class="ic" aria-hidden="true">⎋</span><span class="lbl">${LL("Sign out","ออกจากระบบ")}</span></a>`:"");
 }
 function go(h){ location.hash = h; }
 
@@ -2803,8 +2804,11 @@ function autoScale(){ const w=window.innerWidth; return w>=2400?1.3:w>=2000?1.18
 function applyScale(){ const z=SET.uiScale==="auto"?autoScale():+SET.uiScale; document.documentElement.style.setProperty("--z",z); document.querySelector(".app").style.zoom=z; }
 addEventListener("resize",()=>{ clearTimeout(window._rz); window._rz=setTimeout(applyScale,120); });
 /* ---------- Router ---------- */
+/* Viewer level: Dashboard only */
+const dashOnly = () => !!CONFIG.LOGIN&&LEVEL==="Viewer";
 function render(){ syncLevel();
-  const parts=(location.hash.slice(1)||"dashboard").split("/"), r=parts[0];
+  if(dashOnly()&&location.hash&&location.hash!=="#dashboard") history.replaceState(null,"","#dashboard");
+  const parts=(dashOnly()?"dashboard":(location.hash.slice(1)||"dashboard")).split("/"), r=parts[0];
   const map={dashboard:vDashboard,tasks:()=>vActions(true),projects:vProjects,calendar:vCalendarPage,pipeline:()=>vPipeline(parts[1]),documents:vDocuments,procurement:vProcurement,engineering:vEngineering,site:vSite,actions:()=>vActions(false),cost:()=>vCost(parts[1]),reports:()=>vReports(false),settings:vSettings};
   let html, navKey=r;
   if(r==="project"){ html=vProject(parts[1],parts[2]||"overview"); navKey="projects"; }
