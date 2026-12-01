@@ -12,6 +12,7 @@
 const REQUIRE_LOGIN = false;
 /* always allowed in, with every right (keep the same list as CONFIG.DEV_EMAILS in index.html) */
 const DEV_EMAILS = ["faiso.mce@gmail.com"];
+const APP_URL = "https://mcenergy-pccio.vercel.app";   // link in the invitation email
 
 const ROLES_ALL = ["Admin", "Procurement", "Engineer", "PM", "GM", "CEO"];
 const FIN = ["PM", "GM", "CEO"];                         // may see contract value / cost
@@ -193,6 +194,7 @@ function save(u, ops) {
       if (sh.getMaxColumns() < row.length) sh.insertColumnsAfter(sh.getMaxColumns(), row.length - sh.getMaxColumns());
       if (i) sh.getRange(i + 1, 1, 1, row.length).setValues([row]);
       else { sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setValues([row]); }
+      if (key === "G:SET") { let old = {}; if (i) { try { old = JSON.parse(rowJson(v[i])); } catch (x) {} } inviteNew_(old.users, obj.users, u, log, now); }
       res.push({ key: key, status: "ok", ver: cur + 1 }); log.push([new Date(now), u.email, i ? "update" : "create", key]);
       if (kind === "P") { mirror_(pid, obj, u, now); try { projectFolder_(pid, obj.name); } catch (x) {} }
     });
@@ -200,6 +202,26 @@ function save(u, ops) {
     if (log.length) { const lg = SpreadsheetApp.getActive().getSheetByName("Log"); lg.getRange(lg.getLastRow() + 1, 1, log.length, 4).setValues(log); }
     return { ok: true, results: res };
   } finally { lock.releaseLock(); }
+}
+
+/* run once from the editor after pasting this version: allows sending invitation emails */
+function authorize() { Logger.log("Emails left today: " + MailApp.getRemainingDailyQuota()); }
+/* a person added in Settings › Access rights with a new email gets an invitation (sent from the Gmail that owns this script) */
+function inviteNew_(oldL, newL, u, log, now) {
+  const had = {}; (oldL || []).forEach(x => { const e = String(x.email || "").trim().toLowerCase(); if (e) had[e] = 1; });
+  (newL || []).forEach(x => { const e = String(x.email || "").trim().toLowerCase();
+    if (!e || had[e] || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return;
+    const name = String(x.name || "").trim(), lv = String(x.level || "");
+    const how = REQUIRE_LOGIN
+      ? "เข้าสู่ระบบด้วยบัญชี Google: " + e + "\nSign in with the Google account: " + e
+      : "ไปที่ ตั้งค่า › ชื่อของคุณ แล้วกรอกชื่อ: " + name + "\nGo to Settings › Your name and type: " + name;
+    try {
+      MailApp.sendEmail({ to: e, subject: "เชิญเข้าใช้งาน McEnergy PCC / Invitation to McEnergy PCC", name: "McEnergy PCC",
+        body: "สวัสดีคุณ " + (name || e) + "\n\nคุณได้รับสิทธิ์เข้าใช้งาน McEnergy Project Control Center ระดับ " + lv + "\nYou have been given access to McEnergy PCC (level " + lv + ").\n\n" +
+              "เปิดแอป / Open the app: " + APP_URL + "\n" + how + "\n\nเพิ่มโดย / Added by: " + u.name });
+      log.push([new Date(now), u.email, "invite", e]);
+    } catch (err) { log.push([new Date(now), u.email, "invite failed: " + String(err && err.message || err).slice(0, 120), e]); }
+  });
 }
 
 /* readable copy of the projects for people who open the spreadsheet */
