@@ -837,9 +837,9 @@ async function pwLogin(ev){ if(ev) ev.preventDefault(); const e=document.getElem
     if(!j.error){ try{ localStorage.setItem("pcc-email",e.value.trim()); }catch(x){} p.value=""; }
     loginResult(j); }
   catch(x){ loginWait(false); m.textContent=(LANG==="th"?"เชื่อมต่อไม่ได้: ":"Could not connect: ")+x.message; b.disabled=false; } }
-/* after a Google sign-in on this browser the email/password form is hidden — "use email and password" brings it back */
+/* with Google sign-in on, only the Google button shows — "use email and password" brings the form back (backup sign-in "Admin") */
 function showPwForm(){ const f=document.getElementById("lgPw"), l=document.getElementById("lgPwLink"); if(f) f.hidden=false; if(l) l.hidden=true; const e=document.getElementById("lgEmail"); if(e) e.focus(); }
-function pwForm(){ let em="", gOnly=false; try{ em=localStorage.getItem("pcc-email")||""; gOnly=!!CONFIG.CLIENT_ID&&localStorage.getItem("pcc-via")==="google"; }catch(e){}
+function pwForm(){ let em="", gOnly=false; try{ em=localStorage.getItem("pcc-email")||""; gOnly=!!CONFIG.CLIENT_ID; }catch(e){}
   return `${CONFIG.CLIENT_ID?`<div id="gG"></div>${gOnly?`<a id="lgPwLink" class="small" href="#" onclick="showPwForm();return false" style="margin-top:4px">${LANG==="th"?"ใช้อีเมลและรหัสผ่านแทน":"Use email and password instead"}</a>`:""}`:""}<div id="lgPw" ${gOnly?"hidden":""}>${CONFIG.CLIENT_ID?`<div class="lor">${LANG==="th"?"หรือใช้อีเมลและรหัสผ่าน":"or use email and password"}</div>`:""}<form onsubmit="pwLogin(event)" style="width:100%;display:flex;flex-direction:column;gap:10px;text-align:left">
    <label class="f">${LANG==="th"?"อีเมล หรือ ชื่อผู้ใช้":"Email or user name"}<input id="lgEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(em)}" required></label>
    <label class="f">${LANG==="th"?"รหัสผ่าน":"Password"}<input id="lgPass" type="password" autocomplete="current-password" required></label>

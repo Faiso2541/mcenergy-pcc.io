@@ -19,6 +19,9 @@ const DEV_EMAILS = ["faiso.mce@gmail.com"];
    never on first sign-in. Keep the same list as CONFIG.DEV_EMAILS in index.html. */
 const BACKUP_LOGINS = { "admin": "Faiso Teh" };
 const APP_URL = "https://mcenergy-pccio.vercel.app";   // link in the invitation email
+/* Google sign-in: the web app's OAuth Client ID (a public value, same as CONFIG.CLIENT_ID in index.html).
+   A CLIENT_ID in Script properties is also accepted. */
+const WEB_CLIENT_ID = "355531147469-sq9vnmbue2jik65gmp319cjuq61vq67k.apps.googleusercontent.com";
 
 const ROLES_ALL = ["Admin", "Procurement", "Engineer", "PM", "GM", "CEO"];
 const FIN = ["PM", "GM", "CEO"];                         // may see contract value / cost
@@ -156,7 +159,7 @@ function newSession_(email, u, how, first) {
 /* "Sign in with Google": the Google ID token is checked with Google, then the email must be in the user list */
 function loginGoogle_(cred) {
   /* the Client ID may be pasted with spaces, quotes or a new line — clean it; several IDs may be separated by commas */
-  const cids = String(PropertiesService.getScriptProperties().getProperty("CLIENT_ID") || "").split(",").map(x => x.replace(/["'\s]/g, "")).filter(String);
+  const cids = (WEB_CLIENT_ID + "," + (PropertiesService.getScriptProperties().getProperty("CLIENT_ID") || "")).split(",").map(x => x.replace(/["'\s]/g, "")).filter(String);
   if (!cids.length) return { error: "google_not_set" };
   if (!cred) return { error: "bad_login" };
   const r = UrlFetchApp.fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(cred), { muteHttpExceptions: true });
