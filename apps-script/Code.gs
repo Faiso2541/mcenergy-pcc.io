@@ -289,8 +289,10 @@ function inviteNew_(oldL, newL, u, log, now) {
   (newL || []).forEach(x => { const e = String(x.email || "").trim().toLowerCase();
     if (!e || had[e] || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return;
     const name = String(x.name || "").trim(), lv = String(x.level || "");
+    const google = !!PropertiesService.getScriptProperties().getProperty("CLIENT_ID");
     const how = LOGIN_MODE === "password"
-      ? "เข้าสู่ระบบด้วยอีเมล " + e + " และรหัสผ่านที่ Developer แจ้งให้ (เปลี่ยนรหัสได้ที่ ตั้งค่า)\nSign in with " + e + " and the password the Developer gives you."
+      ? (google ? "กดปุ่ม \"ลงชื่อเข้าใช้ด้วย Google\" แล้วเลือกบัญชี " + e + " (ใช้รหัสผ่านบัญชี Google ของคุณ) หรือใช้อีเมลและรหัสผ่านที่ Developer แจ้งให้\nClick \"Sign in with Google\" and choose " + e + ", or use the password the Developer gives you."
+                : "เข้าสู่ระบบด้วยอีเมล " + e + " และรหัสผ่านที่ Developer แจ้งให้ (เปลี่ยนรหัสได้ที่ ตั้งค่า)\nSign in with " + e + " and the password the Developer gives you.")
       : LOGIN_MODE === "google"
       ? "เข้าสู่ระบบด้วยบัญชี Google: " + e + "\nSign in with the Google account: " + e
       : "ไปที่ ตั้งค่า › ชื่อของคุณ แล้วกรอกชื่อ: " + name + "\nGo to Settings › Your name and type: " + name;
