@@ -529,6 +529,21 @@ table.hm tr.sel td.hmn{font-weight:700}
 .lpills{display:none;gap:8px;margin:2px 0 4px}.lpills i{width:26px;height:12px;border-radius:9px;animation:lwave 1.1s ease-in-out infinite}
 .lbox.busy .lpills{display:flex}.lbox.busy #gbtn,.lbox.busy #loginSub{display:none}.lbox.busy #loginMsg{color:var(--ink);font-weight:600;font-size:15px}
 @keyframes lwave{0%,100%{transform:translateY(0);opacity:.55}40%{transform:translateY(-12px);opacity:1}}
+.ar{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;margin-top:10px}.ar-ul{display:flex;flex-direction:column;gap:6px;max-height:680px;overflow:auto;padding-right:2px}
+.ar-q{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;margin-bottom:8px;background:var(--card);color:var(--ink)}
+.ar-u{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;text-align:left;font:inherit;color:var(--ink);width:100%}
+.ar-u.on{border-color:var(--pri);background:#EEF3FF}.ar-u .nm{flex:1;min-width:0}.ar-u .nm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:13px;flex:none}
+.ar-lv{font-size:11.5px;padding:2px 8px;border-radius:999px;color:#fff;font-weight:500;flex:none}
+.ar-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line)}.ar-top .ar-av{width:46px;height:46px;font-size:16px}
+.ar-top select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.ar-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ar-gc{border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.ar-gc h4{margin:0 0 2px;font-size:14px;display:flex;justify-content:space-between}.ar-row{display:flex;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}.ar-row:last-child{border:0}.ar-row .t{flex:1}
+.ar-adj{font-size:11px;color:#B45309;background:#FFF4E0;border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+.tg{position:relative;width:38px;height:22px;flex:none;cursor:pointer;display:inline-block}.tg input{position:absolute;opacity:0;width:0;height:0}.tg i{position:absolute;inset:0;background:#CBD2DC;border-radius:22px;transition:.15s}
+.tg i:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 2px #0003}
+.tg input:checked+i{background:#13734A}.tg input:checked+i:after{left:19px}.tg input:disabled+i{opacity:.55;cursor:default}.tg input:focus-visible+i{outline:2px solid var(--pri);outline-offset:2px}
+@media(max-width:900px){.ar,.ar-g{grid-template-columns:1fr}}
 #lgPw{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}#lgPw[hidden]{display:none}
 .lor{display:flex;align-items:center;gap:10px;width:100%;color:var(--mut);font-size:12px;margin:2px 0}.lor:before,.lor:after{content:"";height:1px;background:var(--line);flex:1}
 #gG{display:flex;justify-content:center;min-height:44px;width:100%}
@@ -670,7 +685,7 @@ const PERMS=[["fin","View contract value, cost and margin","ดูมูลค�
  ["gate","Verify Kick off gate","ยืนยัน Kick off gate",["Admin","GM"]],
  ["eot","Request time extension (EOT)","ขอขยายเวลา (EOT)",["Admin","GM","PM"]],
  ["task","Tasks and Action Center issues","งานและเรื่องในศูนย์ติดตามงาน",["Admin","CEO","GM","PM","Engineer","Procurement"]],
- ["access","View access rights (users and rights by level)","ดูสิทธิ์การเข้าถึง (รายชื่อผู้ใช้และสิทธิ์ตามระดับ)",[]],
+ ["access","View the Access rights page","ดูหน้าสิทธิ์การเข้าถึง",[]],
  ["settings","Edit Settings (company & PO, approvers, report, escalation, import backup)","แก้ไขหน้าตั้งค่า (บริษัท/PO, ผู้อนุมัติ, รายงาน, การยกระดับ, นำเข้าข้อมูล)",["Admin","GM"]]];
 const CAN={};
 const permOf = a => { const d=PERMS.find(x=>x[0]===a); const s=SET.perms&&SET.perms[a]; return Array.isArray(s)?s:(d?d[3]:[]); };
@@ -1856,26 +1871,19 @@ function vReports(costOnly){
 
 /* ======================= Settings ======================= */
 let SETTAB="general";
-function permToggle(a,lv,on){ if(LEVEL!=="Developer") return; const L=permOf(a).slice(), i=L.indexOf(lv);
-  if(on&&i<0) L.push(lv); if(!on&&i>=0) L.splice(i,1); SET.perms=Object.assign({},SET.perms||{},{[a]:L}); render(); }
-function permReset(){ if(LEVEL!=="Developer") return; if(!confirm(LL("Reset all access rights to the default?","คืนค่าสิทธิ์ทั้งหมดเป็นค่าเริ่มต้น?"))) return; delete SET.perms; render(); toast("Saved"); }
 function userForm(id){ if(LEVEL!=="Developer"){ toast(LL("Only the Developer level can add or change users — switch the level at the top bar to Developer","เฉพาะระดับ Developer เท่านั้นที่เพิ่ม/แก้ไขผู้ใช้ได้ — เปลี่ยนระดับที่แถบด้านบนเป็น Developer"),6000); return; }
   const L=SET.users||[], u=L.find(x=>x.id===id)||{name:"",email:"",level:"Engineer",ov:{}};
-  const box=lv=>PERMS.map(([k,en,th])=>{ const on=u.ov&&k in u.ov&&lv===u.level?!!u.ov[k]:(lv==="Developer"||permOf(k).includes(lv));
-    return `<label class="chk" style="display:flex;gap:8px;align-items:center;padding:4px 0;color:var(--ink);font-size:13px"><input type="checkbox" id="pu-${k}" ${on?"checked":""} ${lv==="Developer"?"disabled":""}> ${LANG==="th"?th:en}</label>`; }).join("");
   openForm({title:id?LL("Edit user","แก้ไขผู้ใช้"):LL("Add user","เพิ่มผู้ใช้"),fields:[["name","Name","text",u.name,{req:1}],["email","Email","email",u.email,{}],
     ...(PWMODE?[["newpw",LL("Password (optional)","รหัสผ่าน (ไม่บังคับ)"),"text","",{full:1}]]:[]),
-    ["level",LL("Level","ระดับ"),"select",u.level,{full:1,opts:Object.keys(LEVELS),on:"userLv(this.value)"}],
-    ["perm",LL("Rights","สิทธิ์"),"html",`<div id="pu-box" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px">${box(u.level)}</div>`]],
+    ["level",LL("Level","ระดับ"),"select",u.level,{full:1,opts:Object.keys(LEVELS)}]],
    save:v=>{ const nm=normN(v.name); if(L.some(x=>x.id!==u.id&&normN(x.name)===nm)) return LL("This name is already in the list","มีชื่อนี้ในรายชื่อแล้ว");
      if(PWMODE&&!v.email) return LL("Email is needed to sign in","ต้องใส่อีเมลเพื่อใช้เข้าสู่ระบบ");
      if(PWMODE&&L.some(x=>x.id!==u.id&&normN(x.email)===normN(v.email))) return LL("This email is already in the list","มีอีเมลนี้ในรายชื่อแล้ว");
      if(PWMODE&&v.newpw&&v.newpw.length<8) return loginErr("weak_password");
      if(PWMODE&&v.newpw){ const em=v.email, pw=v.newpw; setTimeout(async()=>{ try{ await syncNow(); await api("setUserPw",{email:em,password:pw}); toast(LL("Password set for ","ตั้งรหัสผ่านให้ ")+em); }catch(e){ toast(loginErr(e.message),6000); } },300); }
-     const ov={}; if(v.level!=="Developer") PERMS.forEach(([k])=>{ const el=document.getElementById("pu-"+k); if(!el) return; const def=permOf(k).includes(v.level); if(el.checked!==def) ov[k]=el.checked; });
-     const n={name:v.name.trim(),email:(v.email||"").trim(),level:v.level,ov};
-     if(id) Object.assign(u,n); else (SET.users=L).push(Object.assign({id:uid()},n)); SET.users=L.slice(); },
-   del:id?()=>{ SET.users=L.filter(x=>x.id!==id); }:null}); }
+     const n={name:v.name.trim(),email:(v.email||"").trim(),level:v.level,ov:v.level===u.level?(u.ov||{}):{}};
+     if(id) Object.assign(u,n); else { const nid=uid(); (SET.users=L).push(Object.assign({id:nid},n)); AR_SEL=nid; } SET.users=L.slice(); },
+   del:id?()=>{ SET.users=L.filter(x=>x.id!==id); AR_SEL=null; }:null}); }
 function pwChangeForm(){ openForm({title:LL("Change password","เปลี่ยนรหัสผ่าน"),fields:[["old",LL("Current password","รหัสผ่านปัจจุบัน"),"password","",{req:1,full:1}],["pw",LL("New password (8+ characters)","รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)"),"password","",{req:1}],["pw2",LL("New password again","ยืนยันรหัสผ่านใหม่"),"password","",{req:1}]],
   save:v=>{ if(v.pw.length<8) return loginErr("weak_password"); if(v.pw!==v.pw2) return LL("The new passwords do not match","รหัสผ่านใหม่ไม่ตรงกัน");
     api("changePw",{old:v.old,password:v.pw}).then(()=>toast(LL("Password changed","เปลี่ยนรหัสผ่านแล้ว"))).catch(e=>toast(loginErr(e.message),6000)); }}); }
@@ -1883,24 +1891,47 @@ function backupPwForm(){ if(LEVEL!=="Developer") return;
   openForm({title:LL("Backup sign-in · Admin","บัญชีสำรอง · Admin"),fields:[["pw",LL("New password (8+ characters)","รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)"),"password","",{req:1}],["pw2",LL("Again","ยืนยันรหัสผ่าน"),"password","",{req:1}]],
    save:v=>{ if(v.pw.length<8) return loginErr("weak_password"); if(v.pw!==v.pw2) return LL("The passwords do not match","รหัสผ่านไม่ตรงกัน");
      api("setUserPw",{email:"admin",password:v.pw}).then(()=>toast(LL("Password set — sign in with user name Admin","ตั้งรหัสผ่านแล้ว — เข้าสู่ระบบด้วยชื่อผู้ใช้ Admin"),6000)).catch(e=>toast(loginErr(e.message),6000)); }}); }
-function userLv(lv){ const b=document.getElementById("pu-box"); if(!b) return; PERMS.forEach(([k])=>{ const el=document.getElementById("pu-"+k); if(el){ el.checked=lv==="Developer"||permOf(k).includes(lv); el.disabled=lv==="Developer"; } }); }
-function vUsers(){ const dev=LEVEL==="Developer", L=(SET.users||[]).slice().sort((a,b)=>Object.keys(LEVELS).indexOf(a.level)-Object.keys(LEVELS).indexOf(b.level)||(a.name<b.name?-1:1)), me=curUser();
-  return `<div class="card"><div class="ch"><div><h3>${LL("Users","รายชื่อผู้ใช้")}</h3><div class="sub">${LL("Click a name to set the level and rights","คลิกชื่อเพื่อกำหนดระดับและสิทธิ์")}</div></div><button class="btn pri sm r" onclick="userForm()" ${dev?"":`title="${LL("Switch the level at the top bar to Developer first","เปลี่ยนระดับด้านบนเป็น Developer ก่อน")}"`}>+ ${LL("Add user","เพิ่มผู้ใช้")}</button></div>
-   <div class="tw" style="margin-top:10px"><table><thead><tr><th>${LL("Name","ชื่อ")}</th><th>Email</th><th>${LL("Level","ระดับ")}</th><th>${LL("Adjusted rights","สิทธิ์ที่ปรับเฉพาะคน")}</th></tr></thead><tbody>
-   ${L.length?L.map(u=>{ const n=Object.keys(u.ov||{}).length; return `<tr class="ck" onclick="userForm('${u.id}')"><td><b class="notr">${esc(u.name)}</b>${me&&me.id===u.id?` <span class="small">${LL("(you)","(คุณ)")}</span>`:""}</td><td class="notr small">${esc(u.email)||"—"}</td><td>${chip(u.level,u.level==="Developer"?"c-od":u.level==="Admin"?"c-b":"c-x")}</td><td class="small">${n?n+" "+LL("item(s)","รายการ"):"—"}</td></tr>`; }).join(""):`<tr><td colspan="4" class="empty">${LL("No users yet — add the people who use the app","ยังไม่มีรายชื่อ — เพิ่มคนที่ใช้งานแอป")}</td></tr>`}</tbody></table></div>
-   ${PWMODE&&dev?`<div style="display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px"><span>🔐</span><span style="flex:1"><b>Admin</b> <span class="small">· Faiso Teh · Developer · ${LL("backup sign-in","บัญชีสำรอง")}</span></span><button class="btn sm" onclick="backupPwForm()">${LL("Set password","ตั้งรหัสผ่าน")}</button></div>`:""}
-   <p class="small" style="margin-top:8px">${PWMODE?LL("Only people in this list can sign in, with their email and password. faiso.mce@gmail.com is always Developer.","เข้าสู่ระบบได้เฉพาะคนในรายชื่อนี้ ด้วยอีเมลและรหัสผ่าน · faiso.mce@gmail.com เป็น Developer เสมอ"):LL("A person whose name in Settings › Your name matches this list gets this level automatically.","ผู้ใช้ที่กรอกชื่อในช่อง “ชื่อของคุณ” ตรงกับรายชื่อนี้ จะได้ระดับและสิทธิ์ตามที่ตั้งไว้โดยอัตโนมัติ")}</p></div>`; }
-function vPerms(){ const dev=LEVEL==="Developer", LV=Object.keys(LEVELS);
-  return `<div class="card"><div class="ch"><div><h3>${LL("Rights by level","สิทธิ์ตามระดับ")}</h3><div class="sub">${dev?LL("Tick what each level may do · saved for everyone","ติ๊กว่าแต่ละระดับทำอะไรได้บ้าง · บันทึกให้ทุกคนทันที"):LL("Only the Developer level can change access rights","เฉพาะระดับ Developer เท่านั้นที่แก้ไขสิทธิ์ได้")}</div></div>${dev?`<button class="btn sm r" onclick="permReset()">↺ ${LL("Reset to default","คืนค่าเริ่มต้น")}</button>`:""}</div>
-   <div class="tw" style="margin-top:10px"><table class="perm"><thead><tr><th>${LL("Permission","สิทธิ์")}</th>${LV.map(l=>`<th class="c${l===LEVEL?" pme":""}">${l}${l===LEVEL?`<div class="small">${LL("(you)","(คุณ)")}</div>`:""}</th>`).join("")}</tr></thead>
-   <tbody>${PERMS.map(([k,en,th])=>`<tr><td>${LANG==="th"?th:en}</td>${LV.map(l=>{ const on=l==="Developer"||permOf(k).includes(l);
-     return `<td class="c${l===LEVEL?" pme":""}"><input type="checkbox" aria-label="${esc(l)} · ${esc(en)}" ${on?"checked":""} ${dev&&l!=="Developer"?`onchange="permToggle('${k}','${l}',this.checked)"`:"disabled"}></td>`}).join("")}</tr>`).join("")}</tbody></table></div>
-   <p class="small" style="margin-top:10px">${LL("Developer always has every right. Without sign-in, anyone can pick a level at the top bar — rights become binding once Microsoft sign-in is on.","Developer มีทุกสิทธิ์เสมอ · ตอนนี้ยังไม่มีระบบ Login ใครก็เลือกระดับที่แถบด้านบนได้ สิทธิ์จะบังคับใช้จริงเมื่อเปิด Login ด้วยบัญชีบริษัท")}</p></div>`; }
+/* Access rights: pick a name → set the level → switch rights on/off for that person (rights differing from the level are kept per person in u.ov) */
+let AR_SEL=null;
+const AR_COL={Developer:"#3B3F8F",Admin:"#1550E6",CEO:"#7C3AED",GM:"#0E7490",PM:"#C2410C",Engineer:"#0F766E",Procurement:"#B45309",Viewer:"#64748B"};
+const PGROUPS=[["Money","การเงิน",["fin"]],["Projects","โครงการ",["project","kick","gate","eot"]],["Documents","เอกสาร",["doc","docApprove"]],
+  ["Purchase orders & procurement","ใบสั่งซื้อและจัดซื้อ",["boqPE","boqPU","boqSign","po"]],["Schedule & reports","แผนงานและรายงาน",["sched","wbs","daily","verify","task"]],["System","ระบบ",["access","settings"]]];
+const lvName = l => LANG==="th"?({Engineer:"วิศวกร",Procurement:"จัดซื้อ"}[l]||l):l;
+const uHas = (u,k) => u.level==="Developer"||(u.ov&&k in u.ov?!!u.ov[k]:permOf(k).includes(u.level));
+const arIni = n => String(n||"?").trim().split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase();
+function arList(){ const L=(SET.users||[]).map(u=>Object.assign({},u,{_k:u.id,_fixed:isDevEmail(u.email)},isDevEmail(u.email)?{level:"Developer"}:{}));
+  const devs=CONFIG.DEV_EMAILS.filter(e=>e.includes("@")&&!L.some(u=>normN(u.email)===normN(e))).map(e=>({_k:"dev:"+e,name:e.split("@")[0],email:e,level:"Developer",ov:{},_fixed:1}));
+  const bk=PWMODE?[{_k:"bk:admin",name:"Admin",email:"Faiso Teh · "+LL("backup sign-in","บัญชีสำรอง"),level:"Developer",ov:{},_fixed:1,_bk:1}]:[];
+  const ord=Object.keys(LEVELS); L.sort((a,b)=>ord.indexOf(a.level)-ord.indexOf(b.level)||(a.name<b.name?-1:1));
+  return devs.concat(bk,L); }
+function arEdit(id,f){ if(LEVEL!=="Developer") return; const L=(SET.users||[]).slice(), i=L.findIndex(x=>x.id===id); if(i<0) return; const u=Object.assign({},L[i]); f(u); L[i]=u; SET.users=L; render(); }
+const arLevel = (id,l) => arEdit(id,u=>{ u.level=l; u.ov={}; });
+const arTog = (id,k) => arEdit(id,u=>{ if(u.level==="Developer") return; const d=permOf(k).includes(u.level), v=!uHas(u,k); u.ov=Object.assign({},u.ov||{}); if(v===d) delete u.ov[k]; else u.ov[k]=v; });
+const arReset = id => arEdit(id,u=>{ u.ov={}; });
+function arFind(q){ q=normN(q); document.querySelectorAll(".ar-u").forEach(b=>{ b.hidden=!!q&&!normN(b.dataset.n).includes(q); }); }
+function vUsers(){ const dev=LEVEL==="Developer", L=arList(), me=curUser(), tot=PERMS.length;
+  if(!L.some(x=>x._k===AR_SEL)) AR_SEL=(me&&L.some(x=>x._k===me.id)?me.id:(L.find(x=>!x._fixed)||L[0]||{})._k);
+  const u=L.find(x=>x._k===AR_SEL), n=x=>PERMS.filter(([k])=>uHas(x,k)).length;
+  const lock=!dev||!u||u._fixed||u.level==="Developer", nadj=u&&u.ov?Object.keys(u.ov).length:0;
+  const list=L.map(x=>`<button class="ar-u${x._k===AR_SEL?" on":""}" data-n="${esc(x.name+" "+(x.email||""))}" onclick="AR_SEL='${esc(x._k)}';render()"><span class="ar-av" style="background:${AR_COL[x.level]||"#64748B"}">${esc(arIni(x.name))}</span>
+    <span class="nm"><b class="notr">${esc(x.name)}</b><span class="small">${me&&me.id===x._k?LL("you · ","คุณ · "):""}${n(x)}/${tot} ${LL("rights","สิทธิ์")}</span></span><span class="ar-lv" style="background:${AR_COL[x.level]||"#64748B"}">${lvName(x.level)}</span></button>`).join("");
+  const det=!u?`<div class="empty">${LL("No users yet — add the people who use the app","ยังไม่มีรายชื่อ — เพิ่มคนที่ใช้งานแอป")}</div>`:`
+   <div class="ar-top"><span class="ar-av" style="background:${AR_COL[u.level]||"#64748B"}">${esc(arIni(u.name))}</span><div style="flex:1;min-width:160px"><b class="notr" style="font-size:17px">${esc(u.name)}</b><div class="small notr">${esc(u.email)||"—"}</div></div>
+    <label class="small">${LL("Level","ระดับ")}&nbsp;<select onchange="arLevel('${esc(u._k)}',this.value)" ${!dev||u._fixed?"disabled":""}>${Object.keys(LEVELS).map(l=>`<option value="${l}" ${l===u.level?"selected":""}>${lvName(l)}</option>`).join("")}</select></label>
+    ${dev&&nadj&&!u._fixed?`<button class="btn sm" onclick="arReset('${esc(u._k)}')">↺ ${LL("Back to level rights","คืนค่าตามระดับ")} (${nadj})</button>`:""}
+    ${dev&&!u._fixed?`<button class="btn sm" onclick="userForm('${esc(u._k)}')">✎ ${LL("Edit","แก้ไข")}</button>`:""}${dev&&u._bk?`<button class="btn sm" onclick="backupPwForm()">🔐 ${LL("Set password","ตั้งรหัสผ่าน")}</button>`:""}</div>
+   <div class="small" style="margin:8px 0">${u.level==="Developer"?LL("Developer always has every right","Developer มีทุกสิทธิ์เสมอ"):!dev?LL("Only the Developer level can change rights","เฉพาะระดับ Developer เท่านั้นที่แก้ไขสิทธิ์ได้"):LL("Choosing a level switches on that level's rights · switch rights on or off for this person only (marked “this person only”)","เลือกระดับ = เปิดสิทธิ์ตามระดับนั้นให้ · เปิด/ปิดเพิ่มเฉพาะคนนี้ได้ (มีป้าย “ปรับเฉพาะคน”)")}</div>
+   <div class="ar-g">${PGROUPS.map(([ge,gt,ks])=>{ const P=ks.map(k=>PERMS.find(x=>x[0]===k)).filter(Boolean);
+     return `<div class="ar-gc"><h4>${LANG==="th"?gt:ge}<span class="small">${P.filter(([k])=>uHas(u,k)).length}/${P.length}</span></h4>${P.map(([k,en,th])=>`<div class="ar-row"><span class="t">${LANG==="th"?th:en}${u.ov&&k in u.ov&&u.level!=="Developer"?`<span class="ar-adj">${LL("this person only","ปรับเฉพาะคน")}</span>`:""}</span>
+       <label class="tg"><input type="checkbox" aria-label="${esc(en)}" ${uHas(u,k)?"checked":""} ${lock?"disabled":`onchange="arTog('${esc(u._k)}','${k}')"`}><i></i></label></div>`).join("")}</div>`; }).join("")}</div>`;
+  return `<div class="card"><div class="ch"><div><h3>${LL("Access rights","สิทธิ์การเข้าถึง")}</h3><div class="sub">${LL("Pick a name, choose the level, then switch rights on or off","เลือกชื่อ → เลือกระดับ → เปิด/ปิดสิทธิ์")}</div></div></div>
+   <div class="ar"><div><input class="ar-q" placeholder="${LL("Search name…","ค้นหาชื่อ…")}" oninput="arFind(this.value)"><div class="ar-ul">${list}</div>
+    ${dev?`<button class="btn pri" style="width:100%;margin-top:10px;justify-content:center" onclick="userForm()">+ ${LL("Add user","เพิ่มผู้ใช้")}</button>`:""}</div><div>${det}</div></div></div>`; }
 function vSettings(){
   const cs=can("settings"), ro=cs?"":"disabled";
   const ca=can("access"); if(!ca&&SETTAB==="perms") SETTAB="general";   /* the Access rights tab shows only to levels ticked for "View access rights" */
   const stab=`<div class="tabs" role="tablist" style="margin-bottom:14px">${[["general",LL("General","ทั่วไป")]].concat(ca?[["perms",LL("Access rights","สิทธิ์การเข้าถึง")]]:[]).map(([k,l])=>`<button class="${SETTAB===k?"on":""}" role="tab" aria-selected="${SETTAB===k}" onclick="SETTAB='${k}';render()">${l}</button>`).join("")}</div>`;
-  if(SETTAB==="perms") return `<div class="page"><div class="ph"><div><h1>Settings</h1></div></div>${stab}${vUsers()}<div class="mt">${vPerms()}</div></div>`;
+  if(SETTAB==="perms") return `<div class="page"><div class="ph"><div><h1>Settings</h1></div></div>${stab}${vUsers()}</div>`;
   const inp=(k,l,t)=>k==="reportDate"?`<label class="f">${l}<input class="mono" type="date" value="${SET[k]}" onchange="SET.reportDate=this.value||localISO(new Date());RD_AUTO=SET.reportDate===localISO(new Date());render()"></label>`:`<label class="f">${l}<input class="mono" type="${t||"number"}" value="${SET[k]}" ${ro} onchange="SET['${k}']=${t?"this.value":"+this.value"};render()"></label>`;
   return `<div class="page"><div class="ph"><div><h1>Settings</h1></div></div>${stab}
   <div class="g c11"><div class="card"><h3>Language</h3>
