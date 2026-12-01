@@ -537,13 +537,19 @@ table.hm tr.sel td.hmn{font-weight:700}
 .ar-lv{font-size:11.5px;padding:2px 8px;border-radius:999px;color:#fff;font-weight:500;flex:none}
 .ar-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line)}.ar-top .ar-av{width:46px;height:46px;font-size:16px}
 .ar-top select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
-.ar-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ar-gc{border:1px solid var(--line);border-radius:12px;padding:10px 14px}
-.ar-gc h4{margin:0 0 2px;font-size:14px;display:flex;justify-content:space-between}.ar-row{display:flex;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}.ar-row:last-child{border:0}.ar-row .t{flex:1}
-.ar-adj{font-size:11px;color:#B45309;background:#FFF4E0;border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+.ar-p{margin-top:10px}.ar-sec{display:flex;align-items:center;gap:8px;margin:14px 0 8px;font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.02em}.ar-sec:first-child{margin-top:4px}
+.ar-sec:after{content:"";flex:1;height:1px;background:var(--line)}.ar-sec span{font-weight:500;opacity:.8}
+.ar-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.ar-t{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;text-align:left;cursor:pointer;transition:background .12s,border-color .12s}
+.ar-t:hover:not(:disabled){border-color:#9DB4F5}.ar-t:disabled{cursor:default}
+.ar-t .ck{width:20px;height:20px;border-radius:50%;border:1.5px solid #C3CAD5;flex:none;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;transition:.12s}
+.ar-t.on{background:#EAF6EF;border-color:#9FD3B5}.ar-t.on .ck{background:#13734A;border-color:#13734A}.ar-t.on .ck:before{content:"✓"}
+.ar-t .t{flex:1;line-height:1.35}.ar-adj{position:absolute;top:-7px;right:10px;font-size:10.5px;color:#9A4A06;background:#FFEBCC;border-radius:6px;padding:0 6px;line-height:16px;white-space:nowrap}
+.ar-sum{display:flex;align-items:center;gap:10px;margin:10px 0 2px}.ar-bar{flex:1;max-width:260px;height:6px;border-radius:6px;background:#E6E9EE;overflow:hidden}.ar-bar i{display:block;height:100%;background:#13734A;border-radius:6px}
 .tg{position:relative;width:38px;height:22px;flex:none;cursor:pointer;display:inline-block}.tg input{position:absolute;opacity:0;width:0;height:0}.tg i{position:absolute;inset:0;background:#CBD2DC;border-radius:22px;transition:.15s}
 .tg i:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 2px #0003}
 .tg input:checked+i{background:#13734A}.tg input:checked+i:after{left:19px}.tg input:disabled+i{opacity:.55;cursor:default}.tg input:focus-visible+i{outline:2px solid var(--pri);outline-offset:2px}
-@media(max-width:900px){.ar,.ar-g{grid-template-columns:1fr}}
+@media(max-width:900px){.ar{grid-template-columns:1fr}}
 #lgPw{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}#lgPw[hidden]{display:none}
 .lor{display:flex;align-items:center;gap:10px;width:100%;color:var(--mut);font-size:12px;margin:2px 0}.lor:before,.lor:after{content:"";height:1px;background:var(--line);flex:1}
 #gG{display:flex;justify-content:center;min-height:44px;width:100%}
@@ -1920,10 +1926,10 @@ function vUsers(){ const dev=LEVEL==="Developer", L=arList(), me=curUser(), tot=
     <label class="small">${LL("Level","ระดับ")}&nbsp;<select onchange="arLevel('${esc(u._k)}',this.value)" ${!dev||u._fixed?"disabled":""}>${Object.keys(LEVELS).map(l=>`<option value="${l}" ${l===u.level?"selected":""}>${lvName(l)}</option>`).join("")}</select></label>
     ${dev&&nadj&&!u._fixed?`<button class="btn sm" onclick="arReset('${esc(u._k)}')">↺ ${LL("Back to level rights","คืนค่าตามระดับ")} (${nadj})</button>`:""}
     ${dev&&!u._fixed?`<button class="btn sm" onclick="userForm('${esc(u._k)}')">✎ ${LL("Edit","แก้ไข")}</button>`:""}${dev&&u._bk?`<button class="btn sm" onclick="backupPwForm()">🔐 ${LL("Set password","ตั้งรหัสผ่าน")}</button>`:""}</div>
-   <div class="small" style="margin:8px 0">${u.level==="Developer"?LL("Developer always has every right","Developer มีทุกสิทธิ์เสมอ"):!dev?LL("Only the Developer level can change rights","เฉพาะระดับ Developer เท่านั้นที่แก้ไขสิทธิ์ได้"):LL("Choosing a level switches on that level's rights · switch rights on or off for this person only (marked “this person only”)","เลือกระดับ = เปิดสิทธิ์ตามระดับนั้นให้ · เปิด/ปิดเพิ่มเฉพาะคนนี้ได้ (มีป้าย “ปรับเฉพาะคน”)")}</div>
-   <div class="ar-g">${PGROUPS.map(([ge,gt,ks])=>{ const P=ks.map(k=>PERMS.find(x=>x[0]===k)).filter(Boolean);
-     return `<div class="ar-gc"><h4>${LANG==="th"?gt:ge}<span class="small">${P.filter(([k])=>uHas(u,k)).length}/${P.length}</span></h4>${P.map(([k,en,th])=>`<div class="ar-row"><span class="t">${LANG==="th"?th:en}${u.ov&&k in u.ov&&u.level!=="Developer"?`<span class="ar-adj">${LL("this person only","ปรับเฉพาะคน")}</span>`:""}</span>
-       <label class="tg"><input type="checkbox" aria-label="${esc(en)}" ${uHas(u,k)?"checked":""} ${lock?"disabled":`onchange="arTog('${esc(u._k)}','${k}')"`}><i></i></label></div>`).join("")}</div>`; }).join("")}</div>`;
+   <div class="ar-sum"><span class="ar-bar"><i style="width:${n(u)/tot*100}%"></i></span><b>${n(u)}/${tot}</b><span class="small">${u.level==="Developer"?LL("Developer always has every right","Developer มีทุกสิทธิ์เสมอ"):!dev?LL("Only the Developer level can change rights","เฉพาะระดับ Developer เท่านั้นที่แก้ไขสิทธิ์ได้"):LL("Tap a right to switch it on or off","กดที่สิทธิ์เพื่อเปิด/ปิด")}</span></div>
+   <div class="ar-p">${PGROUPS.map(([ge,gt,ks])=>{ const P=ks.map(k=>PERMS.find(x=>x[0]===k)).filter(Boolean);
+     return `<div class="ar-sec">${LANG==="th"?gt:ge} <span>${P.filter(([k])=>uHas(u,k)).length}/${P.length}</span></div><div class="ar-tiles">${P.map(([k,en,th])=>{ const on=uHas(u,k);
+       return `<button class="ar-t${on?" on":""}" aria-pressed="${on}" ${lock?"disabled":`onclick="arTog('${esc(u._k)}','${k}')"`}><span class="ck"></span><span class="t">${LANG==="th"?th:en}</span>${u.ov&&k in u.ov&&u.level!=="Developer"?`<span class="ar-adj">${LL("this person only","ปรับเฉพาะคน")}</span>`:""}</button>`; }).join("")}</div>`; }).join("")}</div>`;
   return `<div class="card"><div class="ch"><div><h3>${LL("Access rights","สิทธิ์การเข้าถึง")}</h3><div class="sub">${LL("Pick a name, choose the level, then switch rights on or off","เลือกชื่อ → เลือกระดับ → เปิด/ปิดสิทธิ์")}</div></div></div>
    <div class="ar"><div><input class="ar-q" placeholder="${LL("Search name…","ค้นหาชื่อ…")}" oninput="arFind(this.value)"><div class="ar-ul">${list}</div>
     ${dev?`<button class="btn pri" style="width:100%;margin-top:10px;justify-content:center" onclick="userForm()">+ ${LL("Add user","เพิ่มผู้ใช้")}</button>`:""}</div><div>${det}</div></div></div>`; }
