@@ -670,6 +670,7 @@ const PERMS=[["fin","View contract value, cost and margin","ดูมูลค�
  ["gate","Verify Kick off gate","ยืนยัน Kick off gate",["Admin","GM"]],
  ["eot","Request time extension (EOT)","ขอขยายเวลา (EOT)",["Admin","GM","PM"]],
  ["task","Tasks and Action Center issues","งานและเรื่องในศูนย์ติดตามงาน",["Admin","CEO","GM","PM","Engineer","Procurement"]],
+ ["access","View access rights (users and rights by level)","ดูสิทธิ์การเข้าถึง (รายชื่อผู้ใช้และสิทธิ์ตามระดับ)",[]],
  ["settings","Edit Settings (company & PO, approvers, report, escalation, import backup)","แก้ไขหน้าตั้งค่า (บริษัท/PO, ผู้อนุมัติ, รายงาน, การยกระดับ, นำเข้าข้อมูล)",["Admin","GM"]]];
 const CAN={};
 const permOf = a => { const d=PERMS.find(x=>x[0]===a); const s=SET.perms&&SET.perms[a]; return Array.isArray(s)?s:(d?d[3]:[]); };
@@ -1897,7 +1898,8 @@ function vPerms(){ const dev=LEVEL==="Developer", LV=Object.keys(LEVELS);
    <p class="small" style="margin-top:10px">${LL("Developer always has every right. Without sign-in, anyone can pick a level at the top bar — rights become binding once Microsoft sign-in is on.","Developer มีทุกสิทธิ์เสมอ · ตอนนี้ยังไม่มีระบบ Login ใครก็เลือกระดับที่แถบด้านบนได้ สิทธิ์จะบังคับใช้จริงเมื่อเปิด Login ด้วยบัญชีบริษัท")}</p></div>`; }
 function vSettings(){
   const cs=can("settings"), ro=cs?"":"disabled";
-  const stab=`<div class="tabs" role="tablist" style="margin-bottom:14px">${[["general",LL("General","ทั่วไป")],["perms",LL("Access rights","สิทธิ์การเข้าถึง")]].map(([k,l])=>`<button class="${SETTAB===k?"on":""}" role="tab" aria-selected="${SETTAB===k}" onclick="SETTAB='${k}';render()">${l}</button>`).join("")}</div>`;
+  const ca=can("access"); if(!ca&&SETTAB==="perms") SETTAB="general";   /* the Access rights tab shows only to levels ticked for "View access rights" */
+  const stab=`<div class="tabs" role="tablist" style="margin-bottom:14px">${[["general",LL("General","ทั่วไป")]].concat(ca?[["perms",LL("Access rights","สิทธิ์การเข้าถึง")]]:[]).map(([k,l])=>`<button class="${SETTAB===k?"on":""}" role="tab" aria-selected="${SETTAB===k}" onclick="SETTAB='${k}';render()">${l}</button>`).join("")}</div>`;
   if(SETTAB==="perms") return `<div class="page"><div class="ph"><div><h1>Settings</h1></div></div>${stab}${vUsers()}<div class="mt">${vPerms()}</div></div>`;
   const inp=(k,l,t)=>k==="reportDate"?`<label class="f">${l}<input class="mono" type="date" value="${SET[k]}" onchange="SET.reportDate=this.value||localISO(new Date());RD_AUTO=SET.reportDate===localISO(new Date());render()"></label>`:`<label class="f">${l}<input class="mono" type="${t||"number"}" value="${SET[k]}" ${ro} onchange="SET['${k}']=${t?"this.value":"+this.value"};render()"></label>`;
   return `<div class="page"><div class="ph"><div><h1>Settings</h1></div></div>${stab}
