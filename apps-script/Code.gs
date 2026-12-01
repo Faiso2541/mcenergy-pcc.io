@@ -7,9 +7,12 @@
    Setup: see README.md (run setup() once, set CLIENT_ID, deploy as Web app).
    ===================================================================== */
 
-/* Google sign-in. false = no sign-in: the web app sends the name and role picked by the user
-   (anyone with the web link can open the data). true = sign in with Google, role from sheet "Users" (needs CLIENT_ID). */
-const REQUIRE_LOGIN = false;
+/* Sign-in: "password" = email + password (users from Settings › Access rights; passwords kept hashed in Script properties)
+             "google"   = Google sign-in (needs CLIENT_ID) · "none" = no sign-in (name and level picked in the web app)
+   Keep the same value as CONFIG.LOGIN in index.html. */
+const LOGIN_MODE = "password";
+const REQUIRE_LOGIN = LOGIN_MODE !== "none";
+const SESSION_DAYS = 30;
 /* always allowed in, with every right (keep the same list as CONFIG.DEV_EMAILS in index.html) */
 const DEV_EMAILS = ["faiso.mce@gmail.com"];
 const APP_URL = "https://mcenergy-pccio.vercel.app";   // link in the invitation email
@@ -68,7 +71,8 @@ function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (x) { return out({ error: "bad_request" }); }
   try {
-    const u = REQUIRE_LOGIN ? auth(req.token) : noLoginUser_(req.user);
+    if (req.action === "login") return out(login_(req.email, req.password));
+    const u = LOGIN_MODE === "password" ? session_(req.token) : LOGIN_MODE === "google" ? auth(req.token) : noLoginUser_(req.user);
     if (!u) return out({ error: "auth" });
     if (u.error) return out(u);
     switch (req.action) {
@@ -80,6 +84,9 @@ function doPost(e) {
       case "download": return out(download(u, req.fileId, req.start));
       case "trash":    return out(trash(u, req.fileId));
       case "rename":   return out(renameFile(u, req.fileId, req.name));
+      case "logout":   return out(logout_(req.token));
+      case "changePw": return out(changePw_(u, req.old, req.password));
+      case "setUserPw":return out(setUserPw_(u, req.email, req.password));
       default:         return out({ error: "unknown_action" });
     }
   } catch (x) {
@@ -109,6 +116,57 @@ function auth(token) {
   if (!u) return { error: "not_registered", email: email };
   return u;
 }
+/* ---------- email + password sign-in ---------- */
+function pwHash_(pw, salt) { let h = salt + "|" + pw;
+  for (let i = 0; i < 1200; i++) h = Utilities.base64Encode(Utilities.computeHmacSha256Signature(h + pw, salt));
+  return h; }
+function pwOk_(pw) { return typeof pw === "string" && pw.length >= 8 && pw.length <= 128; }
+function setPw_(email, pw) { const salt = Utilities.getUuid(); PropertiesService.getScriptProperties().setProperty("PW_" + email, salt + ":" + pwHash_(pw, salt)); }
+function tokenKey_(t) { return "SS_" + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t))).slice(0, 40); }
+function login_(email, pw) {
+  email = String(email || "").trim().toLowerCase(); pw = String(pw || "");
+  const cache = CacheService.getScriptCache(), fk = "fail:" + email, fails = +(cache.get(fk) || 0);
+  if (fails >= 5) return { error: "locked" };
+  const u = users_()[email];
+  if (!u) { cache.put(fk, String(fails + 1), 900); return { error: "bad_login" }; }
+  const props = PropertiesService.getScriptProperties(), saved = props.getProperty("PW_" + email);
+  let first = false;
+  if (!saved) {
+    if (DEV_EMAILS.map(x => x.toLowerCase()).indexOf(email) < 0) return { error: "no_password" };
+    if (!pwOk_(pw)) return { error: "weak_password" };
+    setPw_(email, pw); first = true;                       // first sign-in of a Developer email sets its password
+  } else {
+    const i = saved.indexOf(":"), salt = saved.slice(0, i);
+    if (pwHash_(pw, salt) !== saved.slice(i + 1)) { cache.put(fk, String(fails + 1), 900); return { error: "bad_login" }; }
+  }
+  const all = props.getProperties(), now = Date.now();
+  Object.keys(all).forEach(k => { if (k.indexOf("SS_") === 0) { try { if (JSON.parse(all[k]).exp < now) props.deleteProperty(k); } catch (x) { props.deleteProperty(k); } } });
+  const token = Utilities.getUuid() + Utilities.getUuid();
+  props.setProperty(tokenKey_(token), JSON.stringify({ e: email, exp: now + SESSION_DAYS * 864e5 }));
+  SpreadsheetApp.getActive().getSheetByName("Log").appendRow([new Date(), email, first ? "set password + sign in" : "sign in", ""]);
+  return { ok: true, token: token, user: u, first: first };
+}
+function session_(token) {
+  if (!token) return null;
+  const raw = PropertiesService.getScriptProperties().getProperty(tokenKey_(token)); if (!raw) return null;
+  let s = null; try { s = JSON.parse(raw); } catch (x) { return null; }
+  if (!s || s.exp < Date.now()) return null;
+  return users_()[s.e] || null;                            // removed from the list = signed out
+}
+function logout_(token) { if (token) PropertiesService.getScriptProperties().deleteProperty(tokenKey_(token)); return { ok: true }; }
+function changePw_(u, old, pw) {
+  const saved = PropertiesService.getScriptProperties().getProperty("PW_" + u.email); if (!saved) return { error: "no_password" };
+  const i = saved.indexOf(":"); if (pwHash_(String(old || ""), saved.slice(0, i)) !== saved.slice(i + 1)) return { error: "bad_login" };
+  if (!pwOk_(pw)) return { error: "weak_password" };
+  setPw_(u.email, pw); return { ok: true };
+}
+/* Developer sets (or resets) a user's password */
+function setUserPw_(u, email, pw) {
+  if (u.level !== "Developer") return { error: "forbidden" };
+  email = String(email || "").trim().toLowerCase(); if (!users_()[email]) return { error: "not_registered" };
+  if (!pwOk_(pw)) return { error: "weak_password" };
+  setPw_(email, pw); return { ok: true };
+}
 /* sign-in switched off: take the name and role sent by the web app */
 function noLoginUser_(x) {
   x = x || {}; const role = String(x.role || "");
@@ -119,6 +177,7 @@ function noLoginUser_(x) {
 /* who may sign in: the user list in the web app (Settings › Access rights), the sheet "Users", and DEV_EMAILS.
    Rights inside the app follow the level ticked in Settings › Access rights. */
 function users_() {
+  const c = CacheService.getScriptCache(), hit = c.get("users_v1"); if (hit) { try { return JSON.parse(hit); } catch (x) {} }
   const o = {}, sh = SpreadsheetApp.getActive().getSheetByName("Users");
   if (sh) { const v = sh.getDataRange().getValues();
     for (let i = 1; i < v.length; i++) {
@@ -133,6 +192,7 @@ function users_() {
       o[email] = { email: email, name: String(u.name || "").trim() || email.split("@")[0], role: "GM", level: u.level || "" }; });
   }
   DEV_EMAILS.forEach(e => { const email = String(e).trim().toLowerCase(); o[email] = Object.assign({ name: email.split("@")[0] }, o[email] || {}, { email: email, role: "GM", level: "Developer" }); });
+  try { c.put("users_v1", JSON.stringify(o), 60); } catch (x) {}
   return o;
 }
 
@@ -194,7 +254,7 @@ function save(u, ops) {
       if (sh.getMaxColumns() < row.length) sh.insertColumnsAfter(sh.getMaxColumns(), row.length - sh.getMaxColumns());
       if (i) sh.getRange(i + 1, 1, 1, row.length).setValues([row]);
       else { sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setValues([row]); }
-      if (key === "G:SET") { let old = {}; if (i) { try { old = JSON.parse(rowJson(v[i])); } catch (x) {} } inviteNew_(old.users, obj.users, u, log, now); }
+      if (key === "G:SET") { try { CacheService.getScriptCache().remove("users_v1"); } catch (x) {} let old = {}; if (i) { try { old = JSON.parse(rowJson(v[i])); } catch (x) {} } inviteNew_(old.users, obj.users, u, log, now); }
       res.push({ key: key, status: "ok", ver: cur + 1 }); log.push([new Date(now), u.email, i ? "update" : "create", key]);
       if (kind === "P") { mirror_(pid, obj, u, now); try { projectFolder_(pid, obj.name); } catch (x) {} }
     });
@@ -212,7 +272,9 @@ function inviteNew_(oldL, newL, u, log, now) {
   (newL || []).forEach(x => { const e = String(x.email || "").trim().toLowerCase();
     if (!e || had[e] || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return;
     const name = String(x.name || "").trim(), lv = String(x.level || "");
-    const how = REQUIRE_LOGIN
+    const how = LOGIN_MODE === "password"
+      ? "เข้าสู่ระบบด้วยอีเมล " + e + " และรหัสผ่านที่ Developer แจ้งให้ (เปลี่ยนรหัสได้ที่ ตั้งค่า)\nSign in with " + e + " and the password the Developer gives you."
+      : LOGIN_MODE === "google"
       ? "เข้าสู่ระบบด้วยบัญชี Google: " + e + "\nSign in with the Google account: " + e
       : "ไปที่ ตั้งค่า › ชื่อของคุณ แล้วกรอกชื่อ: " + name + "\nGo to Settings › Your name and type: " + name;
     try {

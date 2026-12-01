@@ -692,7 +692,7 @@ const REVPREV = [];
 const CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbwt6apncDu_1ecOjBbKLu_V-AH0D_x1fWQpnvBm4MQRqerWB_ujOZ7o4OOllfwwTWgkYA/exec",     /* Apps Script Web app URL, ends with /exec */
   CLIENT_ID: "",   /* Google OAuth Client ID, ends with .apps.googleusercontent.com — only when LOGIN is true */
-  LOGIN: false,    /* false = no Google sign-in: pick role and type your name (set REQUIRE_LOGIN the same in Code.gs) */
+  LOGIN: "password",   /* "password" = email + password · true = Google sign-in · false = no sign-in (keep LOGIN_MODE in Code.gs the same) */
   DEV_EMAILS: ["faiso.mce@gmail.com"]   /* always Developer (every right) once sign-in is on — keep the same list in Code.gs */
 };
 const DBKEY="pcc-db-v1";   /* v1.0.9 data kept in this browser — read once, to move it to the shared database */
@@ -736,7 +736,7 @@ async function api(action,body){
   const r=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify(Object.assign({action,token:TOKEN},CONFIG.LOGIN?{}:{user:{name:(USER||"—")+" · "+LEVEL,role:ROLE}},body||{}))});
   if(!r.ok) throw new Error("HTTP "+r.status);
   const j=await r.json();
-  if(j.error==="auth"){ TOKEN=null; try{ sessionStorage.removeItem("pcc-tok"); }catch(e){} setSync("auth"); showLogin(LANG==="th"?"การเข้าสู่ระบบหมดอายุ — กรุณาเข้าสู่ระบบอีกครั้ง (ข้อมูลที่ยังไม่บันทึกจะบันทึกต่อหลังเข้าสู่ระบบ)":"Your sign-in has expired — sign in again (unsaved changes are saved after you sign in)"); throw new Error("auth"); }
+  if(j.error==="auth"){ TOKEN=null; tokSet(null); setSync("auth"); showLogin(LANG==="th"?"การเข้าสู่ระบบหมดอายุ — กรุณาเข้าสู่ระบบอีกครั้ง (ข้อมูลที่ยังไม่บันทึกจะบันทึกต่อหลังเข้าสู่ระบบ)":"Your sign-in has expired — sign in again (unsaved changes are saved after you sign in)"); throw new Error("auth"); }
   if(j.error) throw Object.assign(new Error(j.error),{data:j});
   return j; }
 
@@ -785,23 +785,49 @@ function setAvatar(){
 async function setRole(r){ if(!LEVELS[r]) return; if(curUser()){ render(); toast(LL("Your level is set by the Developer in Settings › Access rights","ระดับของคุณกำหนดโดย Developer ในหน้า ตั้งค่า › สิทธิ์การเข้าถึง"),5000); return; } LEVEL_PICK=r; LEVEL=r; ROLE="GM"; try{ localStorage.setItem("pcc-level",r); }catch(e){} setAvatar(); render();
   toast((LANG==="th"?"ระดับ ":"Level ")+r+(r==="Developer"?(LANG==="th"?" — ใช้งานได้ทุกสิทธิ์":" — full access"):"")); }
 let GIS_INIT=false;
+const PWMODE = CONFIG.LOGIN==="password";
+const tokGet = () => { try{ return PWMODE?localStorage.getItem("pcc-sess"):sessionStorage.getItem("pcc-tok"); }catch(e){ return null; } };
+const tokSet = t => { try{ if(PWMODE){ t?localStorage.setItem("pcc-sess",t):localStorage.removeItem("pcc-sess"); } else { t?sessionStorage.setItem("pcc-tok",t):sessionStorage.removeItem("pcc-tok"); } }catch(e){} };
+const LOGIN_ERR = {bad_login:["Wrong email or password","อีเมลหรือรหัสผ่านไม่ถูกต้อง"],locked:["Too many attempts — try again in 15 minutes","ใส่ผิดหลายครั้ง — ลองใหม่ในอีก 15 นาที"],
+  no_password:["No password yet — ask the Developer to set one for you","ยังไม่มีรหัสผ่าน — ให้ Developer ตั้งรหัสผ่านให้ก่อน"],weak_password:["Password must be at least 8 characters","รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร"],
+  unknown_action:["The server is not updated yet — deploy the new Code.gs","ระบบหลังบ้านยังไม่ได้อัปเดต — ต้อง Deploy Code.gs เวอร์ชันใหม่ก่อน"]};
+const loginErr = c => { const m=LOGIN_ERR[c]; return m?(LANG==="th"?m[1]:m[0]):(LANG==="th"?"เข้าสู่ระบบไม่สำเร็จ: ":"Sign-in failed: ")+c; };
+async function pwLogin(ev){ if(ev) ev.preventDefault(); const e=document.getElementById("lgEmail"), p=document.getElementById("lgPass"), b=document.getElementById("lgBtn"), m=document.getElementById("loginMsg");
+  if(!e.value.trim()||!p.value){ m.textContent=LANG==="th"?"กรอกอีเมลและรหัสผ่าน":"Enter email and password"; return; }
+  b.disabled=true; m.textContent=LANG==="th"?"กำลังเข้าสู่ระบบ…":"Signing in…";
+  try{ const r=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify({action:"login",email:e.value.trim(),password:p.value})}); const j=await r.json();
+    if(j.error){ m.textContent=loginErr(j.error); b.disabled=false; p.value=""; p.focus(); return; }
+    TOKEN=j.token; tokSet(TOKEN); try{ localStorage.setItem("pcc-email",e.value.trim()); }catch(x){} p.value="";
+    if(j.first) setTimeout(()=>toast(LANG==="th"?"ตั้งรหัสผ่านแล้ว — ใช้รหัสนี้ทุกครั้งที่เข้าสู่ระบบ":"Password set — use it every time you sign in",6000),1500);
+    boot(); }
+  catch(x){ m.textContent=(LANG==="th"?"เชื่อมต่อไม่ได้: ":"Could not connect: ")+x.message; b.disabled=false; } }
+function pwForm(){ let em=""; try{ em=localStorage.getItem("pcc-email")||""; }catch(e){}
+  return `<form onsubmit="pwLogin(event)" style="width:100%;display:flex;flex-direction:column;gap:10px;text-align:left">
+   <label class="f">${LANG==="th"?"อีเมล":"Email"}<input id="lgEmail" type="email" autocomplete="username" value="${esc(em)}" required></label>
+   <label class="f">${LANG==="th"?"รหัสผ่าน":"Password"}<input id="lgPass" type="password" autocomplete="current-password" required></label>
+   <button id="lgBtn" class="btn pri" type="submit" style="justify-content:center;padding:10px">${LANG==="th"?"เข้าสู่ระบบ":"Sign in"}</button></form>
+   <div class="small">${LANG==="th"?"ลืมรหัสผ่าน? ติดต่อ Developer เพื่อตั้งรหัสใหม่":"Forgot the password? Ask the Developer to reset it"}</div>`; }
 function showLogin(msg,noBtn){ const el=document.getElementById("login"); el.hidden=false; document.getElementById("loginMsg").textContent=msg||"";
   if(noBtn) return;
+  if(PWMODE){ document.getElementById("loginSub").textContent=LANG==="th"?"เข้าสู่ระบบด้วยอีเมลและรหัสผ่าน":"Sign in with your email and password";
+    const g=document.getElementById("gbtn"); if(!g.querySelector("#lgEmail")) g.innerHTML=pwForm(); setTimeout(()=>{ const a=document.getElementById(document.getElementById("lgEmail").value?"lgPass":"lgEmail"); if(a) a.focus(); },50); return; }
   if(!window.google||!google.accounts||!google.accounts.id){ setTimeout(()=>showLogin(msg),300); return; }
   if(!GIS_INIT){ GIS_INIT=true; google.accounts.id.initialize({client_id:CONFIG.CLIENT_ID,callback:onCred,auto_select:true,cancel_on_tap_outside:false}); }
   google.accounts.id.renderButton(document.getElementById("gbtn"),{theme:"filled_blue",size:"large",text:"signin_with",shape:"pill",locale:LANG});
   google.accounts.id.prompt(); }
 function hideLogin(){ document.getElementById("login").hidden=true; }
-function onCred(resp){ TOKEN=resp&&resp.credential; if(!TOKEN) return; try{ sessionStorage.setItem("pcc-tok",TOKEN); }catch(e){} boot(); }
-function signOut(){ if(!confirm(LANG==="th"?"ออกจากระบบ?":"Sign out?")) return;
-  try{ sessionStorage.removeItem("pcc-tok"); }catch(e){} try{ google.accounts.id.disableAutoSelect(); }catch(e){} location.reload(); }
+function onCred(resp){ TOKEN=resp&&resp.credential; if(!TOKEN) return; tokSet(TOKEN); boot(); }
+async function signOut(){ if(!confirm(LANG==="th"?"ออกจากระบบ?":"Sign out?")) return;
+  try{ await syncNow(); }catch(e){}
+  if(PWMODE){ try{ await api("logout"); }catch(e){} }
+  tokSet(null); try{ google.accounts.id.disableAutoSelect(); }catch(e){} location.reload(); }
 async function boot(){
   document.getElementById("loginMsg").textContent=LANG==="th"?"กำลังโหลดข้อมูล…":"Loading data…";
   if(BOOTED){ hideLogin(); await syncNow(); pull(false); return; }   /* signed in again after the token expired: keep unsaved work */
   let r;
   try{ r=await api("load",{since:0}); }
   catch(e){ if(e.message==="auth") return; const d=e.data||{};
-    if(e.message==="not_registered"){ TOKEN=null; try{ sessionStorage.removeItem("pcc-tok"); google.accounts.id.disableAutoSelect(); }catch(x){}
+    if(e.message==="not_registered"){ TOKEN=null; tokSet(null); try{ google.accounts.id.disableAutoSelect(); }catch(x){}
       showLogin((LANG==="th"?"อีเมล ":"The email ")+(d.email||"")+(LANG==="th"?" ยังไม่มีสิทธิ์ใช้งาน — ให้ GM เพิ่มในชีต Users แล้วเข้าสู่ระบบอีกครั้ง":" is not registered — ask the GM to add it to the Users sheet, then sign in again")); return; }
     showLogin((LANG==="th"?"เชื่อมต่อฐานข้อมูลไม่ได้: ":"Could not reach the database: ")+e.message); return; }
   hideLogin(); BOOTED=true; applyLoad(r,true);
@@ -1799,19 +1825,27 @@ function userForm(id){ if(LEVEL!=="Developer"){ toast(LL("Only the Developer lev
     return `<label class="chk" style="display:flex;gap:8px;align-items:center;padding:4px 0;color:var(--ink);font-size:13px"><input type="checkbox" id="pu-${k}" ${on?"checked":""} ${lv==="Developer"?"disabled":""}> ${LANG==="th"?th:en}</label>`; }).join("");
   openForm({title:id?LL("Edit user","แก้ไขผู้ใช้"):LL("Add user","เพิ่มผู้ใช้"),fields:[["name","Name","text",u.name,{req:1,ph:LL("Same as “Your name” they type in Settings","ชื่อเดียวกับที่ผู้ใช้กรอกในช่อง “ชื่อของคุณ”")}],["email","Email","email",u.email,{ph:"name@gmail.com"}],
     ["inv","","html",`<div class="small">✉ ${LL("An invitation email with the app link is sent automatically to a new email (from the Gmail that owns the Apps Script).","เมื่อบันทึก ระบบจะส่งอีเมลเชิญพร้อมลิงก์แอปไปที่อีเมลใหม่ให้อัตโนมัติ (ส่งจาก Gmail เจ้าของ Apps Script)")}</div>`],
+    ...(PWMODE?[["newpw",id?LL("Set a new password (blank = keep)","ตั้งรหัสผ่านใหม่ (เว้นว่าง = ใช้รหัสเดิม)"):LL("Password for this user (8+ characters)","รหัสผ่านของผู้ใช้นี้ (อย่างน้อย 8 ตัว)"),"text","",{full:1,ph:LL("Tell the user this password; they can change it in Settings","แจ้งรหัสนี้ให้ผู้ใช้ — เปลี่ยนเองได้ที่หน้าตั้งค่า")}]]:[]),
     ["level",LL("Level","ระดับ"),"select",u.level,{full:1,opts:Object.keys(LEVELS),on:"userLv(this.value)"}],
     ["perm",LL("Rights (start from the level — tick to adjust for this person)","สิทธิ์ (เริ่มจากระดับ — ติ๊กเพิ่ม/เอาออกเฉพาะคนนี้ได้)"),"html",`<div id="pu-box" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px">${box(u.level)}</div>`]],
    save:v=>{ const nm=normN(v.name); if(L.some(x=>x.id!==u.id&&normN(x.name)===nm)) return LL("This name is already in the list","มีชื่อนี้ในรายชื่อแล้ว");
+     if(PWMODE&&!v.email) return LL("Email is needed to sign in","ต้องใส่อีเมลเพื่อใช้เข้าสู่ระบบ");
+     if(PWMODE&&L.some(x=>x.id!==u.id&&normN(x.email)===normN(v.email))) return LL("This email is already in the list","มีอีเมลนี้ในรายชื่อแล้ว");
+     if(PWMODE&&v.newpw&&v.newpw.length<8) return loginErr("weak_password");
+     if(PWMODE&&v.newpw){ const em=v.email, pw=v.newpw; setTimeout(async()=>{ try{ await syncNow(); await api("setUserPw",{email:em,password:pw}); toast(LL("Password set for ","ตั้งรหัสผ่านให้ ")+em); }catch(e){ toast(loginErr(e.message),6000); } },300); }
      const ov={}; if(v.level!=="Developer") PERMS.forEach(([k])=>{ const el=document.getElementById("pu-"+k); if(!el) return; const def=permOf(k).includes(v.level); if(el.checked!==def) ov[k]=el.checked; });
-     const n={name:v.name.trim(),email:v.email,level:v.level,ov};
+     const n={name:v.name.trim(),email:(v.email||"").trim(),level:v.level,ov};
      if(id) Object.assign(u,n); else (SET.users=L).push(Object.assign({id:uid()},n)); SET.users=L.slice(); },
    del:id?()=>{ SET.users=L.filter(x=>x.id!==id); }:null}); }
+function pwChangeForm(){ openForm({title:LL("Change password","เปลี่ยนรหัสผ่าน"),fields:[["old",LL("Current password","รหัสผ่านปัจจุบัน"),"password","",{req:1,full:1}],["pw",LL("New password (8+ characters)","รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)"),"password","",{req:1}],["pw2",LL("New password again","ยืนยันรหัสผ่านใหม่"),"password","",{req:1}]],
+  save:v=>{ if(v.pw.length<8) return loginErr("weak_password"); if(v.pw!==v.pw2) return LL("The new passwords do not match","รหัสผ่านใหม่ไม่ตรงกัน");
+    api("changePw",{old:v.old,password:v.pw}).then(()=>toast(LL("Password changed","เปลี่ยนรหัสผ่านแล้ว"))).catch(e=>toast(loginErr(e.message),6000)); }}); }
 function userLv(lv){ const b=document.getElementById("pu-box"); if(!b) return; PERMS.forEach(([k])=>{ const el=document.getElementById("pu-"+k); if(el){ el.checked=lv==="Developer"||permOf(k).includes(lv); el.disabled=lv==="Developer"; } }); }
 function vUsers(){ const dev=LEVEL==="Developer", L=(SET.users||[]).slice().sort((a,b)=>Object.keys(LEVELS).indexOf(a.level)-Object.keys(LEVELS).indexOf(b.level)||(a.name<b.name?-1:1)), me=curUser();
   return `<div class="card"><div class="ch"><div><h3>${LL("Users","รายชื่อผู้ใช้")}</h3><div class="sub">${LL("Click a name to set the level and rights","คลิกชื่อเพื่อกำหนดระดับและสิทธิ์")}</div></div><button class="btn pri sm r" onclick="userForm()" ${dev?"":`title="${LL("Switch the level at the top bar to Developer first","เปลี่ยนระดับด้านบนเป็น Developer ก่อน")}"`}>+ ${LL("Add user","เพิ่มผู้ใช้")}</button></div>
    <div class="tw" style="margin-top:10px"><table><thead><tr><th>${LL("Name","ชื่อ")}</th><th>Email</th><th>${LL("Level","ระดับ")}</th><th>${LL("Adjusted rights","สิทธิ์ที่ปรับเฉพาะคน")}</th></tr></thead><tbody>
    ${L.length?L.map(u=>{ const n=Object.keys(u.ov||{}).length; return `<tr class="ck" onclick="userForm('${u.id}')"><td><b class="notr">${esc(u.name)}</b>${me&&me.id===u.id?` <span class="small">${LL("(you)","(คุณ)")}</span>`:""}</td><td class="notr small">${esc(u.email)||"—"}</td><td>${chip(u.level,u.level==="Developer"?"c-od":u.level==="Admin"?"c-b":"c-x")}</td><td class="small">${n?n+" "+LL("item(s)","รายการ"):"—"}</td></tr>`; }).join(""):`<tr><td colspan="4" class="empty">${LL("No users yet — add the people who use the app","ยังไม่มีรายชื่อ — เพิ่มคนที่ใช้งานแอป")}</td></tr>`}</tbody></table></div>
-   <p class="small" style="margin-top:8px">${LL("A person whose name in Settings › Your name matches this list gets this level automatically.","ผู้ใช้ที่กรอกชื่อในช่อง “ชื่อของคุณ” ตรงกับรายชื่อนี้ จะได้ระดับและสิทธิ์ตามที่ตั้งไว้โดยอัตโนมัติ")}</p></div>`; }
+   <p class="small" style="margin-top:8px">${PWMODE?LL("Only people in this list can sign in, with their email and password. faiso.mce@gmail.com is always Developer.","เข้าสู่ระบบได้เฉพาะคนในรายชื่อนี้ ด้วยอีเมลและรหัสผ่าน · faiso.mce@gmail.com เป็น Developer เสมอ"):LL("A person whose name in Settings › Your name matches this list gets this level automatically.","ผู้ใช้ที่กรอกชื่อในช่อง “ชื่อของคุณ” ตรงกับรายชื่อนี้ จะได้ระดับและสิทธิ์ตามที่ตั้งไว้โดยอัตโนมัติ")}</p></div>`; }
 function vPerms(){ const dev=LEVEL==="Developer", LV=Object.keys(LEVELS);
   return `<div class="card"><div class="ch"><div><h3>${LL("Rights by level","สิทธิ์ตามระดับ")}</h3><div class="sub">${dev?LL("Tick what each level may do · saved for everyone","ติ๊กว่าแต่ละระดับทำอะไรได้บ้าง · บันทึกให้ทุกคนทันที"):LL("Only the Developer level can change access rights","เฉพาะระดับ Developer เท่านั้นที่แก้ไขสิทธิ์ได้")}</div></div>${dev?`<button class="btn sm r" onclick="permReset()">↺ ${LL("Reset to default","คืนค่าเริ่มต้น")}</button>`:""}</div>
    <div class="tw" style="margin-top:10px"><table class="perm"><thead><tr><th>${LL("Permission","สิทธิ์")}</th>${LV.map(l=>`<th class="c${l===LEVEL?" pme":""}">${l}${l===LEVEL?`<div class="small">${LL("(you)","(คุณ)")}</div>`:""}</th>`).join("")}</tr></thead>
@@ -1832,8 +1866,8 @@ function vSettings(){
    ${!CONFIG.LOGIN?`<div class="card"><h3>Your name</h3>
     <div style="display:flex;gap:8px"><label class="f" style="flex:1;margin:0"><input id="myName" class="notr" value="${esc(USER)}" placeholder="Name, e.g. Somchai K." onkeydown="if(event.key==='Enter')saveMe()"></label><button class="btn pri" onclick="saveMe()">Save</button></div>
     <label class="f" style="margin-top:10px">${LANG==="th"?"ระดับ":"Level"}<select onchange="setRole(this.value)">${Object.keys(LEVELS).map(r=>`<option value="${r}" ${r===LEVEL?"selected":""}>${esc(LEVELS[r])}</option>`).join("")}</select></label></div>`:`<div class="card"><h3>Account</h3>
-    <dl class="kv"><dt>Name</dt><dd class="notr">${esc(USER)}</dd><dt>Email</dt><dd class="notr">${esc(EMAIL)}</dd><dt>Role</dt><dd>${esc(ROLES[ROLE]||ROLE)}</dd></dl>
-    <button class="btn" style="margin-top:10px" onclick="signOut()">Sign out</button></div>`}
+    <dl class="kv"><dt>Name</dt><dd class="notr">${esc(USER)}</dd><dt>Email</dt><dd class="notr">${esc(EMAIL)}</dd><dt>${LL("Level","ระดับ")}</dt><dd>${esc(LEVEL)}</dd></dl>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${PWMODE?`<button class="btn" onclick="pwChangeForm()">🔑 ${LL("Change password","เปลี่ยนรหัสผ่าน")}</button>`:""}<button class="btn" onclick="signOut()">Sign out</button></div></div>`}
    <div class="card"><h3>Team (project managers)</h3>
     <ul class="list">${Object.keys(OWNERS).map(k=>`<li>${avatar(k,26)}<span class="notr">${esc(OWNERS[k][1])}</span><span class="r"><button class="btn sm" ${dis("project")} onclick="delOwner('${k}')">Remove</button></span></li>`).join("")||`<li class="small">No team members yet</li>`}</ul>
     <div style="display:flex;gap:8px;margin-top:10px"><input id="newOwner" class="notr" style="flex:1" placeholder="Name, e.g. Somchai K." onkeydown="if(event.key==='Enter')addOwner()"><button class="btn pri" ${dis("project")} onclick="addOwner()">Add</button></div></div>
@@ -2061,7 +2095,7 @@ function setLang(l){
   render();
 }
 function renderShell(){
-  document.getElementById("roleName").textContent=CONFIG.LOGIN?ROLES[ROLE]:LEVEL;
+  document.getElementById("roleName").textContent=LEVEL;
   document.getElementById("userName").textContent=USER||"—";
   document.getElementById("search").setAttribute("placeholder","Search project, document, PO…");
   { const rs=document.getElementById("role"); if(rs&&!rs.hidden){ rs.disabled=!!curUser(); rs.title=curUser()?LL("Level set in Settings › Access rights","ระดับกำหนดในหน้า ตั้งค่า › สิทธิ์การเข้าถึง"):""; } if(rs&&!rs.hidden) rs.innerHTML=Object.keys(LEVELS).map(r=>`<option value="${r}" ${r===LEVEL?"selected":""}>${LANG==="th"?"ระดับ":"Level"}: ${r}</option>`).join(""); }
@@ -2707,6 +2741,8 @@ render();
     const rs=document.getElementById("role"); rs.hidden=false; rs.onchange=()=>setRole(rs.value); setAvatar();
     if(!CONFIG.API_URL){ showLogin(LANG==="th"?"ยังไม่ได้ตั้งค่า — ใส่ API_URL ใน CONFIG ของ index.html (ดู README.md)":"Not set up yet — fill in API_URL in CONFIG inside index.html (see README.md)",true); return; }
     TOKEN="none"; showLogin("",true); boot(); return; }
+  if(PWMODE){ if(!CONFIG.API_URL){ showLogin(LANG==="th"?"ยังไม่ได้ตั้งค่า — ใส่ API_URL ใน CONFIG ของ index.html":"Not set up yet — fill in API_URL in CONFIG inside index.html",true); return; }
+    const t=tokGet(); if(t){ TOKEN=t; showLogin("",true); boot(); return; } showLogin(""); return; }
   if(!CONFIG.API_URL||!CONFIG.CLIENT_ID){ showLogin(LANG==="th"?"ยังไม่ได้ตั้งค่า — ใส่ API_URL และ CLIENT_ID ใน CONFIG ของ index.html (ดู README.md)":"Not set up yet — fill in API_URL and CLIENT_ID in CONFIG inside index.html (see README.md)",true); return; }
   if(location.protocol==="file:"){ showLogin(LANG==="th"?"Google sign-in ใช้กับไฟล์ที่เปิดจากเครื่องไม่ได้ — เปิดผ่านเว็บ (Vercel) หรือ http://localhost":"Google sign-in does not work on a file opened from disk — open it from the website (Vercel) or http://localhost",true); return; }
   let t=null; try{ t=sessionStorage.getItem("pcc-tok"); }catch(e){}
