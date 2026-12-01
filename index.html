@@ -73,6 +73,7 @@ main{flex:1;min-width:0}
 .g{display:grid;gap:14px}
 .k4{grid-template-columns:repeat(4,minmax(0,1fr))}.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .c21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+table.perm td.c,table.perm th.c{text-align:center;width:92px}table.perm .pme{background:#EEF3FF}table.perm input{width:17px;height:17px;cursor:pointer}table.perm input:disabled{cursor:default}
 .dpg{display:flex;flex-direction:column;gap:9px;margin-top:10px}.dpr{display:grid;grid-template-columns:minmax(90px,30%) 1fr 44px 40px;gap:12px;align-items:center;font-size:13px}.dpn{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dpb{height:12px;background:#E8EBF0;border-radius:3px;display:flex;overflow:hidden}.dpb i{display:block;height:100%}.dpv{text-align:right;font-weight:600}.dpi{font-size:12px}
 .mac{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px}.mkv{display:grid;grid-template-columns:76px 1fr;gap:3px 10px;font-size:12px;margin-top:8px;color:var(--mut)}.mkv b{font-weight:500;color:var(--ink)}.c11{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -160,6 +161,7 @@ tr.ck{cursor:pointer}tr.ck:hover td{background:#F8F9FB}tr.sel td{background:#EEF
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:4px 0 16px;overflow-x:auto}
 .tabs a{padding:9px 13px;color:var(--mut);font-size:13px;border-bottom:2px solid transparent;white-space:nowrap}
 .tabs a.on{color:var(--ink);border-bottom-color:var(--pri);font-weight:600}
+.tabs button{padding:9px 13px;color:var(--mut);font:inherit;font-size:13px;border:0;border-bottom:2px solid transparent;background:none;cursor:pointer;white-space:nowrap}.tabs button.on{color:var(--ink);border-bottom-color:var(--pri);font-weight:600}
 /* buckets */
 .buckets{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .bk{border:1px solid var(--line);border-radius:10px;padding:12px;text-align:left;background:#fff}
@@ -576,7 +578,7 @@ const SET = {
 const ROLES = {Admin:"Admin",Procurement:"Procurement",Engineer:"Site Engineer",PM:"Project Manager",GM:"General Manager",CEO:"CEO"};
 const FIN = ["PM","GM","CEO"];
 let ROLE = "CEO";   /* set from the Users sheet after sign-in */
-const canFin = () => FIN.includes(ROLE);
+const canFin = () => can("fin");
 
 /* ---------- Date helpers (calendar days) ---------- */
 const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -630,7 +632,7 @@ let DAILYS = {};   /* daily updates: {projectId:{date:{date,due,status,today,tom
 let DAILY = {date:"",due:"17:00",status:"Draft",today:"",tomorrow:"",blocker:"",tasks:[]};
 let USER = "";
 /* testing phase (sign-in off): only two levels, both with every permission — internally they work as GM */
-const LEVELS = {Admin:"Admin",Developer:"Developer"};
+const LEVELS = {Developer:"Developer",Admin:"Admin",CEO:"CEO",GM:"GM",PM:"PM",Engineer:"Engineer",Procurement:"Procurement"};
 let LEVEL = (()=>{ try{ const l=localStorage.getItem("pcc-level"); return LEVELS[l]?l:"Admin"; }catch(e){ return "Admin"; } })();
 const who = () => (USER||"—")+" ("+(CONFIG.LOGIN?ROLE:LEVEL)+")";
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -644,8 +646,27 @@ function dailyOf(pid,date){
   return H[d];
 }
 /* Who may change what (single-browser use; GM can do everything) */
-const CAN={project:["Admin","PM","GM"],doc:["Admin","Engineer","PM","GM"],po:["Procurement","PM","GM"],wbs:["PM","GM"],daily:["Engineer","PM","GM"],task:["Admin","Procurement","Engineer","PM","GM"]};
-const can = a => CAN[a].includes(ROLE);
+/* Access rights: level × permission, ticked by the Developer in Settings › Access rights (saved in SET.perms) */
+const PERMS=[["fin","View contract value, cost and margin","ดูมูลค่าสัญญา ต้นทุน และกำไร",["Admin","CEO","GM","PM"]],
+ ["project","Create, edit and delete projects","สร้าง แก้ไข และลบโครงการ",["Admin","GM","PM"]],
+ ["doc","Add and edit documents","เพิ่มและแก้ไขเอกสาร",["Admin","GM","PM","Engineer"]],
+ ["docApprove","Mark a document Approved","บันทึกเอกสารเป็น \"อนุมัติ\"",["Admin","GM","PM"]],
+ ["boqPE","Purchase order: prepare / project check","ใบสั่งซื้อ: จัดทำ / Project ตรวจ",["Admin","GM","PM","Engineer"]],
+ ["boqPU","Purchase order: prices / Final Cost","ใบสั่งซื้อ: ใส่ราคา / Final Cost",["Admin","GM","Procurement"]],
+ ["boqSign","Purchase order: sign approval","ใบสั่งซื้อ: ลงนามอนุมัติ",["Admin","CEO","GM"]],
+ ["po","Procurement: PO buckets, PR/PO, issue PO","จัดซื้อ: กลุ่มงบ, PR/PO, ออก PO",["Admin","GM","PM","Procurement"]],
+ ["sched","Schedule (plan) and master files","แผนงานและไฟล์แผนหลัก",["Admin","GM","PM"]],
+ ["wbs","WBS and weights","WBS และน้ำหนักงาน",["Admin","GM","PM"]],
+ ["daily","Submit daily report","ส่งรายงานประจำวัน",["Admin","GM","PM","Engineer"]],
+ ["verify","Verify daily report / close issues","ยืนยันรายงานประจำวัน / ปิดเรื่อง",["Admin","GM","PM"]],
+ ["kick","Kick off checklist","ติ๊ก Kick off checklist",["Admin","GM","PM"]],
+ ["gate","Verify Kick off gate","ยืนยัน Kick off gate",["Admin","GM"]],
+ ["eot","Request time extension (EOT)","ขอขยายเวลา (EOT)",["Admin","GM","PM"]],
+ ["task","Tasks and Action Center issues","งานและเรื่องในศูนย์ติดตามงาน",["Admin","CEO","GM","PM","Engineer","Procurement"]],
+ ["settings","Company, approvers, import backup","ตั้งค่าบริษัท ผู้อนุมัติ นำเข้าข้อมูล",["Admin","GM"]]];
+const CAN={};
+const permOf = a => { const d=PERMS.find(x=>x[0]===a); const s=SET.perms&&SET.perms[a]; return Array.isArray(s)?s:(d?d[3]:[]); };
+const can = a => LEVEL==="Developer" || permOf(a).includes(LEVEL);
 const dis = a => can(a)?"":'disabled title="No permission"';
 const ownerOpts = cur => { const n=Object.values(OWNERS).map(o=>o[1]).filter(Boolean); if(cur&&!n.includes(cur)) n.push(cur); return [["","—"]].concat(n.map(x=>[x,x])); };
 const projOpts = (none) => (none?[["","—"]]:[]).concat(PROJECTS.map(p=>[p.id,p.name]));
@@ -754,7 +775,7 @@ function setAvatar(){
   document.getElementById("avatar").textContent=(USER.split(/\s+/).map(w=>w[0]||"").join("").slice(0,2)||ROLE.slice(0,2)).toUpperCase(); }
 /* sign-in off: role picked here — reload so the right fields come from the server */
 async function setRole(r){ if(!LEVELS[r]) return; LEVEL=r; ROLE="GM"; try{ localStorage.setItem("pcc-level",r); }catch(e){} setAvatar(); render();
-  toast((LANG==="th"?"ระดับ ":"Level ")+r+(LANG==="th"?" — ใช้งานได้ทุกสิทธิ์":" — full access")); }
+  toast((LANG==="th"?"ระดับ ":"Level ")+r+(r==="Developer"?(LANG==="th"?" — ใช้งานได้ทุกสิทธิ์":" — full access"):"")); }
 let GIS_INIT=false;
 function showLogin(msg,noBtn){ const el=document.getElementById("login"); el.hidden=false; document.getElementById("loginMsg").textContent=msg||"";
   if(noBtn) return;
@@ -804,13 +825,13 @@ addEventListener("beforeunload",e=>{ if(BOOTED&&pendingOps().length){ syncNow();
 /* ---------- backup .json (download / restore) ---------- */
 function exportDB(){ const o=dbData(); const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:"application/json"})); a.download="pcc-data-"+RD()+".json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); toast("Backup downloaded"); }
 function importDB(inp){ const f=inp.files&&inp.files[0]; if(!f) return; inp.value="";
-  if(ROLE!=="GM"){ toast(LANG==="th"?"เฉพาะ GM เท่านั้นที่นำเข้าข้อมูลได้":"Only the GM can import data"); return; }
+  if(!can("settings")){ toast("No permission"); return; }
   const r=new FileReader();
   r.onload=async()=>{ let o; try{ o=JSON.parse(r.result); if(!o||!Array.isArray(o.PROJECTS)) throw 0; }catch(e){ toast("Invalid backup file"); return; }
     if(!confirm(LANG==="th"?"แทนที่ข้อมูลทั้งหมดในฐานข้อมูลกลาง (ทุกคนจะเห็น) ด้วยไฟล์นี้?":"Replace ALL data in the shared database (everyone sees it) with this file?")) return;
     loadDB(o); if(o.FILES) await uploadLocalFiles(o.FILES); render(); toast("Data imported"); };
   r.readAsText(f); }
-function clearDB(){ if(ROLE!=="GM"){ toast(LANG==="th"?"เฉพาะ GM เท่านั้น":"GM only"); return; }
+function clearDB(){ if(!can("settings")){ toast("No permission"); return; }
   if(!confirm(LANG==="th"?"ลบข้อมูลทั้งหมดในฐานข้อมูลกลาง? ทุกคนจะไม่เห็นข้อมูลอีก (กู้คืนไม่ได้ ถ้าไม่มีไฟล์สำรอง)":"Delete ALL data in the shared database for everyone? (cannot be undone without a backup)")) return;
   if(prompt(LANG==="th"?"พิมพ์ DELETE เพื่อยืนยัน":"Type DELETE to confirm","")!=="DELETE") return;
   loadDB({PROJECTS:[],OWNERS:{},DOCS:{},BUCKETS:{},WBS:{},MYTASKS:[],EXC:[],SPANS:[],KSTATE:{},DAILYS:{},SCHED:{},ATT:{},BOQS:{},SNAP:{}}); render(); toast("All data cleared"); }
@@ -1121,7 +1142,7 @@ function contractCard(p){
   const rows=[["Contract time used","Elapsed calendar days / revised duration",c.used.toFixed(1)+"%"],["Planned progress","From baseline schedule",p.plan+"%"],["Actual progress","PM-verified physical progress",Math.round(a)+"%"],
    ["Schedule variance","Actual − plan",`<span style="color:${v<0?"var(--r-tx)":"inherit"}">${fpp(v)}</span>`],["Approved EOT","Only approved EOT changes the deadline",p.eot+" d"],
    ["Forecast completion","From remaining work + dependencies",`<span style="color:var(--a-tx)">${fd(p.forecast)}</span>`],["Forecast delay","Beyond revised contract end",`<span style="color:${c.delay>0?"var(--r-tx)":"var(--g-tx)"}">${c.delay>0?"+":""}${c.delay} d</span>`]];
-  return `<div class="card"><div class="ch"><div><h3>Contract time control</h3></div><button class="btn sm r" ${["PM","GM"].includes(ROLE)?"":"disabled"} onclick="toast('EOT request sent to GM (prototype)')">Request EOT</button></div>
+  return `<div class="card"><div class="ch"><div><h3>Contract time control</h3></div><button class="btn sm r" ${can("eot")?"":"disabled"} onclick="toast('EOT request sent to GM (prototype)')">Request EOT</button></div>
    <table><tbody>${rows.map(r=>`<tr><td>${r[0]}<div class="small">${r[1]}</div></td><td class="num">${r[2]}</td></tr>`).join("")}</tbody></table></div>`;
 }
 /* All files of a project, grouped by where they are attached — shown on Overview › Project files and on Documents */
@@ -1194,16 +1215,16 @@ function vSetupBody(p,isNew){
     <label class="f">Approved EOT (days)<input class="mono" type="number" min="0" value="${p.eot}" ${can("project")?"":"readonly"} onchange="setDate('${p.id}','eot',this.value)"></label><label class="f">Revised end (calculated)<input class="mono" readonly value="${fd(c.re)}"></label>
     <label class="f">Planned completion<input readonly value="${fd(p.planned)}"></label><label class="f">Forecast completion<input readonly value="${fd(p.forecast)}"></label></div>
     <div style="margin-top:12px">${canFin()?`<div class="f2"><label class="f">Contract value 🔒<input readonly class="mono" value="${p.value?thb(p.value):"—"}"></label><label class="f">LD rate 🔒<input readonly value="${esc(p.ld||"—")}"></label></div><div class="lock" style="margin-top:4px">Restricted — visible to PM, GM, CEO only</div>`:restricted("Contract value · LD rate")}</div></div>
-   <div class="card"><div class="ch"><div><h3>Import master files</h3></div><button class="btn pri sm r" ${ROLE==="PM"||ROLE==="GM"?"":"disabled"} onclick="toast('Revision 2 activated — actuals, daily tasks and baseline preserved')">Activate revision</button></div>
+   <div class="card"><div class="ch"><div><h3>Import master files</h3></div><button class="btn pri sm r" ${can("sched")?"":"disabled"} onclick="toast('Revision 2 activated — actuals, daily tasks and baseline preserved')">Activate revision</button></div>
     ${IMPORTS.map(i=>`<div class="att" style="display:flex;gap:10px;align-items:center"><span aria-hidden="true">📄</span><div style="flex:1"><div class="tt">${i.n}</div><div class="meta">${i.f}</div></div>${chip(i.st,i.c)}<button class="btn sm" onclick="toast('Upload → preview (diff) → confirm → activate')">Replace</button></div>`).join("")}
     <h3 style="font-size:14px;margin-top:8px">Schedule revision preview</h3>
     <div class="tw"><table><thead><tr><th>Task ID</th><th>Task</th><th>Change</th><th>Handling</th></tr></thead><tbody>${REVPREV.map(r=>`<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td>${chip(r[2],r[3])}</td><td class="small">${r[4]}</td></tr>`).join("")}</tbody></table></div>
     </div>
   </div>
   <div class="card" style="align-self:start"><div class="ch"><div><h3>Kick off gate</h3></div><span class="r">${chip(done+" / "+KICK.length,all?"c-g":"c-a")}</span></div>
-   ${KICK.map((k,i)=>`<label class="chk"><input type="checkbox" ${st[i]?"checked":""} ${ROLE==="PM"||ROLE==="GM"?"":"disabled"} onchange="(KSTATE['${p.id}']=KSTATE['${p.id}']||[])[${i}]=this.checked?1:0;render()"> ${k}</label>`).join("")}
-   <button class="btn pri" style="width:100%;margin-top:10px" ${all&&ROLE==="GM"?"":"disabled"} onclick="const q=P('${p.id}');q.stages[0]='gate';if(q.stage<1){q.stage=1;q.stages[1]='prog';}toast('Kick off gate verified by GM');render()">GM verify gate</button>
-   <p class="small" style="margin-top:6px">${!all?"Available when every item is checked":ROLE!=="GM"?"Only GM can verify the gate":"Ready for GM verification"}</p></div>
+   ${KICK.map((k,i)=>`<label class="chk"><input type="checkbox" ${st[i]?"checked":""} ${can("kick")?"":"disabled"} onchange="(KSTATE['${p.id}']=KSTATE['${p.id}']||[])[${i}]=this.checked?1:0;render()"> ${k}</label>`).join("")}
+   <button class="btn pri" style="width:100%;margin-top:10px" ${all&&can("gate")?"":"disabled"} onclick="const q=P('${p.id}');q.stages[0]='gate';if(q.stage<1){q.stage=1;q.stages[1]='prog';}toast('Kick off gate verified by GM');render()">GM verify gate</button>
+   <p class="small" style="margin-top:6px">${!all?"Available when every item is checked":!can("gate")?"No permission":"Ready for GM verification"}</p></div>
   </div>`;
 }
 
@@ -1236,7 +1257,7 @@ function vDocuments(){
     ${catChips(D,DS.p)}<div class="chips" role="group" aria-label="Filter documents" style="margin-bottom:10px">${Object.keys(docFilters).map(k=>`<button class="fc ${DS.f===k?"on":""}" aria-pressed="${DS.f===k}" onclick="DS.f='${k}';render()">${k}<b>${D.filter(docFilters[k]).length}</b></button>`).join("")}</div>
     ${docTable(DS.p)}
     <h3 style="font-size:14px;margin-top:18px">Generated automatically</h3>
-    <ul class="list">${auto.map(a=>`<li><span aria-hidden="true">↻</span><span>${a[0]} · <span class="notr">${esc(a[1])}</span></span><span class="r" style="display:flex;gap:6px;align-items:center">${chip(a[2],a[3])}${a[4]&&APPROVERS.includes(ROLE)?`<button class="btn pri sm" onclick="quickApprove('${DS.p}','${a[4]}')">✓ Approve</button><button class="btn sm" onclick="quickReturn('${DS.p}','${a[4]}')">Return</button>`:""}</span></li>`).join("")||`<li class="small">Nothing to remind</li>`}</ul></div>
+    <ul class="list">${auto.map(a=>`<li><span aria-hidden="true">↻</span><span>${a[0]} · <span class="notr">${esc(a[1])}</span></span><span class="r" style="display:flex;gap:6px;align-items:center">${chip(a[2],a[3])}${a[4]&&can("docApprove")?`<button class="btn pri sm" onclick="quickApprove('${DS.p}','${a[4]}')">✓ Approve</button><button class="btn sm" onclick="quickReturn('${DS.p}','${a[4]}')">Return</button>`:""}</span></li>`).join("")||`<li class="small">Nothing to remind</li>`}</ul></div>
    ${d?`<div class="card" style="align-self:start"><div class="ch"><div class="small mono notr">${esc(d.no)} · Rev. ${esc(d.rev)}</div><button class="btn sm r" ${dis("doc")} onclick="docForm('${DS.p}','${d.id}')">✎ Edit</button></div><h3 class="notr" style="font-size:18px;margin:4px 0 8px">${esc(d.title)}</h3>${chip(d.status,STATUS_C[d.status])}
     <dl class="kv" style="margin:14px 0"><dt>Category</dt><dd>${esc(catLabel(catOf(d)))}</dd><dt>Type</dt><dd>${esc(d.type)}</dd><dt>Technical owner</dt><dd class="notr">${esc(d.owner)||"—"}</dd><dt>Submission due</dt><dd class="mono">${fd(d.subDue)}</dd><dt>Actual submission</dt><dd class="mono">${fd(d.actSub)}</dd>
      <dt>Approval due</dt><dd class="mono">${fd(d.appDue)}</dd><dt>Actual approval</dt><dd class="mono">${fd(d.actApp)}</dd><dt>Linked task</dt><dd class="notr">${esc(d.task)||"—"}</dd>
@@ -1262,7 +1283,7 @@ function docForm(pid,id,cat){
     ["appBy","Approved by (blank = you)","text",d.appBy,{full:1}],["appLink","Approval evidence link (optional)","url",d.appLink,{full:1,ph:"https://… (signed transmittal / approval email)"}]],
    save:v=>{ const files=v.files||[]; delete v.files; const up=did=>{ if(files.length) setTimeout(()=>attAdd("doc:"+pid+":"+did,files),0); };
      if(v.no&&L.some(x=>x.no===v.no&&x.id!==id)) return "Doc no. already exists";
-     if(v.status==="Approved"&&d.status!=="Approved"&&!APPROVERS.includes(ROLE)) return "Only Admin, PM or GM can mark a document Approved";
+     if(v.status==="Approved"&&d.status!=="Approved"&&!can("docApprove")) return "Only Admin, PM or GM can mark a document Approved";
      if(v.status==="Approved"&&!v.appBy) v.appBy=USER||ROLE;
      if(v.status!=="Approved"){ v.appBy=d.status==="Approved"?"":v.appBy; }
      if(v.status==="Approved"&&!v.actApp) v.actApp=RD(); if(["Submitted","Under review"].includes(v.status)&&!v.actSub) v.actSub=RD();
@@ -1272,12 +1293,12 @@ function docForm(pid,id,cat){
 const APPROVERS=["Admin","PM","GM"];
 const nextRev = r => { r=String(r||"").trim()||"A"; return /^[A-Y]$/i.test(r)?String.fromCharCode(r.charCodeAt(0)+1):/^\d+$/.test(r)?String(+r+1):r+"+"; };
 function quickApprove(pid,id){ const d=(DOCS[pid]||[]).find(x=>x.id===id); if(!d) return;
-  if(!APPROVERS.includes(ROLE)){ toast("Only Admin, PM or GM can mark a document Approved"); return; }
+  if(!can("docApprove")){ toast("Only Admin, PM or GM can mark a document Approved"); return; }
   if(!confirm((LANG==="th"?"อนุมัติ ":"Approve ")+d.no+" · "+d.title+" (rev. "+d.rev+")?")) return;
   Object.assign(d,{status:"Approved",actApp:RD(),appBy:USER||ROLE}); d.hist=d.hist||[]; d.hist.push(["Approved · rev. "+d.rev+" · by "+d.appBy,RD(),who()]);
   DS.sel=d.id; render(); toast("Approved"); }
 function quickReturn(pid,id){ const d=(DOCS[pid]||[]).find(x=>x.id===id); if(!d) return;
-  if(!APPROVERS.includes(ROLE)){ toast("No permission"); return; }
+  if(!can("docApprove")){ toast("No permission"); return; }
   const why=prompt(LANG==="th"?"เหตุผลที่ส่งกลับแก้ไข":"Reason for returning (revise & resubmit)",""); if(why===null) return;
   d.status="Revise & resubmit"; d.hist=d.hist||[]; d.hist.push(["Revise & resubmit · rev. "+d.rev+(why?" · "+why:""),RD(),who()]);
   DS.sel=d.id; render(); toast("Returned for revision"); }
@@ -1388,7 +1409,7 @@ function dailyRows(mobile){
 const dailyStatusChip = () => DAILY.status==="Verified"?chip("Verified by PM","c-g"):DAILY.status==="Submitted"?chip("Pending PM verification","c-a"):chip("Draft","c-x");
 function submitDaily(){ if(!can("daily")){toast("Switch role to Engineer to submit");return;} if(!DAILY.tasks.length){toast("Add at least one daily task");return;} DAILY.status="Submitted"; toast("Submitted for PM verification"); render(); }
 function verifyDaily(){
-  if(ROLE!=="PM"&&ROLE!=="GM"){toast("Only PM can verify");return;}
+  if(!can("verify")){toast("No permission");return;}
   const p=P(ENG.p); if(p) p.yest=actual(p);
   DAILY.tasks.forEach(t=>{ (WBS[ENG.p]||[]).forEach(m=>{ const s=(m.subs||[]).find(x=>x.code===t.wbs); if(s) s.cum=Math.min(+s.scope||0,(+s.cum||0)+(+t.done||0)); }); });
   DAILY.status="Verified";
@@ -1413,13 +1434,13 @@ function vEngineering(){
      <ul class="list">${left.map(t=>`<li><span class="notr">${esc(t.name)}</span><span class="r mono small">${+(t.planned-t.done).toFixed(2)} ${esc(t.unit)} left</span></li>`).join("")||`<li class="small">Nothing carried forward</li>`}</ul></div>
     <div class="card"><div class="ch"><h3>PM verification</h3><span class="r">${dailyStatusChip()}</span></div>
      
-     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" ${DAILY.status==="Submitted"&&(ROLE==="PM"||ROLE==="GM")?"":"disabled"} onclick="verifyDaily()">Verify quantities</button>${DAILY.status==="Submitted"&&(ROLE==="PM"||ROLE==="GM")?`<button class="btn sm" onclick="DAILY.status='Draft';render();toast('Returned to engineer')">Return to draft</button>`:""}</div>
+     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" ${DAILY.status==="Submitted"&&can("verify")?"":"disabled"} onclick="verifyDaily()">Verify quantities</button>${DAILY.status==="Submitted"&&can("verify")?`<button class="btn sm" onclick="DAILY.status='Draft';render();toast('Returned to engineer')">Return to draft</button>`:""}</div>
      ${DAILY.status==="Submitted"&&ROLE!=="PM"&&ROLE!=="GM"?``:""}</div></div></div></div>`;
 }
 
 /* ======================= Project Scheduled Plan (MS Project baseline · Gantt) ======================= */
 const SCHED = {};   /* {projectId:[{id,lvl,name,start,finish,pct,pred}]} — summaries roll up from their child tasks */
-CAN.sched=["Admin","PM","GM"];
+
 const SC = {col:{},zoom:{},sel:{},win:{}};
 /* rows with outline info; summary start/finish/% roll up from their child tasks (duration-weighted) */
 function schedRows(pid){
@@ -1701,7 +1722,7 @@ function vActions(forceTasks){
    <div class="tw" style="margin-top:10px"><table><thead><tr><th>Issue</th><th>Impact</th><th>Owner</th><th>Due</th><th>Escalated to</th><th>Resolution / evidence</th><th></th></tr></thead><tbody>
    ${EXC.map(e=>{const l=escLevel(e);return `<tr class="ck" onclick="excForm('${e.id}')"><td><b class="notr">${esc(e.title)}</b><div class="small notr">${esc(pname(e.p))}</div></td><td class="small notr" style="max-width:220px">${esc(e.impact)}</td><td class="notr">${esc(e.owner)}</td><td class="mono">${fds(e.due)}</td>
     <td>${e.status==="Closed"?chip("Closed","c-g"):chip(l.t,l.c)}</td><td class="small">${e.status==="Pending verification"?chip("Pending verification","c-a")+" ":""}<span class="notr">${esc(e.res)||"—"}</span></td>
-    <td onclick="event.stopPropagation()">${e.status==="Open"?`<button class="btn sm" ${dis("task")} onclick="Object.assign(EXC.find(x=>x.id==='${e.id}'),{status:'Pending verification',upd:RD()});toast('Resolution submitted — waiting verification');render()">Resolve</button>`:e.status==="Pending verification"?`<button class="btn sm" ${ROLE==="PM"||ROLE==="GM"?"":"disabled"} onclick="Object.assign(EXC.find(x=>x.id==='${e.id}'),{status:'Closed',upd:RD()});toast('Verified and closed');render()">Verify</button>`:""}</td></tr>`}).join("")}
+    <td onclick="event.stopPropagation()">${e.status==="Open"?`<button class="btn sm" ${dis("task")} onclick="Object.assign(EXC.find(x=>x.id==='${e.id}'),{status:'Pending verification',upd:RD()});toast('Resolution submitted — waiting verification');render()">Resolve</button>`:e.status==="Pending verification"?`<button class="btn sm" ${can("verify")?"":"disabled"} onclick="Object.assign(EXC.find(x=>x.id==='${e.id}'),{status:'Closed',upd:RD()});toast('Verified and closed');render()">Verify</button>`:""}</td></tr>`}).join("")}
    ${EXC.length?"":`<tr><td colspan="7" class="empty">No open issues</td></tr>`}</tbody></table></div>`}</div>
    <div class="g" style="align-content:start">
     ${(()=>{const q=[];Object.keys(DAILYS).forEach(pid=>Object.values(DAILYS[pid]).forEach(d=>{ if(d.status==="Submitted") q.push(["Daily update",pname(pid)+" · "+fds(d.date),()=>0,`ENG.p='${pid}';ENG.d='${d.date}';go('engineering')`]); }));
@@ -1760,10 +1781,22 @@ function vReports(costOnly){
 }
 
 /* ======================= Settings ======================= */
+let SETTAB="general";
+function permToggle(a,lv,on){ if(LEVEL!=="Developer") return; const L=permOf(a).slice(), i=L.indexOf(lv);
+  if(on&&i<0) L.push(lv); if(!on&&i>=0) L.splice(i,1); SET.perms=Object.assign({},SET.perms||{},{[a]:L}); render(); }
+function permReset(){ if(LEVEL!=="Developer") return; if(!confirm(LL("Reset all access rights to the default?","คืนค่าสิทธิ์ทั้งหมดเป็นค่าเริ่มต้น?"))) return; delete SET.perms; render(); toast("Saved"); }
+function vPerms(){ const dev=LEVEL==="Developer", LV=Object.keys(LEVELS);
+  return `<div class="card"><div class="ch"><div><h3>${LL("Access rights","สิทธิ์การเข้าถึง")}</h3><div class="sub">${dev?LL("Tick what each level may do · saved for everyone","ติ๊กว่าแต่ละระดับทำอะไรได้บ้าง · บันทึกให้ทุกคนทันที"):LL("Only the Developer level can change access rights","เฉพาะระดับ Developer เท่านั้นที่แก้ไขสิทธิ์ได้")}</div></div>${dev?`<button class="btn sm r" onclick="permReset()">↺ ${LL("Reset to default","คืนค่าเริ่มต้น")}</button>`:""}</div>
+   <div class="tw" style="margin-top:10px"><table class="perm"><thead><tr><th>${LL("Permission","สิทธิ์")}</th>${LV.map(l=>`<th class="c${l===LEVEL?" pme":""}">${l}${l===LEVEL?`<div class="small">${LL("(you)","(คุณ)")}</div>`:""}</th>`).join("")}</tr></thead>
+   <tbody>${PERMS.map(([k,en,th])=>`<tr><td>${LANG==="th"?th:en}</td>${LV.map(l=>{ const on=l==="Developer"||permOf(k).includes(l);
+     return `<td class="c${l===LEVEL?" pme":""}"><input type="checkbox" aria-label="${esc(l)} · ${esc(en)}" ${on?"checked":""} ${dev&&l!=="Developer"?`onchange="permToggle('${k}','${l}',this.checked)"`:"disabled"}></td>`}).join("")}</tr>`).join("")}</tbody></table></div>
+   <p class="small" style="margin-top:10px">${LL("Developer always has every right. Without sign-in, anyone can pick a level at the top bar — rights become binding once Microsoft sign-in is on.","Developer มีทุกสิทธิ์เสมอ · ตอนนี้ยังไม่มีระบบ Login ใครก็เลือกระดับที่แถบด้านบนได้ สิทธิ์จะบังคับใช้จริงเมื่อเปิด Login ด้วยบัญชีบริษัท")}</p></div>`; }
 function vSettings(){
-  const cs=["Admin","GM"].includes(ROLE), ro=cs?"":"disabled";
+  const cs=can("settings"), ro=cs?"":"disabled";
+  const stab=`<div class="tabs" role="tablist" style="margin-bottom:14px">${[["general",LL("General","ทั่วไป")],["perms",LL("Access rights","สิทธิ์การเข้าถึง")]].map(([k,l])=>`<button class="${SETTAB===k?"on":""}" role="tab" aria-selected="${SETTAB===k}" onclick="SETTAB='${k}';render()">${l}</button>`).join("")}</div>`;
+  if(SETTAB==="perms") return `<div class="page"><div class="ph"><div><h1>Settings</h1></div></div>${stab}${vPerms()}</div>`;
   const inp=(k,l,t)=>k==="reportDate"?`<label class="f">${l}<input class="mono" type="date" value="${SET[k]}" onchange="SET.reportDate=this.value||localISO(new Date());RD_AUTO=SET.reportDate===localISO(new Date());render()"></label>`:`<label class="f">${l}<input class="mono" type="${t||"number"}" value="${SET[k]}" ${ro} onchange="SET['${k}']=${t?"this.value":"+this.value"};render()"></label>`;
-  return `<div class="page"><div class="ph"><div><h1>Settings</h1></div></div>
+  return `<div class="page"><div class="ph"><div><h1>Settings</h1></div></div>${stab}
   <div class="g c11"><div class="card"><h3>Language</h3>
     <div class="seg"><button class="${LANG==="en"?"on":""}" onclick="setLang('en')">English</button><button class="${LANG==="th"?"on":""}" onclick="setLang('th')">ภาษาไทย</button></div></div>
    <div class="card"><h3>Screen size</h3>
@@ -1779,7 +1812,7 @@ function vSettings(){
     <div style="display:flex;gap:8px;margin-top:10px"><input id="newOwner" class="notr" style="flex:1" placeholder="Name, e.g. Somchai K." onkeydown="if(event.key==='Enter')addOwner()"><button class="btn pri" ${dis("project")} onclick="addOwner()">Add</button></div></div>
    <div class="card"><h3>Data</h3>
     <p class="small">${PROJECTS.length} projects · ${Object.values(DOCS).reduce((s,l)=>s+l.length,0)} documents · ${Object.values(BUCKETS).reduce((s,l)=>s+l.reduce((a,b)=>a+b.pk.length,0),0)} PR/PO packages${LAST_SAVE?" · saved "+LAST_SAVE.toLocaleTimeString():""}</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" onclick="exportDB()">⬇ Export backup (.json)</button>${ROLE==="GM"?`<label class="btn" style="cursor:pointer">⬆ Import backup<input type="file" accept=".json,application/json" hidden onchange="importDB(this)"></label><button class="btn" style="color:var(--r-tx)" onclick="clearDB()">Clear all data</button>`:""}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" onclick="exportDB()">⬇ Export backup (.json)</button>${can("settings")?`<label class="btn" style="cursor:pointer">⬆ Import backup<input type="file" accept=".json,application/json" hidden onchange="importDB(this)"></label><button class="btn" style="color:var(--r-tx)" onclick="clearDB()">Clear all data</button>`:""}</div>
     
     <p class="small mono" style="margin-top:8px">McEnergy PCC v${APP_VERSION}</p></div>
    <div class="card"><h3>Schedule status (SPI)</h3><div class="f2"><label class="f">On track: SPI at least<input class="mono" type="number" step="0.01" value="${SET.spiGreen}" ${ro} onchange="SET.spiGreen=+this.value||0.95;render()"></label><label class="f">At risk: SPI at least<input class="mono" type="number" step="0.01" value="${SET.spiAmber}" ${ro} onchange="SET.spiAmber=+this.value||0.85;render()"></label></div></div>
@@ -1787,7 +1820,7 @@ function vSettings(){
     <div class="f2">${[["name",LL("Company name","ชื่อบริษัท")],["tax",LL("Tax ID","เลขประจำตัวผู้เสียภาษี")],["addr",LL("Address","ที่อยู่")],["phone",LL("Phone","โทรศัพท์")],["fax",LL("Fax","โทรสาร")],["email",LL("E-mail","อีเมล")]].map(([k,l])=>`<label class="f"${k==="addr"?' style="grid-column:1/-1"':""}>${l}<input class="notr" value="${esc(company()[k])}" ${cs?"":"disabled"} onchange="SET.company=Object.assign({},SET.company||{},{${k}:this.value});render()"></label>`).join("")}
      <label class="f">${LL("PO prefix","คำนำหน้าเลข PO")}<input class="mono" value="${esc(poPrefix())}" ${cs?"":"disabled"} onchange="SET.poPrefix=this.value.trim().toUpperCase()||'POMCE';render()"></label><label class="f">${LL("Next PO no.","เลข PO ถัดไป")}<input class="mono" readonly value="${esc(nextPONo())}"></label></div></div>
    <div class="card"><h3>BOQ approvers</h3>
-    <label class="f"><input class="notr" value="${esc(SET.approvers||"")}" ${ROLE==="GM"||ROLE==="Admin"?"":"readonly"} onchange="SET.approvers=this.value;render();toast('Saved')"></label>
+    <label class="f"><input class="notr" value="${esc(SET.approvers||"")}" ${can("settings")?"":"readonly"} onchange="SET.approvers=this.value;render();toast('Saved')"></label>
     </div>
    <div class="card"><h3>Report & countdown</h3><div class="f2">${inp("reportDate","Report date","date")}<span></span>${inp("bandGreen","Green band: more than (days)")}${inp("bandAmber","Red band: up to (days)")}</div></div>
    <div class="card"><h3>Escalation</h3><div class="f2">${inp("dueSoonDays","Owner reminder: due within (days)")}${inp("gmAfterDays","Escalate to GM: overdue more than (days)")}</div></div>
@@ -2175,7 +2208,7 @@ function prpoTab(pid){ const B=BUCKETS[pid]||[], rows=B.flatMap(b=>b.pk.map(k=>O
    → 4 approvers sign (any Disapproval goes back to step 1) → 5 Approved → create PR / PO ---------- */
 if(!SET.approvers) SET.approvers="P.เก่ง, P.โต";
 const BOQ_STEPS=[["Prepare BOQ","Project Engineer"],["Purchase fills prices","Purchase"],["Project checks price, qty, spec","Project Engineer"],["Final Cost","Purchase"],["Sign approval","Approvers"],["Approved → PR / PO","Purchase"]];
-CAN.boqPE=["Engineer","PM","GM"]; CAN.boqPU=["Procurement","GM"]; CAN.boqSign=["GM","CEO"];
+
 const BOQ_ROLE=["boqPE","boqPU","boqPE","boqPU","boqSign","po"];
 const approvers = () => { const a=String(SET.approvers||"").split(",").map(s=>s.trim()).filter(Boolean).slice(0,4); return a.length?a:["Approver"]; };
 /* BOQ money: line = qty × unit price − line discount (amount or %) · special discount (amount or %) · VAT 7% separate (ex) or included (in) */
@@ -2237,7 +2270,7 @@ function boqToPO(){ const b=boqOf(); if(!b||b.step!==5||b.bucket) return; if(!ca
   const bk={id:uid(),name:b.title,budget,boq:b.id,pk:b.items.map(x=>({id:uid(),boqItem:x.id,item:x.desc+(x.spec?" — "+x.spec:""),qty:(x.qty!=null?x.qty:"")+(x.unit?" "+x.unit:""),alloc:Math.round(boqLine(x)*f*100)/100,pr:"",po:"",poValue:null,status:"Pending",ros:"",conf:"",recv:"",task:"",owner:"",vendor:x.vendor||"",link:"",poDate:"",lead:null,warranty:"",wEnd:""}))};
   (BUCKETS[pid]=BUCKETS[pid]||[]).push(bk); b.bucket=bk.id; b.hist.push(["PR/PO created — "+bk.pk.length+" packages",RD(),who()]);
   BQ=null; PS.p=pid; PS.b=bk.id; PS.k=null; go("procurement"); render(); toast("PR/PO created"); }
-function boqDel(){ const b=boqOf(); if(!b) return; if(!can("boqPE")&&ROLE!=="GM"){ toast("No permission"); return; }
+function boqDel(){ const b=boqOf(); if(!b) return; if(!can("boqPE")){ toast("No permission"); return; }
   if(!confirm((LANG==="th"?"ลบ BOQ ":"Delete BOQ ")+b.title+"?")) return; const L=BOQS[BQ.pid]; L.splice(L.indexOf(b),1); attDrop0("boq:"+BQ.pid+":"+b.id); BQ=null; render(); toast("Deleted"); }
 function attDrop0(k){ (ATT[k]||[]).forEach(fileGone); delete ATT[k]; }
 function boqModal(){ const b=boqOf(); if(!b){ BQ=null; return ""; }
@@ -2286,7 +2319,7 @@ function boqModal(){ const b=boqOf(); if(!b){ BQ=null; return ""; }
       :`<p style="margin:6px 0"><b class="mono" style="font-size:20px">THB ${thb(b.final.total)}</b>${b.final.note?` · <span class="notr">${esc(b.final.note)}</span>`:""}</p>`}
      ${s>=4?`<div class="g k${Math.min(4,approvers().length)}" style="margin-top:10px">${approvers().map((a,i)=>{const g=b.sign&&b.sign[i];return `<div class="stat"><div class="small">Approver</div><div class="notr" style="font-weight:700;margin:2px 0 6px">${esc(a)}</div>${g?`${chip("Approved","c-g")}<div class="small notr" style="margin-top:4px">${esc(g.by)} · ${fds(g.date)}</div>`:s===4?`<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn pri sm" ${dis("boqSign")} onclick="boqSign(${i},1)">✓ Approve</button><button class="btn sm" style="color:var(--r-tx)" ${dis("boqSign")} onclick="boqSign(${i},0)">✕ Disapprove</button></div>`:chip("Approved","c-g")}</div>`}).join("")}</div>`:""}</div>`:""}
    ${s<5?`<label class="f" style="margin-top:12px">Comment (saved in history)<input id="bq-cm" class="notr" placeholder="${s===2?"Required when returning to Purchase":"Optional"}"></label>`:""}
-   <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center"><button class="btn" style="color:var(--r-tx)" ${can("boqPE")||ROLE==="GM"?"":"disabled"} onclick="boqDel()">🗑 Delete BOQ</button><span style="flex:1"></span>${act}</div>
+   <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center"><button class="btn" style="color:var(--r-tx)" ${can("boqPE")?"":"disabled"} onclick="boqDel()">🗑 Delete BOQ</button><span style="flex:1"></span>${act}</div>
    <h3 style="font-size:14px;margin-top:16px">History</h3><ul class="list">${b.hist.slice().reverse().map(h=>`<li><span class="mono small" style="width:56px;flex:none">${fds(h[1])}</span><span class="notr">${esc(h[0])}<div class="small">${esc(h[2]||"")}</div></span></li>`).join("")}</ul></div></div>`; }
 
 /* ======================= v1.1.0 — Purchase Order: running number + A4 PO document (print / PDF) ======================= */
