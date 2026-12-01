@@ -402,7 +402,7 @@ aside{overflow-y:auto}
 
 
 /* edit modal */
-.mdl{position:fixed;inset:0;background:rgba(14,34,54,.45);display:grid;place-items:center;z-index:60;padding:20px}
+.mdl.ask{z-index:80}.mdl{position:fixed;inset:0;background:rgba(14,34,54,.45);display:grid;place-items:center;z-index:60;padding:20px}
 .mdlc{background:#fff;border-radius:14px;padding:22px;width:min(640px,100%);max-height:90vh;overflow-y:auto;overflow-x:hidden;box-shadow:0 24px 60px rgba(0,0,0,.25)}
 .pipe{display:none!important}
 .tw .mini{grid-template-columns:auto 1fr 34px;text-align:left;margin-top:0;gap:2px 6px}
@@ -874,7 +874,7 @@ function showLogin(msg,noBtn){ const el=document.getElementById("login"); el.hid
   google.accounts.id.prompt(); }
 function hideLogin(){ document.getElementById("login").hidden=true; document.querySelector(".lbox").classList.remove("busy"); }
 function onCred(resp){ TOKEN=resp&&resp.credential; if(!TOKEN) return; tokSet(TOKEN); boot(); }
-async function signOut(){ if(!confirm(LANG==="th"?"ออกจากระบบ?":"Sign out?")) return;
+async function signOut(){ if(!await ask(LANG==="th"?"ออกจากระบบ?":"Sign out?")) return;
   try{ await syncNow(); }catch(e){}
   if(PWMODE){ try{ await api("logout"); }catch(e){} }
   tokSet(null); try{ google.accounts.id.disableAutoSelect(); }catch(e){} location.reload(); }
@@ -919,7 +919,7 @@ async function boot(){
 async function migrateLocal(){
   if(ROLE!=="GM") return; let loc=null; try{ loc=JSON.parse(localStorage.getItem(DBKEY)||"null"); }catch(e){}
   if(!loc||!Array.isArray(loc.PROJECTS)||!loc.PROJECTS.length) return;
-  if(!confirm((LANG==="th"?"ฐานข้อมูลกลางยังว่าง — อัปโหลดข้อมูลเดิมในเบราว์เซอร์นี้ (":"The shared database is empty — upload the data kept in this browser (")+loc.PROJECTS.length+(LANG==="th"?" โครงการ) ขึ้นฐานข้อมูลกลาง?":" projects) to the shared database?"))) return;
+  if(!await ask((LANG==="th"?"ฐานข้อมูลกลางยังว่าง — อัปโหลดข้อมูลเดิมในเบราว์เซอร์นี้ (":"The shared database is empty — upload the data kept in this browser (")+loc.PROJECTS.length+(LANG==="th"?" โครงการ) ขึ้นฐานข้อมูลกลาง?":" projects) to the shared database?"))) return;
   loadDB(loc); await uploadLocalFiles(null); render(); toast(LANG==="th"?"ย้ายข้อมูลขึ้นฐานข้อมูลกลางแล้ว":"Data moved to the shared database",4000); }
 /* files from v1.0.9 (kept in this browser's IndexedDB, or inside a backup .json) → Drive folder */
 async function uploadLocalFiles(F){ let n=0;
@@ -938,20 +938,35 @@ addEventListener("beforeunload",e=>{ if(BOOTED&&pendingOps().length){ syncNow();
 
 /* ---------- backup .json (download / restore) ---------- */
 function exportDB(){ const o=dbData(); const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:"application/json"})); a.download="pcc-data-"+RD()+".json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); toast("Backup downloaded"); }
-function importDB(inp){ const f=inp.files&&inp.files[0]; if(!f) return; inp.value="";
+async function importDB(inp){ const f=inp.files&&inp.files[0]; if(!f) return; inp.value="";
   if(!can("settings")){ toast("No permission"); return; }
   const r=new FileReader();
   r.onload=async()=>{ let o; try{ o=JSON.parse(r.result); if(!o||!Array.isArray(o.PROJECTS)) throw 0; }catch(e){ toast("Invalid backup file"); return; }
-    if(!confirm(LANG==="th"?"แทนที่ข้อมูลทั้งหมดในฐานข้อมูลกลาง (ทุกคนจะเห็น) ด้วยไฟล์นี้?":"Replace ALL data in the shared database (everyone sees it) with this file?")) return;
+    if(!await ask(LANG==="th"?"แทนที่ข้อมูลทั้งหมดในฐานข้อมูลกลาง (ทุกคนจะเห็น) ด้วยไฟล์นี้?":"Replace ALL data in the shared database (everyone sees it) with this file?")) return;
     loadDB(o); if(o.FILES) await uploadLocalFiles(o.FILES); render(); toast("Data imported"); };
   r.readAsText(f); }
-function clearDB(){ if(!can("settings")){ toast("No permission"); return; }
-  if(!confirm(LANG==="th"?"ลบข้อมูลทั้งหมดในฐานข้อมูลกลาง? ทุกคนจะไม่เห็นข้อมูลอีก (กู้คืนไม่ได้ ถ้าไม่มีไฟล์สำรอง)":"Delete ALL data in the shared database for everyone? (cannot be undone without a backup)")) return;
-  if(prompt(LANG==="th"?"พิมพ์ DELETE เพื่อยืนยัน":"Type DELETE to confirm","")!=="DELETE") return;
+async function clearDB(){ if(!can("settings")){ toast("No permission"); return; }
+  if(!await ask(LANG==="th"?"ลบข้อมูลทั้งหมดในฐานข้อมูลกลาง? ทุกคนจะไม่เห็นข้อมูลอีก (กู้คืนไม่ได้ ถ้าไม่มีไฟล์สำรอง)":"Delete ALL data in the shared database for everyone? (cannot be undone without a backup)")) return;
+  if(await askText(LANG==="th"?"พิมพ์ DELETE เพื่อยืนยัน":"Type DELETE to confirm","")!=="DELETE") return;
   loadDB({PROJECTS:[],OWNERS:{},DOCS:{},BUCKETS:{},WBS:{},MYTASKS:[],EXC:[],SPANS:[],KSTATE:{},DAILYS:{},SCHED:{},ATT:{},BOQS:{},SNAP:{}}); render(); toast("All data cleared"); }
 
 /* ---------- Generic form modal ---------- */
 let FM=null;
+/* in-app confirm / text box (instead of the browser's own pop-ups) */
+function ask(msg,o){ o=o||{}; return new Promise(res=>{ const d=document.createElement("div"); d.className="mdl ask";
+  const bad=o.danger!=null?!!o.danger:/^(ลบ|Delete|Remove)|ลบข้อมูล|ลบออก/.test(String(msg));
+  d.innerHTML=`<div class="mdlc" role="alertdialog" aria-modal="true" style="width:min(460px,100%)">
+   <h3 style="font-size:18px;margin:0 0 10px">${esc(o.title||(o.input?LL("Please fill in","กรุณากรอก"):LL("Please confirm","ยืนยัน")))}</h3>
+   <div style="white-space:pre-line;font-size:14.5px;line-height:1.6">${esc(msg)}</div>
+   ${o.input?`<input class="ask-in" type="text" value="${esc(o.def||"")}" style="width:100%;margin-top:12px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit">`:""}
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button class="btn" data-a="0">${esc(o.cancel||LL("Cancel","ยกเลิก"))}</button><button class="btn pri" data-a="1"${bad?' style="background:var(--r-tx);border-color:var(--r-tx)"':""}>${esc(o.ok||LL("OK","ตกลง"))}</button></div></div>`;
+  const no=o.input?null:false, val=()=>o.input?d.querySelector(".ask-in").value:true;
+  const done=v=>{ document.removeEventListener("keydown",kd,true); d.remove(); res(v); };
+  const kd=e=>{ if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); done(no); } else if(e.key==="Enter"&&!(e.target&&e.target.tagName==="BUTTON")){ e.preventDefault(); e.stopPropagation(); done(val()); } };
+  d.addEventListener("click",e=>{ if(e.target===d) return done(no); const b=e.target.closest("[data-a]"); if(b) done(b.dataset.a==="1"?val():no); });
+  document.addEventListener("keydown",kd,true); document.body.appendChild(d);
+  setTimeout(()=>{ const f=d.querySelector(".ask-in")||d.querySelector(".btn.pri"); if(f) f.focus(); },20); }); }
+const askText = (msg,def,o) => ask(msg,Object.assign({input:1,def:def||""},o||{}));
 function openForm(o){ FM=o; render(); setTimeout(()=>{ const el=document.querySelector(".mdlc input:not([readonly]),.mdlc select,.mdlc textarea"); if(el) el.focus(); },30); }
 function closeForm(){ FM=null; render(); }
 function formModal(){ if(!FM) return "";
@@ -968,10 +983,10 @@ function formModal(){ if(!FM) return "";
    <div style="display:flex;gap:8px;margin-top:18px">${FM.del?`<button class="btn" style="color:var(--r-tx)" onclick="formDel()">🗑 Delete</button>`:""}<span style="flex:1"></span><button class="btn${FM.cancelLabel?" notr":""}" onclick="${FM.onCancel?"formCancel()":"closeForm()"}">${FM.cancelLabel||"Cancel"}</button><button class="btn pri${FM.okLabel?" notr":""}" onclick="formSave()">${FM.okLabel||"Save"}</button></div>${FM.extra||""}</div></div>`; }
 function formCancel(){ const f=FM&&FM.onCancel; FM=null; render(); if(f) f(); }
 function formVals(){ const r={}; FM.fields.forEach(([k,,t])=>{ const el=document.getElementById("fm-"+k); if(!el) return; if(t==="file"){ r[k]=[...(el.files||[])]; return; } let v=el.value.trim(); if(t==="number") v=v===""?null:+v; r[k]=v; }); return r; }
-function formSave(){ const v=formVals();
+async function formSave(){ const v=formVals();
   for(const [k,l,,,o] of FM.fields) if(o&&o.req&&(v[k]===""||v[k]==null)){ toast(trText(l)+(LANG==="th"?" — จำเป็นต้องกรอก":" — required")); return; }
-  const err=FM.save(v); if(err){ toast(err); return; } FM=null; render(); toast("Saved"); }
-function formDel(){ if(!confirm(LANG==="th"?"ลบรายการนี้?":"Delete this item?")) return; FM.del(); FM=null; render(); toast("Deleted"); }
+  const f=FM, err=await f.save(v); if(err){ toast(err); return; } if(FM===f) FM=null; render(); toast("Saved"); }
+async function formDel(){ const f=FM; if(!f||!await ask(LANG==="th"?"ลบรายการนี้?":"Delete this item?",{danger:1})) return; if(await f.del()===false) return; if(FM===f) FM=null; render(); toast("Deleted"); }
 
 /* ---------- Calculations (§7) ---------- */
 const RD = () => SET.reportDate;
@@ -1246,10 +1261,10 @@ function saveEdit(id){
   if(document.getElementById("ed-value")){ p.value=v("value")===""?null:+v("value"); p.approved=v("approved")===""?null:+v("approved"); p.ld=v("ld"); p.spent=v("spent")===""?null:+v("spent"); }
   EDIT=null; if(isNew){ go("project/"+p.id+"/overview"); } render(); toast("Project saved");
 }
-function deleteProject(id){
+async function deleteProject(id){
   const p=P(id); if(!p) return;
   if(!can("project")){ toast("No permission"); return; }
-  if(!confirm((LANG==="th"?"ลบโครงการ ":"Delete project ")+p.name+(LANG==="th"?" พร้อมแผนงาน เอกสาร PR/PO WBS และอัปเดตรายวันทั้งหมด?\n\nกู้คืนไม่ได้ — ถ้าไม่แน่ใจ ให้ Export ไฟล์สำรองที่หน้าตั้งค่าก่อน":" with its schedule, documents, PR/PO, WBS and daily updates?\n\nThis cannot be undone — export a backup in Settings first if unsure."))) return;
+  if(!await ask((LANG==="th"?"ลบโครงการ ":"Delete project ")+p.name+(LANG==="th"?" พร้อมแผนงาน เอกสาร PR/PO WBS และอัปเดตรายวันทั้งหมด?\n\nกู้คืนไม่ได้ — ถ้าไม่แน่ใจ ให้ Export ไฟล์สำรองที่หน้าตั้งค่าก่อน":" with its schedule, documents, PR/PO, WBS and daily updates?\n\nThis cannot be undone — export a backup in Settings first if unsure."))) return;
   PROJECTS.splice(PROJECTS.indexOf(p),1); [DOCS,BUCKETS,WBS,DAILYS,KSTATE,SCHED,BOQS].forEach(o=>delete o[id]); attDrop(id);
   fillData(EXC,EXC.filter(e=>e.p!==id)); fillData(MYTASKS,MYTASKS.filter(t=>t.pid!==id)); fillData(SPANS,SPANS.filter(x=>x.p!==id));
   EDIT=null; go("projects"); render(); toast("Project deleted"); }
@@ -1408,19 +1423,19 @@ function docForm(pid,id,cat){
    del:id?()=>{ L.splice(L.indexOf(d),1); DS.sel=null; }:null}); }
 const APPROVERS=["Admin","PM","GM"];
 const nextRev = r => { r=String(r||"").trim()||"A"; return /^[A-Y]$/i.test(r)?String.fromCharCode(r.charCodeAt(0)+1):/^\d+$/.test(r)?String(+r+1):r+"+"; };
-function quickApprove(pid,id){ const d=(DOCS[pid]||[]).find(x=>x.id===id); if(!d) return;
+async function quickApprove(pid,id){ const d=(DOCS[pid]||[]).find(x=>x.id===id); if(!d) return;
   if(!can("docApprove")){ toast("Only Admin, PM or GM can mark a document Approved"); return; }
-  if(!confirm((LANG==="th"?"อนุมัติ ":"Approve ")+d.no+" · "+d.title+" (rev. "+d.rev+")?")) return;
+  if(!await ask((LANG==="th"?"อนุมัติ ":"Approve ")+d.no+" · "+d.title+" (rev. "+d.rev+")?")) return;
   Object.assign(d,{status:"Approved",actApp:RD(),appBy:USER||ROLE}); d.hist=d.hist||[]; d.hist.push(["Approved · rev. "+d.rev+" · by "+d.appBy,RD(),who()]);
   DS.sel=d.id; render(); toast("Approved"); }
-function quickReturn(pid,id){ const d=(DOCS[pid]||[]).find(x=>x.id===id); if(!d) return;
+async function quickReturn(pid,id){ const d=(DOCS[pid]||[]).find(x=>x.id===id); if(!d) return;
   if(!can("docApprove")){ toast("No permission"); return; }
-  const why=prompt(LANG==="th"?"เหตุผลที่ส่งกลับแก้ไข":"Reason for returning (revise & resubmit)",""); if(why===null) return;
+  const why=await askText(LANG==="th"?"เหตุผลที่ส่งกลับแก้ไข":"Reason for returning (revise & resubmit)",""); if(why===null) return;
   d.status="Revise & resubmit"; d.hist=d.hist||[]; d.hist.push(["Revise & resubmit · rev. "+d.rev+(why?" · "+why:""),RD(),who()]);
   DS.sel=d.id; render(); toast("Returned for revision"); }
-function newRev(pid,id){ const d=(DOCS[pid]||[]).find(x=>x.id===id); if(!d) return;
+async function newRev(pid,id){ const d=(DOCS[pid]||[]).find(x=>x.id===id); if(!d) return;
   const nr=nextRev(d.rev);
-  if(!confirm((LANG==="th"?"ส่ง rev. ":"Submit rev. ")+nr+"?")) return;
+  if(!await ask((LANG==="th"?"ส่ง rev. ":"Submit rev. ")+nr+"?")) return;
   Object.assign(d,{rev:nr,status:"Submitted",actSub:RD(),actApp:"",appBy:"",appLink:""}); d.hist=d.hist||[]; d.hist.push(["Submitted · rev. "+nr,RD(),who()]); render(); toast("Saved"); }
 
 /* ======================= S5 — Procurement ======================= */
@@ -1463,11 +1478,11 @@ function bucketForm(pid,id){
   openForm({title:id?"Edit PO bucket":"Add PO bucket",fields:[["name","Bucket / vendor","text",b.name,{req:1}],["budget","Approved budget (THB)","number",b.budget,{req:1}]],
    save:v=>{ const al=b.pk.reduce((s,k)=>s+(+k.alloc||0),0); if(id&&v.budget<al) return "Budget is lower than allocated packages";
      if(!id){ const n={id:uid(),name:v.name,budget:v.budget,pk:[]}; L.push(n); PS.p=pid; PS.b=n.id; } else Object.assign(b,v); },
-   del:id?()=>{ if(b.pk.length&&!confirm(LANG==="th"?"กลุ่มนี้มีรายการ PR/PO อยู่ จะลบทั้งหมด?":"This bucket has PR/PO packages — delete them too?")) return; L.splice(L.indexOf(b),1); PS.b=null; PS.k=null; (BOQS[pid]||[]).forEach(q=>{ if(q.bucket===id) delete q.bucket; }); }:null}); }
-function bucketDel(pid,id){ if(!can("po")) return; const L=BUCKETS[pid]||[], b=L.find(x=>x.id===id); if(!b) return;
+   del:id?async()=>{ if(b.pk.length&&!await ask(LANG==="th"?"กลุ่มนี้มีรายการ PR/PO อยู่ จะลบทั้งหมด?":"This bucket has PR/PO packages — delete them too?")) return false; L.splice(L.indexOf(b),1); PS.b=null; PS.k=null; (BOQS[pid]||[]).forEach(q=>{ if(q.bucket===id) delete q.bucket; }); }:null}); }
+async function bucketDel(pid,id){ if(!can("po")) return; const L=BUCKETS[pid]||[], b=L.find(x=>x.id===id); if(!b) return;
   const np=b.pk.length, no=(b.pos||[]).length;
   const msg=LANG==="th"?`ลบกลุ่มงบ "${b.name}"?`+(np||no?`\nจะลบ${np?` แพ็กเกจ PR/PO ${np} รายการ`:""}${no?` และใบ PO ${no} ใบ`:""} ไปด้วย`:""):`Delete PO bucket "${b.name}"?`+(np||no?`\nThis also deletes${np?` ${np} PR/PO package(s)`:""}${no?` and ${no} PO(s)`:""}.`:"");
-  if(!confirm(msg)) return; L.splice(L.indexOf(b),1); PS.b=null; PS.k=null; (BOQS[pid]||[]).forEach(q=>{ if(q.bucket===id) delete q.bucket; }); render(); toast(LL("Deleted","ลบแล้ว")); }
+  if(!await ask(msg)) return; L.splice(L.indexOf(b),1); PS.b=null; PS.k=null; (BOQS[pid]||[]).forEach(q=>{ if(q.bucket===id) delete q.bucket; }); render(); toast(LL("Deleted","ลบแล้ว")); }
 function pkForm(pid,bid,id){
   const b=(BUCKETS[pid]||[]).find(x=>x.id===bid); if(!b) return;
   const k=b.pk.find(x=>x.id===id)||{item:"",qty:"",alloc:null,pr:"",po:"",poValue:null,status:"Pending",ros:"",conf:"",recv:"",task:"",owner:"",vendor:"",link:"",poDate:"",lead:null,warranty:"",wEnd:""};
@@ -1628,12 +1643,12 @@ function schedWin(pid,span){
   const anchor=sel&&sel.start?sel.start:(RD()>=p0&&RD()<=p1?RD():p0);
   SC.win[pid]={span,start:addDays(anchor,-Math.round(span/7))}; render(); }
 function schedShift(pid,dir){ const w=SC.win[pid]; if(!w) return; w.start=addDays(w.start,dir*Math.round(w.span/2)); render(); }
-function schedDel(pid,i){ const L=SCHED[pid]; if(!L||!L[i]||!can("sched")) return;
-  if(!confirm(LANG==="th"?`ลบงาน "${L[i].name}"? (งานย่อยจะเลื่อนขึ้นหนึ่งระดับ)`:`Delete task "${L[i].name}"? (its sub-tasks move up one level)`)) return;
+async function schedDel(pid,i){ const L=SCHED[pid]; if(!L||!L[i]||!can("sched")) return;
+  if(!await ask(LANG==="th"?`ลบงาน "${L[i].name}"? (งานย่อยจะเลื่อนขึ้นหนึ่งระดับ)`:`Delete task "${L[i].name}"? (its sub-tasks move up one level)`)) return;
   const e=schedEnd(L,i); for(let j=i+1;j<e;j++) L[j].lvl=Math.max(0,L[j].lvl-1); L.splice(i,1); SC.sel[pid]=null; render(); toast("Deleted"); }
 function schedCollapse(pid,on){ schedRows(pid).forEach(t=>{ if(t.sum&&t.lvl>0) SC.col[t.id]=!!on; }); render(); }
-function schedApply(pid){ const p=P(pid), c=schedCalc(pid); if(!p||!c) return;
-  if(!confirm((LANG==="th"?"ตั้งความคืบหน้าตามแผน ":"Set planned progress ")+Math.round(c.plan)+"% · "+(LANG==="th"?"ความคืบหน้าจริง ":"actual progress ")+(Math.round(c.act*10)/10)+"%?")) return;
+async function schedApply(pid){ const p=P(pid), c=schedCalc(pid); if(!p||!c) return;
+  if(!await ask((LANG==="th"?"ตั้งความคืบหน้าตามแผน ":"Set planned progress ")+Math.round(c.plan)+"% · "+(LANG==="th"?"ความคืบหน้าจริง ":"actual progress ")+(Math.round(c.act*10)/10)+"%?")) return;
   p.plan=Math.round(c.plan); p.act=Math.round(c.act*10)/10; render(); toast("Saved"); }
 /* index just after the last sub-task of row i (where new children of i are inserted) */
 function schedEnd(L,i){ let j=i+1; while(j<L.length&&L[j].lvl>L[i].lvl) j++; return j; }
@@ -1658,14 +1673,14 @@ function schedSubForm(pid,i){
   let s=kids.length?addDays(kids[kids.length-1].finish,1):pr.start; if(s>pr.finish) s=pr.finish;
   openForm({title:"Add sub-task under: "+pr.name,fields:[["name","Task","text","",{req:1,full:1}],["start","Start","date",s,{req:1}],["finish","Finish","date",s,{req:1}],
     ["pct","% complete","number",Math.round(+pr.pct||0)],["pred","Predecessors","text","",{full:1,ph:"2, 4FS+5 days"}]],
-   save:v=>{ if(v.finish<v.start) return "End date must be after start date";
-     if((v.start<pr.start||v.finish>pr.finish)&&!confirm(LANG==="th"?`วันที่อยู่นอกช่วงของงานหลัก (${fd(pr.start)} – ${fd(pr.finish)}) งานหลักจะขยายตาม — ดำเนินการต่อ?`:`These dates are outside the parent task (${fd(pr.start)} – ${fd(pr.finish)}). The parent will stretch to fit — continue?`)) return "Cancelled";
+   save:async v=>{ if(v.finish<v.start) return "End date must be after start date";
+     if((v.start<pr.start||v.finish>pr.finish)&&!await ask(LANG==="th"?`วันที่อยู่นอกช่วงของงานหลัก (${fd(pr.start)} – ${fd(pr.finish)}) งานหลักจะขยายตาม — ดำเนินการต่อ?`:`These dates are outside the parent task (${fd(pr.start)} – ${fd(pr.finish)}). The parent will stretch to fit — continue?`)) return "Cancelled";
      L.splice(at,0,{id:uid(),lvl:pr.lvl+1,name:v.name,start:v.start,finish:v.finish,pct:Math.max(0,Math.min(100,+v.pct||0)),pred:v.pred}); SC.col[pr.id]=false; }}); }
 /* break row i into one sub-task per calendar day, ready to be renamed with that day's work */
-function schedSplitDays(pid,i){
+async function schedSplitDays(pid,i){
   const L=SCHED[pid], pr=schedRows(pid)[i]; if(!L||!pr||pr.dur<2) return;
   if(pr.dur>31){ toast(LANG==="th"?"แยกรายวันได้สูงสุด 31 วัน":"Split by day works for up to 31 days"); return; }
-  if(!confirm(LANG==="th"?`แยก "${pr.name}" เป็นงานรายวัน ${pr.dur} วัน (${fd(pr.start)} – ${fd(pr.finish)})?`:`Split "${pr.name}" into ${pr.dur} daily sub-tasks (${fd(pr.start)} – ${fd(pr.finish)})?`)) return;
+  if(!await ask(LANG==="th"?`แยก "${pr.name}" เป็นงานรายวัน ${pr.dur} วัน (${fd(pr.start)} – ${fd(pr.finish)})?`:`Split "${pr.name}" into ${pr.dur} daily sub-tasks (${fd(pr.start)} – ${fd(pr.finish)})?`)) return;
   const at=schedEnd(L,i), add=[];
   for(let d=0;d<pr.dur;d++){ const day=addDays(pr.start,d); add.push({id:uid(),lvl:pr.lvl+1,name:(LANG==="th"?"วันที่ ":"Day ")+(d+1)+" ("+fds(day)+")",start:day,finish:day,pct:Math.round(+pr.pct||0),pred:""}); }
   L.splice(at,0,...add); SC.col[pr.id]=false; SC.zoom[pid]=pr.id; render();
@@ -1676,7 +1691,7 @@ function parseDateAny(s,mdy){ s=String(s||"").trim().replace(/^[^\d]+\s+/,""); l
   if(y>2400) y-=543; if(!(mo>=1&&mo<=12&&d>=1&&d<=31)) return ""; return `${y}-${String(mo).padStart(2,"0")}-${String(d).padStart(2,"0")}`; }
 function schedPaste(pid){
   openForm({title:"Paste schedule from Excel",fields:[["rows","Copy the rows in Excel / MS Project (Task name, Start, Finish — Duration and % columns are fine) and paste here · Thai names are kept","textarea","",{full:1}],["mode","Mode","select","append",{opts:[["append","Add to the end"],["replace","Replace the whole schedule"]]}]],
-   save:v=>{ const out=[];
+   save:async v=>{ const out=[];
      const lines=v.rows.split(/\r?\n/).filter(l=>l.trim()), mdy=isMDY(lines.flatMap(l=>l.split("\t")));
      const DUR=/^\s*\d+(\.\d+)?\s*(edays?|days?|d|wks?|weeks?|w|hrs?|h|mons?|วัน)?\s*\??\s*$/i;
      lines.forEach(line=>{ const c=line.split("\t"); let lvl=null;
@@ -1689,7 +1704,7 @@ function schedPaste(pid){
        let pi=rest.findIndex(x=>/^\d{1,3}(\.\d+)?\s*%$/.test(x)); if(pi<0&&/^\d{1,3}(\.\d+)?$/.test(rest[0]||"")) pi=0;
        out.push({id:uid(),lvl:Math.min(5,Math.max(0,lvl)),name:nc.trim(),start:s,finish:f<s?s:f,pct:pi>=0?Math.max(0,Math.min(100,parseFloat(rest[pi])||0)):0,pred:pi>=0?(rest[pi+1]||""):""}); });
      if(!out.length) return "No valid rows — need Task, Start and Finish columns";
-     if(v.mode==="replace"){ if((SCHED[pid]||[]).length&&!confirm(LANG==="th"?"แทนที่แผนงานทั้งหมด?":"Replace the whole schedule?")) return "Cancelled"; SCHED[pid]=out; } else (SCHED[pid]=SCHED[pid]||[]).push(...out);
+     if(v.mode==="replace"){ if((SCHED[pid]||[]).length&&!await ask(LANG==="th"?"แทนที่แผนงานทั้งหมด?":"Replace the whole schedule?")) return "Cancelled"; SCHED[pid]=out; } else (SCHED[pid]=SCHED[pid]||[]).push(...out);
      setTimeout(()=>toast((LANG==="th"?"นำเข้า ":"Imported ")+out.length+(LANG==="th"?" งาน":" tasks")),1900); }}); }
 /* ---------- Import schedule from PDF (MS Project print) / MS Project XML / CSV ---------- */
 let IMP=null;   /* {pid,rows:[{lvl,name,start,finish,pct,pred}],src,mode} — preview before import */
@@ -1995,7 +2010,7 @@ function vSettings(){
 const OWN_COL=["#6C5CE7","#00A3A3","#E17055","#0984E3","#D63384","#2E9E5B","#F08C00","#5B6B7F"];
 function saveMe(){ USER=document.getElementById("myName").value.trim(); try{localStorage.setItem("pcc-user",USER)}catch(e){} setAvatar(); render(); toast("Saved"); }
 function addOwner(){ const el=document.getElementById("newOwner"), n=el.value.trim(); if(!n){ toast("Enter a name"); return; } const k=uid(); OWNERS[k]=[OWN_COL[Object.keys(OWNERS).length%OWN_COL.length],n]; render(); toast("Saved"); }
-function delOwner(k){ const used=PROJECTS.filter(p=>p.owner===k).length; if(used&&!confirm((LANG==="th"?"คนนี้ดูแล ":"This person manages ")+used+(LANG==="th"?" โครงการ ลบออก?":" project(s). Remove?"))) return; delete OWNERS[k]; render(); }
+async function delOwner(k){ const used=PROJECTS.filter(p=>p.owner===k).length; if(used&&!await ask((LANG==="th"?"คนนี้ดูแล ":"This person manages ")+used+(LANG==="th"?" โครงการ ลบออก?":" project(s). Remove?"))) return; delete OWNERS[k]; render(); }
 
 /* ---------- Export helper (CSV opens in Excel) ---------- */
 function exportCSV(name,rows){
@@ -2253,8 +2268,8 @@ async function attOpen(key,id,dl){ const a=(ATT[key]||[]).find(x=>x.id===id); if
   const u=URL.createObjectURL(b);
   if(w){ w.location.href=u; } else { const l=document.createElement("a"); l.href=u; l.download=a.name; l.click(); }
   setTimeout(()=>URL.revokeObjectURL(u),120000); }
-function attDel(key,id){ const L=ATT[key]||[], a=L.find(x=>x.id===id); if(!a) return;
-  if(!confirm((LANG==="th"?"ลบไฟล์ ":"Delete file ")+a.name+"?")) return;
+async function attDel(key,id){ const L=ATT[key]||[], a=L.find(x=>x.id===id); if(!a) return;
+  if(!await ask((LANG==="th"?"ลบไฟล์ ":"Delete file ")+a.name+"?")) return;
   L.splice(L.indexOf(a),1); if(!L.length) delete ATT[key]; fileGone(a); render(); toast("Deleted"); }
 function fileGone(a){ if(a.drive) api("trash",{fileId:a.drive}).catch(()=>{}); else if(!a.url) fDel(a.id); }
 /* file-type icon: coloured badge by extension (PDF, Excel, Word, PowerPoint, image, CAD, zip, video, link) */
@@ -2417,24 +2432,24 @@ function boqBack(){ const b=boqOf(); if(!b||!can("boqPE")) return; const cm=((do
 function boqFinal(){ const b=boqOf(); if(!b||!can("boqPU")) return; const t=document.getElementById("bq-ft"), nt=document.getElementById("bq-fn");
   const total=t&&t.value!==""?+t.value:boqTotal(b); if(!(total>0)){ toast("Final Cost must be more than 0"); return; }
   b.final={total,note:nt?nt.value.trim():""}; b.sign={}; boqLog(b,"Final Cost THB "+thb(total)+" — sent to "+approvers().join(" & ")+" for approval"); b.step=4; b.ret=false; render(); toast("Sent for approval"); }
-function boqSign(i,ok){ const b=boqOf(); if(!b||b.step!==4) return; if(!can("boqSign")){ toast("Only GM or CEO can sign"); return; }
+async function boqSign(i,ok){ const b=boqOf(); if(!b||b.step!==4) return; if(!can("boqSign")){ toast("Only GM or CEO can sign"); return; }
   const name=approvers()[i]; let note="";
-  if(!ok){ note=prompt((LANG==="th"?"เหตุผลที่ไม่อนุมัติ (":"Reason for disapproval (")+name+")",""); if(note===null) return; if(!note.trim()){ toast("A reason is required"); return; } }
-  else if(!confirm((LANG==="th"?"ลงนามอนุมัติในนาม ":"Sign approval as ")+name+" · THB "+thb(b.final.total)+"?")) return;
+  if(!ok){ note=await askText((LANG==="th"?"เหตุผลที่ไม่อนุมัติ (":"Reason for disapproval (")+name+")",""); if(note===null) return; if(!note.trim()){ toast("A reason is required"); return; } }
+  else if(!await ask((LANG==="th"?"ลงนามอนุมัติในนาม ":"Sign approval as ")+name+" · THB "+thb(b.final.total)+"?")) return;
   b.sign=b.sign||{};
   if(ok&&Object.values(b.sign).some(g=>g&&g.email&&g.email===(EMAIL||USER))){ toast(LANG==="th"?"คุณลงนามใน BOQ นี้แล้ว — ผู้อนุมัติแต่ละท่านต้องลงนามด้วยบัญชีของตัวเอง":"You have already signed this BOQ — each approver signs with their own account",5000); return; }
   if(!ok){ b.hist.push(["Disapproved by "+name+" · "+note.trim()+" — back to Purchase",RD(),who()]); b.sign={}; b.step=1; b.ret=true; render(); toast("Disapproved — back to Purchase"); return; }
   b.sign[i]={by:USER||ROLE,email:EMAIL||USER,date:RD()}; b.hist.push(["Approved by "+name,RD(),who()]);
   if(approvers().every((a,j)=>b.sign[j])){ b.step=5; b.hist.push(["Approved — ready for PR / PO",RD(),who()]); }
   render(); toast("Signed"); }
-function boqToPO(){ const b=boqOf(); if(!b||b.step!==5||b.bucket) return; if(!can("po")){ toast("Switch role to Procurement to create the PR/PO"); return; }
-  const pid=BQ.pid; if(!confirm(LANG==="th"?"สร้างกลุ่มงบ PO และรายการ PR/PO จาก BOQ นี้?":"Create a PO bucket and PR/PO packages from this BOQ?")) return;
+async function boqToPO(){ const b=boqOf(); if(!b||b.step!==5||b.bucket) return; if(!can("po")){ toast("Switch role to Procurement to create the PR/PO"); return; }
+  const pid=BQ.pid; if(!await ask(LANG==="th"?"สร้างกลุ่มงบ PO และรายการ PR/PO จาก BOQ นี้?":"Create a PO bucket and PR/PO packages from this BOQ?")) return;
   const budget=+b.final.total||boqTotal(b), sum=b.items.reduce((s,x)=>s+boqLine(x),0), f=sum>0?budget/sum:1;
   const bk={id:uid(),name:b.title,budget,boq:b.id,pk:b.items.map(x=>({id:uid(),boqItem:x.id,item:x.desc+(x.spec?" — "+x.spec:""),qty:(x.qty!=null?x.qty:"")+(x.unit?" "+x.unit:""),alloc:Math.round(boqLine(x)*f*100)/100,pr:"",po:"",poValue:null,status:"Pending",ros:"",conf:"",recv:"",task:"",owner:"",vendor:x.vendor||"",link:"",poDate:"",lead:null,warranty:"",wEnd:""}))};
   (BUCKETS[pid]=BUCKETS[pid]||[]).push(bk); b.bucket=bk.id; b.hist.push(["PR/PO created — "+bk.pk.length+" packages",RD(),who()]);
   BQ=null; PS.p=pid; PS.b=bk.id; PS.k=null; go("procurement"); render(); toast("PR/PO created"); }
-function boqDel(){ const b=boqOf(); if(!b) return; if(!can("boqPE")){ toast("No permission"); return; }
-  if(!confirm((LANG==="th"?"ลบ BOQ ":"Delete BOQ ")+b.title+"?")) return; const L=BOQS[BQ.pid]; L.splice(L.indexOf(b),1); attDrop0("boq:"+BQ.pid+":"+b.id); BQ=null; render(); toast("Deleted"); }
+async function boqDel(){ const b=boqOf(); if(!b) return; if(!can("boqPE")){ toast("No permission"); return; }
+  if(!await ask((LANG==="th"?"ลบ BOQ ":"Delete BOQ ")+b.title+"?")) return; const L=BOQS[BQ.pid]; L.splice(L.indexOf(b),1); attDrop0("boq:"+BQ.pid+":"+b.id); BQ=null; render(); toast("Deleted"); }
 function attDrop0(k){ (ATT[k]||[]).forEach(fileGone); delete ATT[k]; }
 function boqModal(){ const b=boqOf(); if(!b){ BQ=null; return ""; }
   const pid=BQ.pid, s=Math.min(b.step,5), eQ=s===0&&can("boqPE"), eP=s===1&&can("boqPU"), eM=eQ||eP, mine=can(BOQ_ROLE[s]), tot=boqTotal(b), k="boq:"+pid+":"+b.id, C=boqCalc(b), L=(en,th)=>LANG==="th"?th:en, ro=eM?"":"disabled";
@@ -2529,12 +2544,12 @@ function poVat(on,mode){ if(mode) POD.f.vatMode=mode; POD.f.vat=on?(POD.f.vatMod
 function poLineSet(i,k,v,num){ const l=POD&&POD.f.lines[i]; if(!l) return; l[k]=num?(v===""?null:+v):v; poRefresh(); }
 function poRefresh(){ if(!POD) return; const c=poCalc(POD.f), set=(id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=thb(v); };
   POD.f.lines.forEach((l,i)=>set("po-amt-"+i,boqLine(l))); set("po-sub",c.sub); set("po-net",c.net); set("po-vat",c.vat); set("po-grand",c.grand); }
-function poIssue(){ const f=POD.f, bk=(BUCKETS[POD.pid]||[]).find(x=>x.id===POD.bid); if(!bk) return;
+async function poIssue(){ const f=POD.f, bk=(BUCKETS[POD.pid]||[]).find(x=>x.id===POD.bid); if(!bk) return;
   if(!String(f.vendor||"").trim()){ toast(LL("Enter the vendor","กรอกชื่อผู้ขาย")); return; }
   if(!f.lines.length){ toast(LL("Select at least one package","เลือกแพ็กเกจอย่างน้อย 1 รายการ")); return; }
   if(f.lines.some(l=>!(+l.qty>0)||l.price==null||l.price==="")){ toast(LL("Every line needs quantity and unit price","ทุกบรรทัดต้องมีจำนวนและราคาต่อหน่วย")); return; }
   const no=nextPONo(f.date), c=poCalc(f), q=(BOQS[POD.pid]||[]).find(x=>x.id===bk.boq);
-  if(!confirm(LL("Issue ","ออก ")+no+" · "+f.vendor+" · THB "+thb(c.grand)+"?")) return;
+  if(!await ask(LL("Issue ","ออก ")+no+" · "+f.vendor+" · THB "+thb(c.grand)+"?")) return;
   const o=Object.assign({},f,{no,lines:f.lines.map(l=>Object.assign({},l)),pkIds:f.lines.map(l=>l.pk),by:USER||LEVEL||ROLE,at:new Date().toISOString(),boq:bk.boq||"",
     approvers:q&&q.sign?Object.keys(q.sign).map(i=>({name:approvers()[i]||"",by:q.sign[i].by,date:q.sign[i].date})):[]});
   (bk.pos=bk.pos||[]).push(o);
