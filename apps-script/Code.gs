@@ -72,6 +72,7 @@ function doPost(e) {
   try { req = JSON.parse(e.postData.contents); } catch (x) { return out({ error: "bad_request" }); }
   try {
     if (req.action === "login") return out(login_(req.email, req.password));
+    if (req.action === "loginGoogle") return out(loginGoogle_(req.credential));
     const u = LOGIN_MODE === "password" ? session_(req.token) : LOGIN_MODE === "google" ? auth(req.token) : noLoginUser_(req.user);
     if (!u) return out({ error: "auth" });
     if (u.error) return out(u);
@@ -139,12 +140,28 @@ function login_(email, pw) {
     const i = saved.indexOf(":"), salt = saved.slice(0, i);
     if (pwHash_(pw, salt) !== saved.slice(i + 1)) { cache.put(fk, String(fails + 1), 900); return { error: "bad_login" }; }
   }
-  const all = props.getProperties(), now = Date.now();
+  return newSession_(email, u, first ? "set password + sign in" : "sign in", first);
+}
+function newSession_(email, u, how, first) {
+  const props = PropertiesService.getScriptProperties(), all = props.getProperties(), now = Date.now();
   Object.keys(all).forEach(k => { if (k.indexOf("SS_") === 0) { try { if (JSON.parse(all[k]).exp < now) props.deleteProperty(k); } catch (x) { props.deleteProperty(k); } } });
   const token = Utilities.getUuid() + Utilities.getUuid();
   props.setProperty(tokenKey_(token), JSON.stringify({ e: email, exp: now + SESSION_DAYS * 864e5 }));
-  SpreadsheetApp.getActive().getSheetByName("Log").appendRow([new Date(), email, first ? "set password + sign in" : "sign in", ""]);
-  return { ok: true, token: token, user: u, first: first };
+  SpreadsheetApp.getActive().getSheetByName("Log").appendRow([new Date(), email, how, ""]);
+  return { ok: true, token: token, user: u, first: !!first };
+}
+/* "Sign in with Google": the Google ID token is checked with Google, then the email must be in the user list */
+function loginGoogle_(cred) {
+  const cid = PropertiesService.getScriptProperties().getProperty("CLIENT_ID");
+  if (!cid) return { error: "google_not_set" };
+  if (!cred) return { error: "bad_login" };
+  const r = UrlFetchApp.fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(cred), { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return { error: "bad_login" };
+  const t = JSON.parse(r.getContentText());
+  if (t.aud !== cid || String(t.email_verified) !== "true" || +t.exp * 1000 < Date.now()) return { error: "bad_login" };
+  const email = String(t.email).toLowerCase(), u = users_()[email];
+  if (!u) return { error: "not_registered", email: email };
+  return newSession_(email, u, "sign in (Google)", false);
 }
 function session_(token) {
   if (!token) return null;

@@ -526,6 +526,12 @@ table.hm tr.sel td.hmn{font-weight:700}
 .lbox img{width:64px;height:64px;border-radius:14px}
 .lbox h2{font-size:20px;line-height:1.3}
 #loginMsg{min-height:18px;color:var(--mut);font-size:13px}
+.lpills{display:none;gap:8px;margin:2px 0 4px}.lpills i{width:26px;height:12px;border-radius:9px;animation:lwave 1.1s ease-in-out infinite}
+.lbox.busy .lpills{display:flex}.lbox.busy #gbtn,.lbox.busy #loginSub{display:none}.lbox.busy #loginMsg{color:var(--ink);font-weight:600;font-size:15px}
+@keyframes lwave{0%,100%{transform:translateY(0);opacity:.55}40%{transform:translateY(-12px);opacity:1}}
+.lor{display:flex;align-items:center;gap:10px;width:100%;color:var(--mut);font-size:12px;margin:2px 0}.lor:before,.lor:after{content:"";height:1px;background:var(--line);flex:1}
+#gG{display:flex;justify-content:center;min-height:44px;width:100%}
+@media (prefers-reduced-motion:reduce){.lpills i{animation-duration:2.5s}}
 #role[hidden]{display:none}
 .sync{font-size:12px;color:var(--g-tx);white-space:nowrap}
 .sync.saving{color:var(--mut)} .sync.err,.sync.auth{color:var(--r-tx);font-weight:600}
@@ -556,7 +562,7 @@ table.hm tr.sel td.hmn{font-weight:700}
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div id="fmenu"></div>
-<div class="login" id="login" hidden><div class="lbox"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0iIzBFMjIzNiIvPjwvc3ZnPg==" id="loginLogo"><h2>McEnergy Project Control Center</h2><div class="small" id="loginSub">Sign in with your Google account</div><div id="gbtn"></div><div id="loginMsg"></div></div></div>
+<div class="login" id="login" hidden><div class="lbox"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0iIzBFMjIzNiIvPjwvc3ZnPg==" id="loginLogo"><div class="lpills" aria-hidden="true"><i style="background:#A25DDC"></i><i style="background:#579BFC;animation-delay:.12s"></i><i style="background:#FDAB3D;animation-delay:.24s"></i><i style="background:#0086C0;animation-delay:.36s"></i><i style="background:#00C875;animation-delay:.48s"></i></div><h2>McEnergy Project Control Center</h2><div class="small" id="loginSub">Sign in with your Google account</div><div id="gbtn"></div><div id="loginMsg"></div></div></div>
 <script>
 /* =====================================================================
    McEnergy Project Control Center — clickable prototype (index.html)
@@ -792,17 +798,41 @@ const LOGIN_ERR = {bad_login:["Wrong email or password","อีเมลหร�
   no_password:["No password yet — ask the Developer to set one for you","ยังไม่มีรหัสผ่าน — ให้ Developer ตั้งรหัสผ่านให้ก่อน"],weak_password:["Password must be at least 8 characters","รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร"],
   unknown_action:["The server is not updated yet — deploy the new Code.gs","ระบบหลังบ้านยังไม่ได้อัปเดต — ต้อง Deploy Code.gs เวอร์ชันใหม่ก่อน"]};
 const loginErr = c => { const m=LOGIN_ERR[c]; return m?(LANG==="th"?m[1]:m[0]):(LANG==="th"?"เข้าสู่ระบบไม่สำเร็จ: ":"Sign-in failed: ")+c; };
+function loginWait(on,who){ const b=document.querySelector(".lbox"); b.classList.toggle("busy",!!on);
+  document.getElementById("loginMsg").textContent=on?(LANG==="th"?"กำลังเข้าสู่ระบบ…":"Signing in…"):"";
+  let w=document.getElementById("lgWho"); if(!w){ w=document.createElement("div"); w.id="lgWho"; w.className="small"; document.getElementById("loginMsg").after(w); } w.textContent=on?(who||""):""; }
+/* after sign-in: the logo flies from the sign-in card to the sidebar, the dark screen fades away */
+function loginDone(){ const ov=document.getElementById("login"), src=document.getElementById("loginLogo");
+  const tg=[...document.querySelectorAll(".brand .logo-full,.brand .logo-ic")].find(e=>e.offsetParent);
+  const fin=()=>{ ov.hidden=true; ov.style.opacity=""; document.querySelector(".lbox").classList.remove("busy"); if(tg) tg.style.opacity=""; };
+  if(ov.hidden||!tg||!src.animate||matchMedia("(prefers-reduced-motion: reduce)").matches){ fin(); return; }
+  const a=src.getBoundingClientRect(), b=tg.getBoundingClientRect(), h=b.height, s=h/a.height;
+  const fly=src.cloneNode(); fly.removeAttribute("id"); Object.assign(fly.style,{position:"fixed",left:a.left+"px",top:a.top+"px",width:a.width+"px",height:a.height+"px",margin:0,zIndex:400,borderRadius:"14px",transformOrigin:"0 0",pointerEvents:"none"});
+  document.body.appendChild(fly); src.style.visibility="hidden"; tg.style.opacity="0";
+  ov.animate([{opacity:1},{opacity:0}],{duration:520,delay:120,easing:"ease",fill:"forwards"});
+  const anim=fly.animate([{transform:"translate(0,0) scale(1)"},{transform:`translate(${b.left-a.left}px,${b.top-a.top}px) scale(${s})`}],{duration:700,easing:"cubic-bezier(.65,0,.35,1)",fill:"forwards"});
+  anim.onfinish=()=>{ tg.style.transition="opacity .25s"; tg.style.opacity="1"; fly.animate([{opacity:1},{opacity:0}],{duration:260,fill:"forwards"}).onfinish=()=>{ fly.remove(); src.style.visibility=""; tg.style.transition=""; ov.hidden=true; ov.getAnimations().forEach(x=>x.cancel()); document.querySelector(".lbox").classList.remove("busy"); }; }; }
+function loginResult(j,who){ const m=document.getElementById("loginMsg");
+  if(j.error){ loginWait(false); m.textContent=j.error==="not_registered"?(LANG==="th"?"อีเมล "+(j.email||"")+" ยังไม่มีสิทธิ์ใช้งาน — ให้ Developer เพิ่มในรายชื่อก่อน":"The email "+(j.email||"")+" is not in the user list — ask the Developer"):loginErr(j.error);
+    const b=document.getElementById("lgBtn"); if(b) b.disabled=false; const p=document.getElementById("lgPass"); if(p){ p.value=""; p.focus(); } return; }
+  TOKEN=j.token; tokSet(TOKEN); if(j.first) setTimeout(()=>toast(LANG==="th"?"ตั้งรหัสผ่านแล้ว — ใช้รหัสนี้ทุกครั้งที่เข้าสู่ระบบ":"Password set — use it every time you sign in",6000),1800);
+  boot(); }
+async function gLogin(resp){ const cred=resp&&resp.credential; if(!cred) return; loginWait(true,"Google");
+  try{ const r=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify({action:"loginGoogle",credential:cred})}); loginResult(await r.json()); }
+  catch(x){ loginWait(false); document.getElementById("loginMsg").textContent=(LANG==="th"?"เชื่อมต่อไม่ได้: ":"Could not connect: ")+x.message; } }
+function gButton(n){ const el=document.getElementById("gG"); if(!el||!CONFIG.CLIENT_ID) return;
+  if(!window.google||!google.accounts||!google.accounts.id){ if((n||0)<50) setTimeout(()=>gButton((n||0)+1),300); else el.textContent=LANG==="th"?"โหลดปุ่ม Google ไม่ได้":"Google button could not load"; return; }
+  if(!GIS_INIT){ GIS_INIT=true; google.accounts.id.initialize({client_id:CONFIG.CLIENT_ID,callback:gLogin,auto_select:false,cancel_on_tap_outside:true}); }
+  google.accounts.id.renderButton(el,{theme:"outline",size:"large",text:"signin_with",shape:"pill",locale:LANG,width:Math.min(320,el.clientWidth||320)}); }
 async function pwLogin(ev){ if(ev) ev.preventDefault(); const e=document.getElementById("lgEmail"), p=document.getElementById("lgPass"), b=document.getElementById("lgBtn"), m=document.getElementById("loginMsg");
   if(!e.value.trim()||!p.value){ m.textContent=LANG==="th"?"กรอกอีเมลและรหัสผ่าน":"Enter email and password"; return; }
-  b.disabled=true; m.textContent=LANG==="th"?"กำลังเข้าสู่ระบบ…":"Signing in…";
+  b.disabled=true; loginWait(true,e.value.trim());
   try{ const r=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify({action:"login",email:e.value.trim(),password:p.value})}); const j=await r.json();
-    if(j.error){ m.textContent=loginErr(j.error); b.disabled=false; p.value=""; p.focus(); return; }
-    TOKEN=j.token; tokSet(TOKEN); try{ localStorage.setItem("pcc-email",e.value.trim()); }catch(x){} p.value="";
-    if(j.first) setTimeout(()=>toast(LANG==="th"?"ตั้งรหัสผ่านแล้ว — ใช้รหัสนี้ทุกครั้งที่เข้าสู่ระบบ":"Password set — use it every time you sign in",6000),1500);
-    boot(); }
-  catch(x){ m.textContent=(LANG==="th"?"เชื่อมต่อไม่ได้: ":"Could not connect: ")+x.message; b.disabled=false; } }
+    if(!j.error){ try{ localStorage.setItem("pcc-email",e.value.trim()); }catch(x){} p.value=""; }
+    loginResult(j); }
+  catch(x){ loginWait(false); m.textContent=(LANG==="th"?"เชื่อมต่อไม่ได้: ":"Could not connect: ")+x.message; b.disabled=false; } }
 function pwForm(){ let em=""; try{ em=localStorage.getItem("pcc-email")||""; }catch(e){}
-  return `<form onsubmit="pwLogin(event)" style="width:100%;display:flex;flex-direction:column;gap:10px;text-align:left">
+  return `${CONFIG.CLIENT_ID?`<div id="gG"></div><div class="lor">${LANG==="th"?"หรือ":"or"}</div>`:""}<form onsubmit="pwLogin(event)" style="width:100%;display:flex;flex-direction:column;gap:10px;text-align:left">
    <label class="f">${LANG==="th"?"อีเมล":"Email"}<input id="lgEmail" type="email" autocomplete="username" value="${esc(em)}" required></label>
    <label class="f">${LANG==="th"?"รหัสผ่าน":"Password"}<input id="lgPass" type="password" autocomplete="current-password" required></label>
    <button id="lgBtn" class="btn pri" type="submit" style="justify-content:center;padding:10px">${LANG==="th"?"เข้าสู่ระบบ":"Sign in"}</button></form>
@@ -810,27 +840,28 @@ function pwForm(){ let em=""; try{ em=localStorage.getItem("pcc-email")||""; }ca
 function showLogin(msg,noBtn){ const el=document.getElementById("login"); el.hidden=false; document.getElementById("loginMsg").textContent=msg||"";
   if(noBtn) return;
   if(PWMODE){ document.getElementById("loginSub").textContent=LANG==="th"?"เข้าสู่ระบบด้วยอีเมลและรหัสผ่าน":"Sign in with your email and password";
-    const g=document.getElementById("gbtn"); if(!g.querySelector("#lgEmail")) g.innerHTML=pwForm(); setTimeout(()=>{ const a=document.getElementById(document.getElementById("lgEmail").value?"lgPass":"lgEmail"); if(a) a.focus(); },50); return; }
+    const g=document.getElementById("gbtn"); if(!g.querySelector("#lgEmail")){ g.innerHTML=pwForm(); gButton(); } setTimeout(()=>{ const a=document.getElementById(document.getElementById("lgEmail").value?"lgPass":"lgEmail"); if(a) a.focus(); },50); return; }
   if(!window.google||!google.accounts||!google.accounts.id){ setTimeout(()=>showLogin(msg),300); return; }
   if(!GIS_INIT){ GIS_INIT=true; google.accounts.id.initialize({client_id:CONFIG.CLIENT_ID,callback:onCred,auto_select:true,cancel_on_tap_outside:false}); }
   google.accounts.id.renderButton(document.getElementById("gbtn"),{theme:"filled_blue",size:"large",text:"signin_with",shape:"pill",locale:LANG});
   google.accounts.id.prompt(); }
-function hideLogin(){ document.getElementById("login").hidden=true; }
+function hideLogin(){ document.getElementById("login").hidden=true; document.querySelector(".lbox").classList.remove("busy"); }
 function onCred(resp){ TOKEN=resp&&resp.credential; if(!TOKEN) return; tokSet(TOKEN); boot(); }
 async function signOut(){ if(!confirm(LANG==="th"?"ออกจากระบบ?":"Sign out?")) return;
   try{ await syncNow(); }catch(e){}
   if(PWMODE){ try{ await api("logout"); }catch(e){} }
   tokSet(null); try{ google.accounts.id.disableAutoSelect(); }catch(e){} location.reload(); }
 async function boot(){
-  document.getElementById("loginMsg").textContent=LANG==="th"?"กำลังโหลดข้อมูล…":"Loading data…";
+  if(PWMODE){ let em=""; try{ em=localStorage.getItem("pcc-email")||""; }catch(e){} if(!document.querySelector(".lbox").classList.contains("busy")) loginWait(true,em); }
+  else document.getElementById("loginMsg").textContent=LANG==="th"?"กำลังโหลดข้อมูล…":"Loading data…";
   if(BOOTED){ hideLogin(); await syncNow(); pull(false); return; }   /* signed in again after the token expired: keep unsaved work */
   let r;
   try{ r=await api("load",{since:0}); }
-  catch(e){ if(e.message==="auth") return; const d=e.data||{};
+  catch(e){ if(PWMODE){ document.querySelector(".lbox").classList.remove("busy"); const w=document.getElementById("lgWho"); if(w) w.textContent=""; } if(e.message==="auth") return; const d=e.data||{};
     if(e.message==="not_registered"){ TOKEN=null; tokSet(null); try{ google.accounts.id.disableAutoSelect(); }catch(x){}
       showLogin((LANG==="th"?"อีเมล ":"The email ")+(d.email||"")+(LANG==="th"?" ยังไม่มีสิทธิ์ใช้งาน — ให้ GM เพิ่มในชีต Users แล้วเข้าสู่ระบบอีกครั้ง":" is not registered — ask the GM to add it to the Users sheet, then sign in again")); return; }
     showLogin((LANG==="th"?"เชื่อมต่อฐานข้อมูลไม่ได้: ":"Could not reach the database: ")+e.message); return; }
-  hideLogin(); BOOTED=true; applyLoad(r,true);
+  BOOTED=true; applyLoad(r,true); if(PWMODE) loginDone(); else hideLogin();
   if(!(r.keys||[]).length) await migrateLocal();
   setInterval(()=>{ if(document.visibilityState==="visible") pull(false); },45000);
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") pull(false); else syncNow(); });
