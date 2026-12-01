@@ -155,17 +155,25 @@ function newSession_(email, u, how, first) {
 }
 /* "Sign in with Google": the Google ID token is checked with Google, then the email must be in the user list */
 function loginGoogle_(cred) {
-  const cid = PropertiesService.getScriptProperties().getProperty("CLIENT_ID");
-  if (!cid) return { error: "google_not_set" };
+  /* the Client ID may be pasted with spaces, quotes or a new line — clean it; several IDs may be separated by commas */
+  const cids = String(PropertiesService.getScriptProperties().getProperty("CLIENT_ID") || "").split(",").map(x => x.replace(/["'\s]/g, "")).filter(String);
+  if (!cids.length) return { error: "google_not_set" };
   if (!cred) return { error: "bad_login" };
   const r = UrlFetchApp.fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(cred), { muteHttpExceptions: true });
-  if (r.getResponseCode() !== 200) return { error: "bad_login" };
-  const t = JSON.parse(r.getContentText());
-  if (t.aud !== cid || String(t.email_verified) !== "true" || +t.exp * 1000 < Date.now()) return { error: "bad_login" };
+  if (r.getResponseCode() !== 200) return gFail_("", "google_token", "Google did not accept the sign-in (" + r.getResponseCode() + ")");
+  const t = JSON.parse(r.getContentText()), who = String(t.email || "").toLowerCase();
+  if (cids.indexOf(t.aud) < 0) return gFail_(who, "google_client", "Client ID in Script properties does not match the web app (" + String(t.aud).slice(0, 14) + "…)");
+  if (String(t.email_verified) !== "true") return gFail_(who, "google_unverified", "Google email not verified");
+  if (+t.exp * 1000 < Date.now()) return gFail_(who, "google_expired", "Google sign-in expired");
   const email = String(t.email).toLowerCase(); let u = users_()[email], first = false;
   if (!u) { u = addViewer_(email, String(t.name || "").trim() || email.split("@")[0]); first = true; }   // first Google sign-in: added as Viewer
   const res = newSession_(email, u, first ? "first sign in (Google) · added as Viewer" : "sign in (Google)", false);
   res.viewer = first; return res;
+}
+/* a refused Google sign-in is written to the Log sheet so the cause can be seen */
+function gFail_(email, code, why) {
+  try { SpreadsheetApp.getActive().getSheetByName("Log").appendRow([new Date(), email || "(Google)", "sign in refused: " + why, ""]); } catch (x) {}
+  return { error: code };
 }
 function session_(token) {
   if (!token) return null;

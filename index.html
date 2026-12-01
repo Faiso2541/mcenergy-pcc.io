@@ -529,6 +529,7 @@ table.hm tr.sel td.hmn{font-weight:700}
 .lpills{display:none;gap:8px;margin:2px 0 4px}.lpills i{width:26px;height:12px;border-radius:9px;animation:lwave 1.1s ease-in-out infinite}
 .lbox.busy .lpills{display:flex}.lbox.busy #gbtn,.lbox.busy #loginSub{display:none}.lbox.busy #loginMsg{color:var(--ink);font-weight:600;font-size:15px}
 @keyframes lwave{0%,100%{transform:translateY(0);opacity:.55}40%{transform:translateY(-12px);opacity:1}}
+#lgPw{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}#lgPw[hidden]{display:none}
 .lor{display:flex;align-items:center;gap:10px;width:100%;color:var(--mut);font-size:12px;margin:2px 0}.lor:before,.lor:after{content:"";height:1px;background:var(--line);flex:1}
 #gG{display:flex;justify-content:center;min-height:44px;width:100%}
 @media (prefers-reduced-motion:reduce){.lpills i{animation-duration:2.5s}}
@@ -796,7 +797,12 @@ const tokGet = () => { try{ return PWMODE?localStorage.getItem("pcc-sess"):sessi
 const tokSet = t => { try{ if(PWMODE){ t?localStorage.setItem("pcc-sess",t):localStorage.removeItem("pcc-sess"); } else { t?sessionStorage.setItem("pcc-tok",t):sessionStorage.removeItem("pcc-tok"); } }catch(e){} };
 const LOGIN_ERR = {bad_login:["Wrong email or password","อีเมลหรือรหัสผ่านไม่ถูกต้อง"],locked:["Too many attempts — try again in 15 minutes","ใส่ผิดหลายครั้ง — ลองใหม่ในอีก 15 นาที"],
   no_password:["No password yet — ask the Developer to set one for you","ยังไม่มีรหัสผ่าน — ให้ Developer ตั้งรหัสผ่านให้ก่อน"],weak_password:["Password must be at least 8 characters","รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร"],
-  unknown_action:["The server is not updated yet — deploy the new Code.gs","ระบบหลังบ้านยังไม่ได้อัปเดต — ต้อง Deploy Code.gs เวอร์ชันใหม่ก่อน"]};
+  unknown_action:["The server is not updated yet — deploy the new Code.gs","ระบบหลังบ้านยังไม่ได้อัปเดต — ต้อง Deploy Code.gs เวอร์ชันใหม่ก่อน"],
+  google_not_set:["Google sign-in is not set up — add CLIENT_ID in Script properties","ยังไม่ได้ตั้งค่าเข้าด้วย Google — ต้องเพิ่ม CLIENT_ID ใน Script properties"],
+  google_client:["Google sign-in: the Client ID in Script properties does not match this web app","เข้าด้วย Google ไม่สำเร็จ: Client ID ใน Script properties ไม่ตรงกับเว็บ"],
+  google_token:["Google did not accept the sign-in — try again","Google ไม่รับการเข้าสู่ระบบ — ลองกดใหม่อีกครั้ง"],
+  google_unverified:["This Google email is not verified","อีเมล Google นี้ยังไม่ได้ยืนยัน"],
+  google_expired:["The Google sign-in expired — try again","การเข้าด้วย Google หมดเวลา — ลองกดใหม่อีกครั้ง"]};
 const loginErr = c => { const m=LOGIN_ERR[c]; return m?(LANG==="th"?m[1]:m[0]):(LANG==="th"?"เข้าสู่ระบบไม่สำเร็จ: ":"Sign-in failed: ")+c; };
 function loginWait(on,who){ const b=document.querySelector(".lbox"); b.classList.toggle("busy",!!on);
   document.getElementById("loginMsg").textContent=on?(LANG==="th"?"กำลังเข้าสู่ระบบ…":"Signing in…"):"";
@@ -815,10 +821,10 @@ function loginDone(){ const ov=document.getElementById("login"), src=document.ge
 function loginResult(j,who){ const m=document.getElementById("loginMsg");
   if(j.error){ loginWait(false); m.textContent=j.error==="not_registered"?(LANG==="th"?"อีเมล "+(j.email||"")+" ยังไม่มีสิทธิ์ใช้งาน — ให้ Developer เพิ่มในรายชื่อก่อน":"The email "+(j.email||"")+" is not in the user list — ask the Developer"):loginErr(j.error);
     const b=document.getElementById("lgBtn"); if(b) b.disabled=false; const p=document.getElementById("lgPass"); if(p){ p.value=""; p.focus(); } return; }
-  TOKEN=j.token; tokSet(TOKEN); if(j.viewer) setTimeout(()=>toast(LANG==="th"?"ยินดีต้อนรับ — ตอนนี้คุณดูข้อมูลได้อย่างเดียว ให้ Developer กำหนดสิทธิ์เพิ่ม":"Welcome — you can view only until the Developer gives you more rights",8000),1800); if(j.first) setTimeout(()=>toast(LANG==="th"?"ตั้งรหัสผ่านแล้ว — ใช้รหัสนี้ทุกครั้งที่เข้าสู่ระบบ":"Password set — use it every time you sign in",6000),1800);
+  TOKEN=j.token; tokSet(TOKEN); try{ localStorage.setItem("pcc-via",who==="Google"?"google":"pw"); }catch(x){} if(j.viewer) setTimeout(()=>toast(LANG==="th"?"ยินดีต้อนรับ — ตอนนี้คุณดูข้อมูลได้อย่างเดียว ให้ Developer กำหนดสิทธิ์เพิ่ม":"Welcome — you can view only until the Developer gives you more rights",8000),1800); if(j.first) setTimeout(()=>toast(LANG==="th"?"ตั้งรหัสผ่านแล้ว — ใช้รหัสนี้ทุกครั้งที่เข้าสู่ระบบ":"Password set — use it every time you sign in",6000),1800);
   boot(); }
 async function gLogin(resp){ const cred=resp&&resp.credential; if(!cred) return; loginWait(true,"Google");
-  try{ const r=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify({action:"loginGoogle",credential:cred})}); loginResult(await r.json()); }
+  try{ const r=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify({action:"loginGoogle",credential:cred})}); loginResult(await r.json(),"Google"); }
   catch(x){ loginWait(false); document.getElementById("loginMsg").textContent=(LANG==="th"?"เชื่อมต่อไม่ได้: ":"Could not connect: ")+x.message; } }
 function gButton(n){ const el=document.getElementById("gG"); if(!el||!CONFIG.CLIENT_ID) return;
   if(!window.google||!google.accounts||!google.accounts.id){ if((n||0)<50) setTimeout(()=>gButton((n||0)+1),300); else el.textContent=LANG==="th"?"โหลดปุ่ม Google ไม่ได้":"Google button could not load"; return; }
@@ -831,12 +837,14 @@ async function pwLogin(ev){ if(ev) ev.preventDefault(); const e=document.getElem
     if(!j.error){ try{ localStorage.setItem("pcc-email",e.value.trim()); }catch(x){} p.value=""; }
     loginResult(j); }
   catch(x){ loginWait(false); m.textContent=(LANG==="th"?"เชื่อมต่อไม่ได้: ":"Could not connect: ")+x.message; b.disabled=false; } }
-function pwForm(){ let em=""; try{ em=localStorage.getItem("pcc-email")||""; }catch(e){}
-  return `${CONFIG.CLIENT_ID?`<div id="gG"></div><div class="lor">${LANG==="th"?"หรือใช้อีเมลและรหัสผ่าน":"or use email and password"}</div>`:""}<form onsubmit="pwLogin(event)" style="width:100%;display:flex;flex-direction:column;gap:10px;text-align:left">
+/* after a Google sign-in on this browser the email/password form is hidden — "use email and password" brings it back */
+function showPwForm(){ const f=document.getElementById("lgPw"), l=document.getElementById("lgPwLink"); if(f) f.hidden=false; if(l) l.hidden=true; const e=document.getElementById("lgEmail"); if(e) e.focus(); }
+function pwForm(){ let em="", gOnly=false; try{ em=localStorage.getItem("pcc-email")||""; gOnly=!!CONFIG.CLIENT_ID&&localStorage.getItem("pcc-via")==="google"; }catch(e){}
+  return `${CONFIG.CLIENT_ID?`<div id="gG"></div>${gOnly?`<a id="lgPwLink" class="small" href="#" onclick="showPwForm();return false" style="margin-top:4px">${LANG==="th"?"ใช้อีเมลและรหัสผ่านแทน":"Use email and password instead"}</a>`:""}`:""}<div id="lgPw" ${gOnly?"hidden":""}>${CONFIG.CLIENT_ID?`<div class="lor">${LANG==="th"?"หรือใช้อีเมลและรหัสผ่าน":"or use email and password"}</div>`:""}<form onsubmit="pwLogin(event)" style="width:100%;display:flex;flex-direction:column;gap:10px;text-align:left">
    <label class="f">${LANG==="th"?"อีเมล หรือ ชื่อผู้ใช้":"Email or user name"}<input id="lgEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(em)}" required></label>
    <label class="f">${LANG==="th"?"รหัสผ่าน":"Password"}<input id="lgPass" type="password" autocomplete="current-password" required></label>
    <button id="lgBtn" class="btn ${CONFIG.CLIENT_ID?"":"pri"}" type="submit" style="justify-content:center;padding:10px;${CONFIG.CLIENT_ID?"color:var(--pri);border-color:var(--pri)":""}">${LANG==="th"?"เข้าสู่ระบบ":"Sign in"}</button></form>
-   <div class="small">${LANG==="th"?"ลืมรหัสผ่าน? ติดต่อ Developer เพื่อตั้งรหัสใหม่":"Forgot the password? Ask the Developer to reset it"}</div>`; }
+   <div class="small">${LANG==="th"?"ลืมรหัสผ่าน? ติดต่อ Developer เพื่อตั้งรหัสใหม่":"Forgot the password? Ask the Developer to reset it"}</div></div>`; }
 function showLogin(msg,noBtn){ const el=document.getElementById("login"); el.hidden=false; document.getElementById("loginMsg").textContent=msg||"";
   if(noBtn) return;
   if(PWMODE){ document.getElementById("loginSub").textContent=CONFIG.CLIENT_ID?(LANG==="th"?"เข้าสู่ระบบด้วยบัญชีของคุณ":"Sign in with your account"):(LANG==="th"?"เข้าสู่ระบบด้วยอีเมลและรหัสผ่าน":"Sign in with your email and password");
