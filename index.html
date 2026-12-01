@@ -638,7 +638,7 @@ let DAILYS = {};   /* daily updates: {projectId:{date:{date,due,status,today,tom
 let DAILY = {date:"",due:"17:00",status:"Draft",today:"",tomorrow:"",blocker:"",tasks:[]};
 let USER = "";
 /* testing phase (sign-in off): only two levels, both with every permission — internally they work as GM */
-const LEVELS = {Developer:"Developer",Admin:"Admin",CEO:"CEO",GM:"GM",PM:"PM",Engineer:"Engineer",Procurement:"Procurement"};
+const LEVELS = {Developer:"Developer",Admin:"Admin",CEO:"CEO",GM:"GM",PM:"PM",Engineer:"Engineer",Procurement:"Procurement",Viewer:"Viewer"};
 let LEVEL = (()=>{ try{ const l=localStorage.getItem("pcc-level"); return LEVELS[l]?l:"Admin"; }catch(e){ return "Admin"; } })();
 const who = () => (USER||"—")+" ("+(CONFIG.LOGIN?ROLE:LEVEL)+")";
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -815,7 +815,7 @@ function loginDone(){ const ov=document.getElementById("login"), src=document.ge
 function loginResult(j,who){ const m=document.getElementById("loginMsg");
   if(j.error){ loginWait(false); m.textContent=j.error==="not_registered"?(LANG==="th"?"อีเมล "+(j.email||"")+" ยังไม่มีสิทธิ์ใช้งาน — ให้ Developer เพิ่มในรายชื่อก่อน":"The email "+(j.email||"")+" is not in the user list — ask the Developer"):loginErr(j.error);
     const b=document.getElementById("lgBtn"); if(b) b.disabled=false; const p=document.getElementById("lgPass"); if(p){ p.value=""; p.focus(); } return; }
-  TOKEN=j.token; tokSet(TOKEN); if(j.first) setTimeout(()=>toast(LANG==="th"?"ตั้งรหัสผ่านแล้ว — ใช้รหัสนี้ทุกครั้งที่เข้าสู่ระบบ":"Password set — use it every time you sign in",6000),1800);
+  TOKEN=j.token; tokSet(TOKEN); if(j.viewer) setTimeout(()=>toast(LANG==="th"?"ยินดีต้อนรับ — ตอนนี้คุณดูข้อมูลได้อย่างเดียว ให้ Developer กำหนดสิทธิ์เพิ่ม":"Welcome — you can view only until the Developer gives you more rights",8000),1800); if(j.first) setTimeout(()=>toast(LANG==="th"?"ตั้งรหัสผ่านแล้ว — ใช้รหัสนี้ทุกครั้งที่เข้าสู่ระบบ":"Password set — use it every time you sign in",6000),1800);
   boot(); }
 async function gLogin(resp){ const cred=resp&&resp.credential; if(!cred) return; loginWait(true,"Google");
   try{ const r=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify({action:"loginGoogle",credential:cred})}); loginResult(await r.json()); }

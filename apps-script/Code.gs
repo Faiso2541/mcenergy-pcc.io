@@ -162,9 +162,10 @@ function loginGoogle_(cred) {
   if (r.getResponseCode() !== 200) return { error: "bad_login" };
   const t = JSON.parse(r.getContentText());
   if (t.aud !== cid || String(t.email_verified) !== "true" || +t.exp * 1000 < Date.now()) return { error: "bad_login" };
-  const email = String(t.email).toLowerCase(), u = users_()[email];
-  if (!u) return { error: "not_registered", email: email };
-  return newSession_(email, u, "sign in (Google)", false);
+  const email = String(t.email).toLowerCase(); let u = users_()[email], first = false;
+  if (!u) { u = addViewer_(email, String(t.name || "").trim() || email.split("@")[0]); first = true; }   // first Google sign-in: added as Viewer
+  const res = newSession_(email, u, first ? "first sign in (Google) · added as Viewer" : "sign in (Google)", false);
+  res.viewer = first; return res;
 }
 function session_(token) {
   if (!token) return null;
@@ -179,6 +180,25 @@ function changePw_(u, old, pw) {
   const i = saved.indexOf(":"); if (pwHash_(String(old || ""), saved.slice(0, i)) !== saved.slice(i + 1)) return { error: "bad_login" };
   if (!pwOk_(pw)) return { error: "weak_password" };
   setPw_(u.email, pw); return { ok: true };
+}
+/* a person who signs in with Google for the first time joins the user list as Viewer; a Developer then sets the rights */
+function addViewer_(email, name) {
+  const lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    const sh = dataSheet(), v = sh.getDataRange().getValues(); let i = 0;
+    for (let r = 1; r < v.length; r++) if (String(v[r][0]) === "G:SET") { i = r; break; }
+    let set = {}; if (i) { try { set = JSON.parse(rowJson(v[i])); } catch (x) {} }
+    set.users = set.users || [];
+    if (!set.users.some(x => String(x.email || "").toLowerCase() === email))
+      set.users.push({ id: "g" + Date.now().toString(36), name: name, email: email, level: "Viewer", ov: {}, via: "google" });
+    const s = JSON.stringify(set), parts = []; for (let p = 0; p < s.length; p += CHUNK) parts.push("~" + s.slice(p, p + CHUNK));
+    const cur = i ? (+v[i][3] || 0) : 0, row = ["G:SET", "G:SET", "", cur + 1, Date.now(), "PCC (Google sign-in)", parts.length].concat(parts);
+    const w = Math.max(row.length, i ? 7 + (+v[i][6] || 0) : 0); while (row.length < w) row.push("");
+    if (sh.getMaxColumns() < row.length) sh.insertColumnsAfter(sh.getMaxColumns(), row.length - sh.getMaxColumns());
+    sh.getRange(i ? i + 1 : sh.getLastRow() + 1, 1, 1, row.length).setValues([row]);
+    try { CacheService.getScriptCache().remove("users_v1"); } catch (x) {}
+  } finally { lock.releaseLock(); }
+  return { email: email, name: name, role: "GM", level: "Viewer" };
 }
 /* Developer sets (or resets) a user's password */
 function setUserPw_(u, email, pw) {
