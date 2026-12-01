@@ -546,6 +546,7 @@ table.hm tr.sel td.hmn{font-weight:700}
 .tg i:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 2px #0003}
 .tg input:checked+i{background:#13734A}.tg input:checked+i:after{left:19px}.tg input:disabled+i{opacity:.55;cursor:default}.tg input:focus-visible+i{outline:2px solid var(--pri);outline-offset:2px}
 @media(max-width:900px){.ar{grid-template-columns:1fr}}
+.pend{text-align:center;padding:6px 4px 2px;width:100%}.pend .pi{font-size:34px;line-height:1;margin-bottom:8px}.pend b{font-size:17px;display:block}.pend p{margin:6px 0 4px;color:var(--mut);font-size:13.5px}.pend.no b{color:var(--r-tx)}
 #lgPw{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}#lgPw[hidden]{display:none}
 .lor{display:flex;align-items:center;gap:10px;width:100%;color:var(--mut);font-size:12px;margin:2px 0}.lor:before,.lor:after{content:"";height:1px;background:var(--line);flex:1}
 #gG{display:flex;justify-content:center;min-height:44px;width:100%}
@@ -656,7 +657,7 @@ let DAILYS = {};   /* daily updates: {projectId:{date:{date,due,status,today,tom
 let DAILY = {date:"",due:"17:00",status:"Draft",today:"",tomorrow:"",blocker:"",tasks:[]};
 let USER = "";
 /* testing phase (sign-in off): only two levels, both with every permission — internally they work as GM */
-const LEVELS = {Developer:"Developer",Admin:"Admin",CEO:"CEO",GM:"GM",PM:"PM",Engineer:"Engineer",Procurement:"Procurement",Viewer:"Viewer"};
+const LEVELS = {Developer:"Developer",Admin:"Admin",CEO:"CEO",GM:"GM",PM:"PM",Engineer:"Engineer",Procurement:"Procurement",Viewer:"Viewer",Pending:"Pending"};
 let LEVEL = (()=>{ try{ const l=localStorage.getItem("pcc-level"); return LEVELS[l]?l:"Admin"; }catch(e){ return "Admin"; } })();
 const who = () => (USER||"—")+" ("+(CONFIG.LOGIN?ROLE:LEVEL)+")";
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -796,7 +797,7 @@ function applyLoad(r,full){
   REMOTE_SINCE=r.now||0; if(r.user) setUser(r.user);
   if(r.folders){ const was=JSON.stringify(PFOLD); PFOLD=r.folders; if(!changed&&was!==JSON.stringify(PFOLD)) render(); }
   if(!changed) return false;
-  loadDB(assemble(REMOTE)); rebase(vers); render(); return true; }
+  loadDB(assemble(REMOTE)); rebase(vers); render(); askPending(); return true; }
 async function pull(force){
   if(!TOKEN||!BOOTED||SYNC_BUSY||UPLOADING) return;
   if(!force){ if(pendingOps().length||FM||EDIT||BQ||IMP||POD||POV) return; const a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; }
@@ -839,7 +840,7 @@ function loginDone(){ const ov=document.getElementById("login"), src=document.ge
 function loginResult(j,who){ const m=document.getElementById("loginMsg");
   if(j.error){ loginWait(false); m.textContent=j.error==="not_registered"?(LANG==="th"?"อีเมล "+(j.email||"")+" ยังไม่มีสิทธิ์ใช้งาน — ให้ Developer เพิ่มในรายชื่อก่อน":"The email "+(j.email||"")+" is not in the user list — ask the Developer"):loginErr(j.error);
     const b=document.getElementById("lgBtn"); if(b) b.disabled=false; const p=document.getElementById("lgPass"); if(p){ p.value=""; p.focus(); } return; }
-  TOKEN=j.token; tokSet(TOKEN); try{ localStorage.setItem("pcc-via",who==="Google"?"google":"pw"); }catch(x){} if(j.viewer) setTimeout(()=>toast(LANG==="th"?"ยินดีต้อนรับ — ตอนนี้คุณดูข้อมูลได้อย่างเดียว ให้ Developer กำหนดสิทธิ์เพิ่ม":"Welcome — you can view only until the Developer gives you more rights",8000),1800); if(j.first) setTimeout(()=>toast(LANG==="th"?"ตั้งรหัสผ่านแล้ว — ใช้รหัสนี้ทุกครั้งที่เข้าสู่ระบบ":"Password set — use it every time you sign in",6000),1800);
+  TOKEN=j.token; tokSet(TOKEN); try{ localStorage.setItem("pcc-via",who==="Google"?"google":"pw"); }catch(x){} if(j.first) setTimeout(()=>toast(LANG==="th"?"ตั้งรหัสผ่านแล้ว — ใช้รหัสนี้ทุกครั้งที่เข้าสู่ระบบ":"Password set — use it every time you sign in",6000),1800);
   boot(); }
 async function gLogin(resp){ const cred=resp&&resp.credential; if(!cred) return; loginWait(true,"Google");
   try{ const r=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify({action:"loginGoogle",credential:cred})}); loginResult(await r.json(),"Google"); }
@@ -877,6 +878,27 @@ async function signOut(){ if(!confirm(LANG==="th"?"ออกจากระบ�
   try{ await syncNow(); }catch(e){}
   if(PWMODE){ try{ await api("logout"); }catch(e){} }
   tokSet(null); try{ google.accounts.id.disableAutoSelect(); }catch(e){} location.reload(); }
+/* signed in with Google for the first time: wait until the Developer approves (checks again every 30 s) */
+let PEND_T=null;
+function showPending(r){ const el=document.getElementById("login"); el.hidden=false; document.querySelector(".lbox").classList.remove("busy");
+  const w=document.getElementById("lgWho"); if(w) w.textContent=""; document.getElementById("loginMsg").textContent=""; document.getElementById("loginSub").textContent="";
+  const u=r.user||{}, no=!!r.denied;
+  document.getElementById("gbtn").innerHTML=`<div class="pend${no?" no":""}"><div class="pi">${no?"⛔":"⏳"}</div><b>${no?LL("Access not approved","คำขอเข้าระบบไม่ได้รับอนุมัติ"):LL("Waiting for access approval","รอยืนยันสิทธิ์เข้าระบบ")}</b>
+   <p>${no?LL("Please contact the Developer.","กรุณาติดต่อ Developer"):LL("Your request has been sent. The Developer will confirm your access — this page opens the app by itself once approved.","ส่งคำขอเข้าระบบแล้ว รอ Developer ยืนยันสิทธิ์ — เมื่ออนุมัติแล้วหน้านี้จะเข้าแอปให้เอง")}</p>
+   <div class="small notr">${esc(u.email||"")}</div>
+   <div style="display:flex;gap:8px;justify-content:center;margin-top:14px"><button class="btn" onclick="pendingOut()">${LL("Sign out","ออกจากระบบ")}</button>${no?"":`<button class="btn pri" onclick="boot()">${LL("Check again","ตรวจสอบอีกครั้ง")}</button>`}</div></div>`;
+  clearTimeout(PEND_T); if(!no) PEND_T=setTimeout(()=>{ if(!BOOTED) boot(); },30000); }
+async function pendingOut(){ clearTimeout(PEND_T); try{ await api("logout"); }catch(e){} tokSet(null); try{ google.accounts.id.disableAutoSelect(); }catch(e){} location.reload(); }
+/* Developer: a new person is waiting → OK = approve with the chosen level, Cancel = refuse */
+const PEND_SEEN=new Set();
+function askPending(){ if(LEVEL!=="Developer"||FM) return; const u=(SET.users||[]).find(x=>x.level==="Pending"&&!x.denied&&!PEND_SEEN.has(x.id)); if(!u) return;
+  PEND_SEEN.add(u.id); const n=(SET.users||[]).filter(x=>x.level==="Pending"&&!x.denied).length;
+  openForm({title:LL("New user waiting for approval","มีผู้ใช้ใหม่รอยืนยันสิทธิ์"),sub:n>1?LL(n+" people waiting",`รออยู่ ${n} คน`):"",okLabel:LL("OK","ตกลง"),cancelLabel:LL("Cancel","ยกเลิก"),
+   fields:[["who","","html",`<div style="display:flex;align-items:center;gap:12px;color:var(--ink);font-size:14px"><span class="ar-av" style="background:#A0A8B5">${esc(arIni(u.name))}</span><div><b class="notr">${esc(u.name)}</b><div class="small notr">${esc(u.email)}</div></div></div>
+     <div style="margin-top:10px">${LL("Signed in with Google for the first time. OK = allow in with the level below · Cancel = refuse.","เข้าด้วย Google ครั้งแรก · ตกลง = ให้เข้าระบบตามระดับด้านล่าง · ยกเลิก = ไม่อนุมัติ")}</div>`],
+    ["level",LL("Level","ระดับ"),"select","Viewer",{full:1,opts:Object.keys(LEVELS).filter(l=>l!=="Pending"&&l!=="Developer").map(l=>[l,lvName(l)])}]],
+   save:v=>{ arEdit(u.id,x=>{ x.level=v.level; x.ov={}; delete x.denied; }); setTimeout(()=>{ toast(LL("Approved: ","อนุมัติแล้ว: ")+u.name+" · "+lvName(v.level),5000); askPending(); },50); },
+   onCancel:()=>{ arEdit(u.id,x=>{ x.denied=true; }); toast(LL("Refused: ","ไม่อนุมัติ: ")+u.name,5000); setTimeout(askPending,50); }}); }
 async function boot(){
   if(PWMODE){ let em=""; try{ em=localStorage.getItem("pcc-email")||""; }catch(e){} if(!document.querySelector(".lbox").classList.contains("busy")) loginWait(true,em); }
   else document.getElementById("loginMsg").textContent=LANG==="th"?"กำลังโหลดข้อมูล…":"Loading data…";
@@ -887,7 +909,8 @@ async function boot(){
     if(e.message==="not_registered"){ TOKEN=null; tokSet(null); try{ google.accounts.id.disableAutoSelect(); }catch(x){}
       showLogin((LANG==="th"?"อีเมล ":"The email ")+(d.email||"")+(LANG==="th"?" ยังไม่มีสิทธิ์ใช้งาน — ให้ GM เพิ่มในชีต Users แล้วเข้าสู่ระบบอีกครั้ง":" is not registered — ask the GM to add it to the Users sheet, then sign in again")); return; }
     showLogin((LANG==="th"?"เชื่อมต่อฐานข้อมูลไม่ได้: ":"Could not reach the database: ")+e.message); return; }
-  BOOTED=true; applyLoad(r,true); if(PWMODE) loginDone(); else hideLogin();
+  if(r.pending){ showPending(r); return; }
+  BOOTED=true; applyLoad(r,true); if(PWMODE) loginDone(); else hideLogin(); askPending();
   if(!(r.keys||[]).length) await migrateLocal();
   setInterval(()=>{ if(document.visibilityState==="visible") pull(false); },45000);
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") pull(false); else syncNow(); });
@@ -942,7 +965,8 @@ function formModal(){ if(!FM) return "";
   return `<div class="mdl" onclick="closeForm()"><div class="mdlc" onclick="event.stopPropagation()" role="dialog" aria-label="${esc(FM.title)}">
    <div class="ch" style="margin-bottom:14px"><div><h3 style="font-size:19px">${esc(FM.title)}</h3>${FM.sub?`<div class="sub notr" style="margin:2px 0 0">${esc(FM.sub)}</div>`:""}</div><button class="btn sm r" aria-label="Close" onclick="closeForm()">✕</button></div>
    <div class="f2">${FM.fields.map(fld).join("")}</div>
-   <div style="display:flex;gap:8px;margin-top:18px">${FM.del?`<button class="btn" style="color:var(--r-tx)" onclick="formDel()">🗑 Delete</button>`:""}<span style="flex:1"></span><button class="btn" onclick="closeForm()">Cancel</button><button class="btn pri" onclick="formSave()">Save</button></div>${FM.extra||""}</div></div>`; }
+   <div style="display:flex;gap:8px;margin-top:18px">${FM.del?`<button class="btn" style="color:var(--r-tx)" onclick="formDel()">🗑 Delete</button>`:""}<span style="flex:1"></span><button class="btn${FM.cancelLabel?" notr":""}" onclick="${FM.onCancel?"formCancel()":"closeForm()"}">${FM.cancelLabel||"Cancel"}</button><button class="btn pri${FM.okLabel?" notr":""}" onclick="formSave()">${FM.okLabel||"Save"}</button></div>${FM.extra||""}</div></div>`; }
+function formCancel(){ const f=FM&&FM.onCancel; FM=null; render(); if(f) f(); }
 function formVals(){ const r={}; FM.fields.forEach(([k,,t])=>{ const el=document.getElementById("fm-"+k); if(!el) return; if(t==="file"){ r[k]=[...(el.files||[])]; return; } let v=el.value.trim(); if(t==="number") v=v===""?null:+v; r[k]=v; }); return r; }
 function formSave(){ const v=formVals();
   for(const [k,l,,,o] of FM.fields) if(o&&o.req&&(v[k]===""||v[k]==null)){ toast(trText(l)+(LANG==="th"?" — จำเป็นต้องกรอก":" — required")); return; }
@@ -1883,7 +1907,7 @@ function userForm(id){ if(LEVEL!=="Developer"){ toast(LL("Only the Developer lev
      if(PWMODE&&L.some(x=>x.id!==u.id&&normN(x.email)===normN(v.email))) return LL("This email is already in the list","มีอีเมลนี้ในรายชื่อแล้ว");
      if(PWMODE&&v.newpw&&v.newpw.length<8) return loginErr("weak_password");
      if(PWMODE&&v.newpw){ const em=v.email, pw=v.newpw; setTimeout(async()=>{ try{ await syncNow(); await api("setUserPw",{email:em,password:pw}); toast(LL("Password set for ","ตั้งรหัสผ่านให้ ")+em); }catch(e){ toast(loginErr(e.message),6000); } },300); }
-     const n={name:v.name.trim(),email:(v.email||"").trim(),level:v.level,ov:v.level===u.level?(u.ov||{}):{}};
+     const n={name:v.name.trim(),email:(v.email||"").trim(),level:v.level,ov:v.level===u.level?(u.ov||{}):{}}; if(v.level!==u.level) delete u.denied;
      if(id) Object.assign(u,n); else { const nid=uid(); (SET.users=L).push(Object.assign({id:nid},n)); AR_SEL=nid; } SET.users=L.slice(); },
    del:id?()=>{ SET.users=L.filter(x=>x.id!==id); AR_SEL=null; }:null}); }
 function pwChangeForm(){ openForm({title:LL("Change password","เปลี่ยนรหัสผ่าน"),fields:[["old",LL("Current password","รหัสผ่านปัจจุบัน"),"password","",{req:1,full:1}],["pw",LL("New password (8+ characters)","รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)"),"password","",{req:1}],["pw2",LL("New password again","ยืนยันรหัสผ่านใหม่"),"password","",{req:1}]],
@@ -1895,19 +1919,19 @@ function backupPwForm(){ if(LEVEL!=="Developer") return;
      api("setUserPw",{email:"admin",password:v.pw}).then(()=>toast(LL("Password set — sign in with user name Admin","ตั้งรหัสผ่านแล้ว — เข้าสู่ระบบด้วยชื่อผู้ใช้ Admin"),6000)).catch(e=>toast(loginErr(e.message),6000)); }}); }
 /* Access rights: pick a name → set the level → switch rights on/off for that person (rights differing from the level are kept per person in u.ov) */
 let AR_SEL=null;
-const AR_COL={Developer:"#3B3F8F",Admin:"#1550E6",CEO:"#7C3AED",GM:"#0E7490",PM:"#C2410C",Engineer:"#0F766E",Procurement:"#B45309",Viewer:"#64748B"};
+const AR_COL={Developer:"#3B3F8F",Admin:"#1550E6",CEO:"#7C3AED",GM:"#0E7490",PM:"#C2410C",Engineer:"#0F766E",Procurement:"#B45309",Viewer:"#64748B",Pending:"#A0A8B5"};
 const PGROUPS=[["Money","การเงิน",["fin"]],["Projects","โครงการ",["project","kick","gate","eot"]],["Documents","เอกสาร",["doc","docApprove"]],
   ["Purchase orders & procurement","ใบสั่งซื้อและจัดซื้อ",["boqPE","boqPU","boqSign","po"]],["Schedule & reports","แผนงานและรายงาน",["sched","wbs","daily","verify","task"]],["System","ระบบ",["access","settings"]]];
-const lvName = l => LANG==="th"?({Engineer:"วิศวกร",Procurement:"จัดซื้อ"}[l]||l):l;
+const lvName = l => LANG==="th"?({Engineer:"วิศวกร",Procurement:"จัดซื้อ",Pending:"รออนุมัติ"}[l]||l):(l==="Pending"?"Waiting for approval":l);
 const uHas = (u,k) => u.level==="Developer"||(u.ov&&k in u.ov?!!u.ov[k]:permOf(k).includes(u.level));
 const arIni = n => String(n||"?").trim().split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase();
 function arList(){ const L=(SET.users||[]).map(u=>Object.assign({},u,{_k:u.id,_fixed:isDevEmail(u.email)},isDevEmail(u.email)?{level:"Developer"}:{}));
   const devs=CONFIG.DEV_EMAILS.filter(e=>e.includes("@")&&!L.some(u=>normN(u.email)===normN(e))).map(e=>({_k:"dev:"+e,name:e.split("@")[0],email:e,level:"Developer",ov:{},_fixed:1}));
   const bk=PWMODE?[{_k:"bk:admin",name:"Admin",email:"Faiso Teh · "+LL("backup sign-in","บัญชีสำรอง"),level:"Developer",ov:{},_fixed:1,_bk:1}]:[];
-  const ord=Object.keys(LEVELS); L.sort((a,b)=>ord.indexOf(a.level)-ord.indexOf(b.level)||(a.name<b.name?-1:1));
+  const ord=["Pending"].concat(Object.keys(LEVELS).filter(l=>l!=="Pending")); L.sort((a,b)=>ord.indexOf(a.level)-ord.indexOf(b.level)||!!a.denied-!!b.denied||(a.name<b.name?-1:1));
   return devs.concat(bk,L); }
 function arEdit(id,f){ if(LEVEL!=="Developer") return; const L=(SET.users||[]).slice(), i=L.findIndex(x=>x.id===id); if(i<0) return; const u=Object.assign({},L[i]); f(u); L[i]=u; SET.users=L; render(); }
-const arLevel = (id,l) => arEdit(id,u=>{ u.level=l; u.ov={}; });
+const arLevel = (id,l) => arEdit(id,u=>{ u.level=l; u.ov={}; delete u.denied; });
 const arTog = (id,k) => arEdit(id,u=>{ if(u.level==="Developer") return; const d=permOf(k).includes(u.level), v=!uHas(u,k); u.ov=Object.assign({},u.ov||{}); if(v===d) delete u.ov[k]; else u.ov[k]=v; });
 const arReset = id => arEdit(id,u=>{ u.ov={}; });
 function arFind(q){ q=normN(q); document.querySelectorAll(".ar-u").forEach(b=>{ b.hidden=!!q&&!normN(b.dataset.n).includes(q); }); }
@@ -1916,7 +1940,7 @@ function vUsers(){ const dev=LEVEL==="Developer", L=arList(), me=curUser(), tot=
   const u=L.find(x=>x._k===AR_SEL), n=x=>PERMS.filter(([k])=>uHas(x,k)).length;
   const lock=!dev||!u||u._fixed||u.level==="Developer", nadj=u&&u.ov?Object.keys(u.ov).length:0;
   const list=L.map(x=>`<button class="ar-u${x._k===AR_SEL?" on":""}" data-n="${esc(x.name+" "+(x.email||""))}" onclick="AR_SEL='${esc(x._k)}';render()"><span class="ar-av" style="background:${AR_COL[x.level]||"#64748B"}">${esc(arIni(x.name))}</span>
-    <span class="nm"><b class="notr">${esc(x.name)}</b><span class="small">${me&&me.id===x._k?LL("you · ","คุณ · "):""}${n(x)}/${tot} ${LL("rights","สิทธิ์")}</span></span><span class="ar-lv" style="background:${AR_COL[x.level]||"#64748B"}">${lvName(x.level)}</span></button>`).join("");
+    <span class="nm"><b class="notr">${esc(x.name)}</b><span class="small">${me&&me.id===x._k?LL("you · ","คุณ · "):""}${n(x)}/${tot} ${LL("rights","สิทธิ์")}</span></span><span class="ar-lv" style="background:${x.level==="Pending"&&x.denied?"#B42318":AR_COL[x.level]||"#64748B"}">${x.level==="Pending"&&x.denied?LL("Refused","ไม่อนุมัติ"):lvName(x.level)}</span></button>`).join("");
   const det=!u?`<div class="empty">${LL("No users yet — add the people who use the app","ยังไม่มีรายชื่อ — เพิ่มคนที่ใช้งานแอป")}</div>`:`
    <div class="ar-top"><span class="ar-av" style="background:${AR_COL[u.level]||"#64748B"}">${esc(arIni(u.name))}</span><div style="flex:1;min-width:160px"><b class="notr" style="font-size:17px">${esc(u.name)}</b><div class="small notr">${esc(u.email)||"—"}</div></div>
     <label class="small">${LL("Level","ระดับ")}&nbsp;<select onchange="arLevel('${esc(u._k)}',this.value)" ${!dev||u._fixed?"disabled":""}>${Object.keys(LEVELS).map(l=>`<option value="${l}" ${l===u.level?"selected":""}>${lvName(l)}</option>`).join("")}</select></label>

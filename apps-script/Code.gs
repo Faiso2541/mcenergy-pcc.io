@@ -82,6 +82,10 @@ function doPost(e) {
     const u = LOGIN_MODE === "password" ? session_(req.token) : LOGIN_MODE === "google" ? auth(req.token) : noLoginUser_(req.user);
     if (!u) return out({ error: "auth" });
     if (u.error) return out(u);
+    if (u.level === "Pending") {          // signed in with Google but not yet approved by the Developer: no data at all
+      if (req.action === "logout") return out(logout_(req.token));
+      return out({ ok: true, pending: true, denied: !!u.denied, user: { email: u.email, name: u.name, level: "Pending" } });
+    }
     switch (req.action) {
       case "load":     return out(load(u, req.since));
       case "save":     return out(save(u, req.ops || []));
@@ -169,9 +173,9 @@ function loginGoogle_(cred) {
   if (String(t.email_verified) !== "true") return gFail_(who, "google_unverified", "Google email not verified");
   if (+t.exp * 1000 < Date.now()) return gFail_(who, "google_expired", "Google sign-in expired");
   const email = String(t.email).toLowerCase(); let u = users_()[email], first = false;
-  if (!u) { u = addViewer_(email, String(t.name || "").trim() || email.split("@")[0]); first = true; }   // first Google sign-in: added as Viewer
-  const res = newSession_(email, u, first ? "first sign in (Google) · added as Viewer" : "sign in (Google)", false);
-  res.viewer = first; return res;
+  if (!u) { u = addViewer_(email, String(t.name || "").trim() || email.split("@")[0]); first = true; }   // first Google sign-in: waits for the Developer
+  const res = newSession_(email, u, first ? "first sign in (Google) · waiting for approval" : "sign in (Google)", false);
+  res.pending = u.level === "Pending"; return res;
 }
 /* a refused Google sign-in is written to the Log sheet so the cause can be seen */
 function gFail_(email, code, why) {
@@ -192,7 +196,7 @@ function changePw_(u, old, pw) {
   if (!pwOk_(pw)) return { error: "weak_password" };
   setPw_(u.email, pw); return { ok: true };
 }
-/* a person who signs in with Google for the first time joins the user list as Viewer; a Developer then sets the rights */
+/* a person who signs in with Google for the first time joins the user list as "Pending" (sees nothing); the Developer approves and sets the level */
 function addViewer_(email, name) {
   const lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
@@ -201,7 +205,7 @@ function addViewer_(email, name) {
     let set = {}; if (i) { try { set = JSON.parse(rowJson(v[i])); } catch (x) {} }
     set.users = set.users || [];
     if (!set.users.some(x => String(x.email || "").toLowerCase() === email))
-      set.users.push({ id: "g" + Date.now().toString(36), name: name, email: email, level: "Viewer", ov: {}, via: "google" });
+      set.users.push({ id: "g" + Date.now().toString(36), name: name, email: email, level: "Pending", ov: {}, via: "google" });
     const s = JSON.stringify(set), parts = []; for (let p = 0; p < s.length; p += CHUNK) parts.push("~" + s.slice(p, p + CHUNK));
     const cur = i ? (+v[i][3] || 0) : 0, row = ["G:SET", "G:SET", "", cur + 1, Date.now(), "PCC (Google sign-in)", parts.length].concat(parts);
     const w = Math.max(row.length, i ? 7 + (+v[i][6] || 0) : 0); while (row.length < w) row.push("");
@@ -209,7 +213,7 @@ function addViewer_(email, name) {
     sh.getRange(i ? i + 1 : sh.getLastRow() + 1, 1, 1, row.length).setValues([row]);
     try { CacheService.getScriptCache().remove("users_v1"); } catch (x) {}
   } finally { lock.releaseLock(); }
-  return { email: email, name: name, role: "GM", level: "Viewer" };
+  return { email: email, name: name, role: "GM", level: "Pending", ov: {} };
 }
 /* Developer sets (or resets) a user's password */
 function setUserPw_(u, email, pw) {
@@ -240,7 +244,7 @@ function users_() {
   for (let i = 1; i < d.length; i++) if (String(d[i][0]) === "G:SET") {
     let set = {}; try { set = JSON.parse(rowJson(d[i])); } catch (x) {}
     (set.users || []).forEach(u => { const email = String(u.email || "").trim().toLowerCase(); if (!email) return;
-      o[email] = { email: email, name: String(u.name || "").trim() || email.split("@")[0], role: "GM", level: u.level || "" }; });
+      o[email] = { email: email, name: String(u.name || "").trim() || email.split("@")[0], role: "GM", level: u.level || "", ov: u.ov || {}, denied: !!u.denied }; });
   }
   DEV_EMAILS.forEach(e => { const email = String(e).trim().toLowerCase(); o[email] = Object.assign({ name: email.split("@")[0] }, o[email] || {}, { email: email, role: "GM", level: "Developer" }); });
   Object.keys(BACKUP_LOGINS).forEach(k => { o[k] = { email: k, name: BACKUP_LOGINS[k], role: "GM", level: "Developer" }; });
@@ -252,20 +256,30 @@ function users_() {
 function kindOf(key) { return key.indexOf("G:") === 0 ? key : key.slice(0, key.indexOf(":")); }
 function pidOf(key) { return key.indexOf("G:") === 0 ? "" : key.slice(key.indexOf(":") + 1); }
 function rowJson(r) { const n = +r[6] || 0, parts = []; for (let j = 0; j < n; j++) parts.push(String(r[7 + j]).slice(1)); return parts.join(""); }
-function stripFin(kind, obj, role) {
-  if (kind !== "P" || FIN.indexOf(role) >= 0 || !obj) return obj;
+/* may this person see contract value / cost? — the "fin" right ticked in Settings › Access rights (per person, else by level) */
+const FIN_LEVELS = ["Admin", "CEO", "GM", "PM"];
+function setOf_(v) { for (let i = 1; i < v.length; i++) if (String(v[i][0]) === "G:SET") { try { return JSON.parse(rowJson(v[i])); } catch (x) {} } return {}; }
+function finOK_(u, set) {
+  if (!u.level) return FIN.indexOf(u.role) >= 0;            // sheet "Users" without a level: by role
+  if (u.level === "Developer") return true;
+  if (u.ov && "fin" in u.ov) return !!u.ov.fin;
+  const p = set && set.perms && Array.isArray(set.perms.fin) ? set.perms.fin : FIN_LEVELS;
+  return p.indexOf(u.level) >= 0;
+}
+function stripFin(kind, obj, fin) {
+  if (kind !== "P" || fin || !obj) return obj;
   const c = Object.assign({}, obj); FIN_FIELDS.forEach(f => delete c[f]); return c;
 }
 function dataSheet() { return SpreadsheetApp.getActive().getSheetByName("Data"); }
 
 function load(u, since) {
-  const now = Date.now(), v = dataSheet().getDataRange().getValues(), rows = [], keys = [];
+  const now = Date.now(), v = dataSheet().getDataRange().getValues(), rows = [], keys = [], fin = finOK_(u, setOf_(v));
   for (let i = 1; i < v.length; i++) {
     const key = String(v[i][0] || ""); if (!key) continue;
     keys.push([key, +v[i][3] || 0]);
     if (since && +v[i][4] <= +since) continue;
     let obj = null; try { obj = JSON.parse(rowJson(v[i])); } catch (x) { continue; }
-    rows.push({ key: key, ver: +v[i][3] || 0, obj: stripFin(kindOf(key), obj, u.role) });
+    rows.push({ key: key, ver: +v[i][3] || 0, obj: stripFin(kindOf(key), obj, fin) });
   }
   return { ok: true, user: u, now: now - 5000, rows: rows, keys: keys, folders: projectFolders_() };
 }
@@ -275,6 +289,7 @@ function save(u, ops) {
   try {
     const sh = dataSheet(), v = sh.getDataRange().getValues(), idx = {}, res = [], now = Date.now(), log = [];
     for (let i = 1; i < v.length; i++) if (v[i][0]) idx[String(v[i][0])] = i;
+    const fin = finOK_(u, setOf_(v));
     const dropP = {}; ops.forEach(op => { if (op.obj == null && kindOf(op.key) === "P" && WRITE.P.indexOf(u.role) >= 0) dropP[pidOf(op.key)] = 1; });
     const del = [];
     ops.forEach(op => {
@@ -284,7 +299,7 @@ function save(u, ops) {
       if (!ok) { res.push({ key: key, status: "forbidden" }); return; }
       const i = idx[key], cur = i ? (+v[i][3] || 0) : 0;
       if ((+op.ver || 0) !== cur) {
-        let obj = null; if (i) { try { obj = stripFin(kind, JSON.parse(rowJson(v[i])), u.role); } catch (x) {} }
+        let obj = null; if (i) { try { obj = stripFin(kind, JSON.parse(rowJson(v[i])), fin); } catch (x) {} }
         res.push({ key: key, status: "conflict", ver: cur, obj: obj }); return;
       }
       if (op.obj == null) {
@@ -294,7 +309,7 @@ function save(u, ops) {
         return;
       }
       let obj = op.obj;
-      if (kind === "P" && FIN.indexOf(u.role) < 0) {           // keep the money fields this user cannot see
+      if (kind === "P" && !fin) {                                // keep the money fields this user cannot see
         let old = {}; if (i) { try { old = JSON.parse(rowJson(v[i])); } catch (x) {} }
         obj = Object.assign({}, obj); FIN_FIELDS.forEach(f => { if (f in old) obj[f] = old[f]; else delete obj[f]; });
       }
