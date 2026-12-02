@@ -699,7 +699,15 @@ const custKV = p => `<dl class="kv"><dt>Company</dt><dd class="notr">${esc(p.com
 function people(){ return (SET.users||[]).filter(u=>u.level!=="Pending"&&!u.denied&&String(u.name||"").trim()).map(u=>({id:u.id,name:String(u.name).trim(),email:u.email||""})).sort((a,b)=>a.name.localeCompare(b.name)); }
 const pColor = n => { const C=["#6C5CE7","#00A3A3","#E17055","#0984E3","#D63384","#2E9E5B","#F08C00","#5B6B7F"]; let h=0; for(const c of String(n||"")) h=(h*31+c.charCodeAt(0))>>>0; return C[h%C.length]; };
 function ownerOf(k,fb){ if(OWNERS[k]) return OWNERS[k]; const u=(SET.users||[]).find(x=>x.id===k); if(u) return [pColor(u.name),String(u.name||"")]; const n=fb||k||""; return [pColor(n),String(n)]; }
-const avatar = (o,sz) => { const a=ownerOf(o); const ini=String(a[1]||"").split(" ").map(w=>w[0]).join("").slice(0,2); return `<span class="av2" title="${esc(a[1])}" style="background:${a[0]};width:${sz||30}px;height:${sz||30}px">${ini}</span>`; };
+/* Microsoft 365 profile photos (saved when each person signs in) — shown in place of the initials circle */
+let PHOTOS = {};
+const phKey = e => { let h=0; for(const c of normN(e)) h=(h*31+c.charCodeAt(0))>>>0; return h.toString(36); };
+const phCls = e => e&&PHOTOS[normN(e)]?" ph-"+phKey(e):"";
+const emailOfName = n => { const u=(SET.users||[]).find(x=>normN(x.name)===normN(n)); return u?u.email:""; };
+function setPhotos(o){ PHOTOS={}; Object.keys(o||{}).forEach(e=>{ const v=String(o[e]||""); if(/^data:image\/(jpeg|png|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(v)) PHOTOS[normN(e)]=v; });
+  let st=document.getElementById("ph-css"); if(!st){ st=document.createElement("style"); st.id="ph-css"; document.head.appendChild(st); }
+  st.textContent=Object.keys(PHOTOS).map(e=>`.ph-${phKey(e)}{background:url("${PHOTOS[e]}") center/cover no-repeat #E3E7ED!important;color:transparent!important;text-shadow:none!important}`).join("\n"); }
+const avatar = (o,sz) => { const a=ownerOf(o), u=(SET.users||[]).find(x=>x.id===o), em=u?u.email:emailOfName(a[1]); const ini=String(a[1]||"").split(" ").map(w=>w[0]).join("").slice(0,2); return `<span class="av2${phCls(em)}" title="${esc(a[1])}" style="background:${a[0]};width:${sz||30}px;height:${sz||30}px">${ini}</span>`; };
 
 
 const DOCS = {};
@@ -849,7 +857,7 @@ async function syncNow(){
   }catch(e){ SYNC_BUSY=false; if(e.message==="auth") return; SYNC_FAIL++; SAVE_ERR=true; setSync("err"); queueSync(Math.min(60000,2500*2**SYNC_FAIL)); } }
 
 /* ---------- load: everything at sign-in, then only what changed (every 45 s and when the tab comes back) ---------- */
-function applyLoad(r,full){
+function applyLoad(r,full){ if(r&&r.photos) setPhotos(r.photos);
   const vers={}; (r.keys||[]).forEach(([k,v])=>vers[k]=v);
   let changed=!!full;
   if(full) Object.keys(REMOTE).forEach(k=>delete REMOTE[k]);
@@ -866,8 +874,8 @@ async function pull(force){
 
 /* ---------- sign-in with Google ---------- */
 function setUser(u){ if(!CONFIG.LOGIN){ setAvatar(); return; } ROLE=u.role; USER=u.name||u.email; EMAIL=u.email; setAvatar(); }
-function setAvatar(){
-  document.getElementById("avatar").textContent=(USER.split(/\s+/).map(w=>w[0]||"").join("").slice(0,2)||ROLE.slice(0,2)).toUpperCase(); }
+function setAvatar(){ const av=document.getElementById("avatar"); av.className="av"+phCls(EMAIL);
+  av.textContent=(USER.split(/\s+/).map(w=>w[0]||"").join("").slice(0,2)||ROLE.slice(0,2)).toUpperCase(); }
 /* sign-in off: role picked here — reload so the right fields come from the server */
 async function setRole(r){ if(!LEVELS[r]) return; if(curUser()){ render(); toast(LL("Your level is set by the Developer in Settings › Access rights","ระดับของคุณกำหนดโดย Developer ในหน้า ตั้งค่า › สิทธิ์การเข้าถึง"),5000); return; } LEVEL_PICK=r; LEVEL=r; ROLE="GM"; try{ localStorage.setItem("pcc-level",r); }catch(e){} setAvatar(); render();
   toast((LANG==="th"?"ระดับ ":"Level ")+r+(r==="Developer"?(LANG==="th"?" — ใช้งานได้ทุกสิทธิ์":" — full access"):"")); }
@@ -953,7 +961,11 @@ async function msReturn(){ const q=new URLSearchParams(location.search); if(!q.h
   loginWait(true,"Microsoft 365");
   try{ const r=await fetch(MS_AUTH()+"token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:CONFIG.MS_CLIENT_ID,grant_type:"authorization_code",code:q.get("code"),redirect_uri:location.origin,code_verifier:s.v,scope:"openid profile email User.Read"})});
     const t=await r.json(); if(!t.access_token) throw new Error((t.error_description||t.error||"no token").split("\n")[0].slice(0,160));
-    const a=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify({action:"loginMs",accessToken:t.access_token})}); loginResult(await a.json(),"Microsoft"); }
+    const body={action:"loginMs",accessToken:t.access_token};
+    try{ const pr=await fetch("https://graph.microsoft.com/v1.0/me/photos/64x64/$value",{headers:{Authorization:"Bearer "+t.access_token}});   /* own profile photo (User.Read) */
+      if(pr.ok){ const bl=await pr.blob(); if(bl.size&&bl.size<45000) body.photo=await new Promise(ok=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result)); fr.onerror=()=>ok(undefined); fr.readAsDataURL(bl); }); }
+      else if(pr.status===404) body.photo=null; }catch(x){}
+    const a=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify(body)}); loginResult(await a.json(),"Microsoft"); }
   catch(x){ loginWait(false); m.textContent=LL("Microsoft sign-in failed: ","เข้าด้วย Microsoft ไม่สำเร็จ: ")+x.message; }
   return true; }
 /* Microsoft logo = the official file from Microsoft's sign-in branding guidelines (ms-logo.svg), not redrawn */
@@ -997,7 +1009,7 @@ const PEND_SEEN=new Set();
 function askPending(){ if(LEVEL!=="Developer"||FM) return; const u=(SET.users||[]).find(x=>x.level==="Pending"&&!x.denied&&!PEND_SEEN.has(x.id)); if(!u) return;
   PEND_SEEN.add(u.id); const n=(SET.users||[]).filter(x=>x.level==="Pending"&&!x.denied).length;
   openForm({title:LL("New user waiting for approval","มีผู้ใช้ใหม่รอยืนยันสิทธิ์"),sub:n>1?LL(n+" people waiting",`รออยู่ ${n} คน`):"",okLabel:LL("OK","ตกลง"),cancelLabel:LL("Cancel","ยกเลิก"),
-   fields:[["who","","html",`<div style="display:flex;align-items:center;gap:12px;color:var(--ink);font-size:14px"><span class="ar-av" style="background:#A0A8B5">${esc(arIni(u.name))}</span><div><b class="notr">${esc(u.name)}</b><div class="small notr">${esc(u.email)}</div></div></div>
+   fields:[["who","","html",`<div style="display:flex;align-items:center;gap:12px;color:var(--ink);font-size:14px"><span class="ar-av${phCls(u.email)}" style="background:#A0A8B5">${esc(arIni(u.name))}</span><div><b class="notr">${esc(u.name)}</b><div class="small notr">${esc(u.email)}</div></div></div>
      <div style="margin-top:10px">${(g=>LL("Signed in with "+g+" for the first time. OK = allow in with the level below · Cancel = refuse.","เข้าด้วย "+g+" ครั้งแรก · ตกลง = ให้เข้าระบบตามระดับด้านล่าง · ยกเลิก = ไม่อนุมัติ"))(u.via==="microsoft"?"Microsoft 365":"Google")}</div>`],
     ["level",LL("Level","ระดับ"),"select","Viewer",{full:1,opts:Object.keys(LEVELS).filter(l=>l!=="Pending"&&l!=="Developer").map(l=>[l,lvName(l)])}]],
    save:v=>{ arEdit(u.id,x=>{ x.level=v.level; x.ov={}; delete x.denied; }); setTimeout(()=>{ toast(LL("Approved: ","อนุมัติแล้ว: ")+u.name+" · "+lvName(v.level),5000); askPending(); },50); },
@@ -2078,10 +2090,10 @@ function vUsers(){ const dev=LEVEL==="Developer", L=arList(), me=curUser(), tot=
   if(!L.some(x=>x._k===AR_SEL)) AR_SEL=(me&&L.some(x=>x._k===me.id)?me.id:(L.find(x=>!x._fixed)||L[0]||{})._k);
   const u=L.find(x=>x._k===AR_SEL), n=x=>PERMS.filter(([k])=>uHas(x,k)).length;
   const lock=!dev||!u||u._fixed||u.level==="Developer", nadj=u&&u.ov?Object.keys(u.ov).length:0;
-  const list=L.map(x=>`<button class="ar-u${x._k===AR_SEL?" on":""}" data-n="${esc(x.name+" "+(x.email||""))}" onclick="AR_SEL='${esc(x._k)}';render()"><span class="ar-av" style="background:${AR_COL[x.level]||"#64748B"}">${esc(arIni(x.name))}</span>
+  const list=L.map(x=>`<button class="ar-u${x._k===AR_SEL?" on":""}" data-n="${esc(x.name+" "+(x.email||""))}" onclick="AR_SEL='${esc(x._k)}';render()"><span class="ar-av${phCls(x.email)}" style="background:${AR_COL[x.level]||"#64748B"}">${esc(arIni(x.name))}</span>
     <span class="nm"><b class="notr">${esc(x.name)}</b><span class="small">${me&&me.id===x._k?LL("you · ","คุณ · "):""}${n(x)}/${tot} ${LL("rights","สิทธิ์")}</span></span><span class="ar-lv" style="background:${x.level==="Pending"&&x.denied?"#B42318":AR_COL[x.level]||"#64748B"}">${x.level==="Pending"&&x.denied?LL("Refused","ไม่อนุมัติ"):lvName(x.level)}</span></button>`).join("");
   const det=!u?`<div class="empty">${LL("No users yet — add the people who use the app","ยังไม่มีรายชื่อ — เพิ่มคนที่ใช้งานแอป")}</div>`:`
-   <div class="ar-top"><span class="ar-av" style="background:${AR_COL[u.level]||"#64748B"}">${esc(arIni(u.name))}</span><div style="flex:1;min-width:160px"><b class="notr" style="font-size:17px">${esc(u.name)}</b><div class="small notr">${esc(u.email)||"—"}</div>${u.inv?`<div class="small" style="color:var(--g-tx)">✉ ${LL("Invitation sent","ส่งเมลเชิญแล้ว")} · ${fd(u.inv)}</div>`:""}</div>
+   <div class="ar-top"><span class="ar-av${phCls(u.email)}" style="background:${AR_COL[u.level]||"#64748B"}">${esc(arIni(u.name))}</span><div style="flex:1;min-width:160px"><b class="notr" style="font-size:17px">${esc(u.name)}</b><div class="small notr">${esc(u.email)||"—"}</div>${u.inv?`<div class="small" style="color:var(--g-tx)">✉ ${LL("Invitation sent","ส่งเมลเชิญแล้ว")} · ${fd(u.inv)}</div>`:""}</div>
     <label class="small">${LL("Level","ระดับ")}&nbsp;<select onchange="arLevel('${esc(u._k)}',this.value)" ${!dev||u._fixed?"disabled":""}>${Object.keys(LEVELS).map(l=>`<option value="${l}" ${l===u.level?"selected":""}>${lvName(l)}</option>`).join("")}</select></label>
     ${dev&&nadj&&!u._fixed?`<button class="btn sm" onclick="arReset('${esc(u._k)}')">↺ ${LL("Back to level rights","คืนค่าตามระดับ")} (${nadj})</button>`:""}
     ${dev&&!u._fixed&&u.email&&u.level!=="Pending"?`<button class="btn sm" onclick="arInvite('${esc(u._k)}')">✉ ${u.inv?LL("Send invitation again","ส่งเมลเชิญอีกครั้ง"):LL("Send invitation","ส่งเมลเชิญ")}</button>`:""}
@@ -2921,7 +2933,7 @@ let MN={q:null,i:0,L:[]};
 function mnInput(el){ BQX.draft=el.value; const pre=el.value.slice(0,el.selectionStart), m=pre.match(/(^|\s)@([^\s@]*)$/);
   if(!m){ mnClose(); return; } const q=normN(m[2]); MN={q:m[2],i:0,L:mentionables().filter(u=>!q||normN(u.name).includes(q)||normN(u.email).includes(q)).sort((a,b)=>a.name<b.name?-1:1).slice(0,8)}; mnDraw(); }
 function mnDraw(){ const box=document.getElementById("mn-pop"); if(!box) return; if(!MN.L.length){ box.hidden=true; return; } box.hidden=false;
-  box.innerHTML=MN.L.map((u,i)=>`<div class="mn-i${i===MN.i?" on":""}" onmousedown="event.preventDefault();mnPick(${i})"><span class="ar-av" style="width:26px;height:26px;font-size:11px;background:#64748B">${esc(arIni(u.name))}</span><span><b class="notr">${esc(u.name)}</b><span class="small notr"> ${esc(u.email)}</span></span></div>`).join(""); }
+  box.innerHTML=MN.L.map((u,i)=>`<div class="mn-i${i===MN.i?" on":""}" onmousedown="event.preventDefault();mnPick(${i})"><span class="ar-av${phCls(u.email)}" style="width:26px;height:26px;font-size:11px;background:#64748B">${esc(arIni(u.name))}</span><span><b class="notr">${esc(u.name)}</b><span class="small notr"> ${esc(u.email)}</span></span></div>`).join(""); }
 function mnClose(){ MN={q:null,i:0,L:[]}; const box=document.getElementById("mn-pop"); if(box) box.hidden=true; }
 function mnPick(i){ const u=MN.L[i], el=document.getElementById("bq-cm"); if(!u||!el) return; const pos=el.selectionStart, pre=el.value.slice(0,pos), rest=el.value.slice(pos);
   const np=pre.replace(/@([^\s@]*)$/,"@"+u.name+" "); el.value=np+rest; el.selectionStart=el.selectionEnd=np.length; BQX.draft=el.value; mnClose(); el.focus(); }
@@ -2933,7 +2945,7 @@ function bxDiscuss(b,s){ const cms=b.cm||[], L=(en,th)=>LANG==="th"?th:en, ck="b
   const mine=c=>c.em?normN(c.em)===me:c.by===who(), nm=c=>String(c.by||"?").replace(/\s*\(.*$/,"");
   const msgs=cms.map(c=>{ const day=c.date!==last?`<div class="ch1-day">${c.date===today?L("Today","วันนี้"):fd(c.date)}</div>`:""; last=c.date; const own=mine(c), refs=c.refs||(c.ref?[c.ref]:[]);
     const tm=c.at?new Date(c.at).toTimeString().slice(0,5):"";
-    return day+`<div class="ch1-m${own?" own":""}">${own?"":`<span class="ar-av ch1-av" style="background:${AR_COL[(((SET.users||[]).find(u=>normN(u.email)===normN(c.em))||{}).level)]||"#64748B"}">${esc(arIni(nm(c)))}</span>`}
+    return day+`<div class="ch1-m${own?" own":""}">${own?"":`<span class="ar-av ch1-av${phCls(c.em)}" style="background:${AR_COL[(((SET.users||[]).find(u=>normN(u.email)===normN(c.em))||{}).level)]||"#64748B"}">${esc(arIni(nm(c)))}</span>`}
       <div class="ch1-col">${own?"":`<div class="ch1-nm notr">${esc(nm(c))}</div>`}<div class="ch1-bb">${c.t?`<div class="notr ch1-tx">${mnHtml(c.t)}</div>`:""}
         ${refs.length?`<div class="ch1-refs">${refs.map(r=>`<button class="ch1-ref notr" onclick="bxGo('${esc(r)}')">▦ ${esc(r)}</button>`).join("")}</div>`:""}
         ${(c.files||[]).length?`<div class="ch1-refs">${c.files.map(f=>{ const a=(ATT[ck]||[]).find(x=>x.id===f.id); return `<button class="ch1-file notr" ${a?`onclick="attOpen('${ck}','${f.id}')"`:"disabled"}>${fileIcon({name:f.name})}<span>${esc(f.name)}</span></button>`; }).join("")}</div>`:""}</div>
