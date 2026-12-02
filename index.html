@@ -3254,8 +3254,8 @@ function phaseHeat(list){
 function vDashboard(){
   const A=attnCounts(), rd=dn(RD());
   const flt={all:()=>true,late:p=>p.status!=="Done"&&health(p).t==="Delayed",soon:p=>p.status!=="Done"&&daysLeft(p)<=SET.bandAmber,done:p=>p.status==="Done"};
-  const risk=p=>p.status==="Done"?1e6:daysLeft(p)-(health(p).t==="Delayed"?1e4:0);
-  const rows=PROJECTS.filter(flt[DF]||flt.all).sort((a,b)=>risk(a)-risk(b));
+  /* fewest days left on the contract first; handed-over jobs last */
+  const rows=PROJECTS.filter(flt[DF]||flt.all).sort((a,b)=>(a.status==="Done")-(b.status==="Done")||daysLeft(a)-daysLeft(b));
   const act=PROJECTS.filter(p=>p.status!=="Done"), onT=act.filter(p=>health(p).t==="On track").length;
   const near=act.slice().sort((a,b)=>daysLeft(a)-daysLeft(b))[0];
   const keep=CAL.proj; CAL.proj="All"; const ev=calEventsAll(); CAL.proj=keep;
