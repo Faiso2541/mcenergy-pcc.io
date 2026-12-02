@@ -509,10 +509,12 @@ thead th{text-transform:none;letter-spacing:0;font-size:12px}
 .bx-xl{margin-top:6px}.bx-bar{display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap}.bx-bar .btn{margin-bottom:4px}.bx-bar .bx-tabs{border-bottom:0}
 .bx-fxbar{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-bottom:0;padding:5px 8px;background:#FAFBFC}#bx-fxl{min-width:90px;font-size:12.5px;font-weight:600}#bx-fx{flex:1;border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:13px}
 .bx-fs{position:fixed;inset:10px;z-index:85;background:#fff;border-radius:14px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);display:flex;flex-direction:column;margin:0}.bx-fs .bx-g{flex:1;max-height:none}
-.bx-g td.chg{background:#FFF1B8}.bx-g td.calc{background:#E3EEFF}.bx-g:focus{outline:none}
+.bx-g td.chg{background:#FFF1B8!important}.bx-g td.calc{background:#E3EEFF!important}.bx-g:focus{outline:none}
+.bx-g table{table-layout:fixed;border-collapse:collapse;font:11pt Calibri,'IBM Plex Sans Thai',sans-serif;color:#000}.bx-g td{padding:1px 4px;overflow:hidden;white-space:nowrap;text-overflow:clip;line-height:1.25}
+.bx-g td.ov{overflow:visible;position:relative;z-index:1}.bx-g td.ed{padding:0;overflow:visible;position:relative;z-index:3}.bx-g td.ed input{position:absolute;left:0;top:0;height:100%;border:2px solid var(--pri);font:inherit;padding:0 4px;outline:none;background:#fff;box-sizing:border-box}
 .bx-g{border:1px solid var(--line);border-radius:0 0 12px 12px;max-height:calc(100vh - 260px);min-height:360px;overflow:auto}.bx-g table{border-collapse:collapse;font-size:12.5px;min-width:100%;width:auto}
-.bx-g th,.bx-g td{border:1px solid #EDEFF2;padding:3px 7px;white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis;text-align:left}.bx-g thead th{position:sticky;top:0;background:#F5F6F8;color:var(--mut);font-weight:500;text-align:center;z-index:2}
-.bx-g tbody th{position:sticky;left:0;background:#F5F6F8;color:var(--mut);font-weight:400;text-align:center;min-width:34px;z-index:1}.bx-g td{cursor:cell}.bx-g td.n{text-align:right;font-family:"IBM Plex Mono",monospace}.bx-g td.neg{color:var(--r-tx)}.bx-g td.b{font-weight:600}.bx-g td.hl{background:#FFF7DB}.bx-g td.sel{outline:2px solid var(--pri);outline-offset:-2px;background:#EEF3FF}
+.bx-g th{border:1px solid #D5D8DD;padding:1px 4px;white-space:nowrap;font:500 11.5px "IBM Plex Sans",sans-serif}.bx-g thead th{position:sticky;top:0;background:#F3F4F6;color:var(--mut);text-align:center;z-index:4}
+.bx-g tbody th{position:sticky;left:0;background:#F3F4F6;color:var(--mut);font-weight:400;text-align:center;z-index:2}.bx-g td{cursor:cell}.bx-g td.hl{box-shadow:inset 0 0 0 999px rgba(255,214,0,.16)}.bx-g td.sel{outline:2px solid var(--pri);outline-offset:-2px}
 .bx-wait{border:1px solid var(--line);border-radius:12px;padding:40px;text-align:center;color:var(--mut)}
 .bx-box{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.bx-box h4{margin:0 0 8px;font-size:14px}.bx-ck{display:flex;gap:8px;align-items:flex-start;padding:3px 0;font-size:13.5px;cursor:pointer}.bx-ck input{margin-top:4px}
 .bx-cm{border-top:1px solid #F0F1F3;padding:7px 0;font-size:13.5px}.bx-cm:first-of-type{border:0}.bx-ref{border:0;background:#EEF3FF;color:var(--pri);border-radius:5px;padding:0 5px;font:500 11.5px "IBM Plex Mono",monospace;cursor:pointer}
@@ -2503,29 +2505,56 @@ function loadXLSX(){ return XLSXP||(XLSXP=new Promise((res,rej)=>{ const sc=docu
 const isXls = a => /\.(xlsx|xlsm|xls)$/i.test(String(a&&a.name||""));
 const bxFiles = b => (ATT["boq:"+BQ.pid+":"+b.id]||[]).filter(a=>isXls(a)&&!a.url);
 const bxFile = b => bxFiles(b).slice(-1)[0]||null;
-const XL_SELL=/^(po\s*in|p\/?o\s*or\s*bidding|ราคาขาย|selling\s*price|contract\s*value)$/i, XL_COST=/^(po\s*out|ต้นทุน(รวม)?|total\s*cost)$/i, XL_END=/^(po\s*(in|out)|profit|กำไร|total|รวม)/i;
+const XL_SELL=/^(po\s*in|p\/?o\s*or\s*bidding|ราคาขาย|sell(ing)?(\s*price)?|contract\s*value)$/i, XL_COST=/^(po\s*out|ต้นทุน(รวม)?|total\s*cost|total\s*item\b.*)$/i, XL_END=/^(po\s*(in|out)|profit|กำไร|total|รวม)/i;
 function xlSum(sheets){ const ord=sheets.slice().sort((a,b)=>(/final/i.test(b.name)?1:0)-(/final/i.test(a.name)?1:0)); let sell=null, cost=null, lines=null, from="";
-  const txt=c=>c&&typeof c[0]==="string"?c[0].replace(/ /g," ").trim():"", numAfter=(r,i)=>{ for(let j=i+1;j<r.length;j++) if(r[j]&&typeof r[j][0]==="number") return r[j][0]; return null; };
-  for(const sh of ord){ sh.rows.forEach(r=>r.forEach((c,i)=>{ const t=txt(c); if(!t) return; if(sell==null&&XL_SELL.test(t)){ sell=numAfter(r,i); from=from||sh.name; } if(cost==null&&XL_COST.test(t)){ cost=numAfter(r,i); from=from||sh.name; } }));
+  const txt=c=>c&&typeof c[0]==="string"?c[0].replace(/ /g," ").trim():"", numAfter=(r,i)=>{ for(let j=i+1;j<r.length;j++) if(r[j]&&typeof r[j][0]==="number") return r[j][0]; return null; }; const numLast=(r,i)=>{ for(let j=r.length-1;j>i;j--) if(r[j]&&typeof r[j][0]==="number") return r[j][0]; return null; };
+  for(const sh of ord){ sh.rows.forEach(r=>r.forEach((c,i)=>{ const t=txt(c); if(!t) return; if(sell==null&&XL_SELL.test(t)){ sell=numAfter(r,i); from=from||sh.name; } if(cost==null&&XL_COST.test(t)){ cost=/^total\s*item/i.test(t)?numLast(r,i):numAfter(r,i); from=from||sh.name; } }));
     if(!lines){ const hi=sh.rows.findIndex(r=>r.some(c=>/^vendor$/i.test(txt(c)))); if(hi>=0){ const h=sh.rows[hi], vc=h.findIndex(c=>/^vendor$/i.test(txt(c))), cc=h.findIndex(c=>/^cost$/i.test(txt(c))), L=[];
       for(let r=hi+1;r<sh.rows.length;r++){ const row=sh.rows[r], v=txt(row[vc]); if(XL_END.test(v)) break; const cost_=cc>=0&&row[cc]&&typeof row[cc][0]==="number"?row[cc][0]:numAfter(row,vc+1);
         if(v&&cost_!=null) L.push({vendor:v,item:txt(row[vc+1]),cost:Math.round(cost_*100)/100}); }
       if(L.length) lines=L; } }
     if(sell!=null&&cost!=null&&lines) break; }
   return {sell,cost,lines:lines||[],from}; }
+/* ---------- read the workbook with its look (ExcelJS: fonts, fills, borders, column widths, merged cells, number formats); .xls falls back to SheetJS ---------- */
+const XL_IDX=["000000","FFFFFF","FF0000","00FF00","0000FF","FFFF00","FF00FF","00FFFF","000000","FFFFFF","FF0000","00FF00","0000FF","FFFF00","FF00FF","00FFFF","800000","008000","000080","808000","800080","008080","C0C0C0","808080","9999FF","993366","FFFFCC","CCFFFF","660066","FF8080","0066CC","CCCCFF","000080","FF00FF","FFFF00","00FFFF","800080","800000","008080","0000FF","00CCFF","CCFFFF","CCFFCC","FFFF99","99CCFF","FF99CC","CC99FF","FFCC99","3366FF","33CCCC","99CC00","FFCC00","FF9900","FF6600","666699","969696","003366","339966","003300","333300","993300","993366","333399","333333"];
+function xlTheme(wb){ const t=(wb&&wb._themes&&(wb._themes.theme1||Object.values(wb._themes)[0]))||"", g=n=>{ const m=t.match(new RegExp("<a:"+n+">[\\s\\S]*?(?:srgbClr val=\"([0-9A-Fa-f]{6})\"|lastClr=\"([0-9A-Fa-f]{6})\")")); return m?(m[1]||m[2]).toUpperCase():null; };
+  const d=["FFFFFF","000000","E7E6E6","44546A","4472C4","ED7D31","A5A5A5","FFC000","5B9BD5","70AD47"]; return [g("lt1")||d[0],g("dk1")||d[1],g("lt2")||d[2],g("dk2")||d[3],g("accent1")||d[4],g("accent2")||d[5],g("accent3")||d[6],g("accent4")||d[7],g("accent5")||d[8],g("accent6")||d[9]]; }
+function xlColor(c,TH){ if(!c) return null; let h=null; if(c.argb) h=String(c.argb).slice(-6); else if(c.theme!=null) h=TH[c.theme]||null; else if(c.indexed!=null) h=c.indexed<64?XL_IDX[c.indexed]:null; if(!h) return null;
+  const t=+c.tint||0; if(!t) return "#"+h; const rgb=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)).map(v=>Math.round(t>0?v+(255-v)*t:v*(1+t))); return "#"+rgb.map(v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,"0")).join(""); }
+function xlStyle(s,TH){ const o={}, f=s.font||{}; if(f.bold) o.b=1; if(f.italic) o.i=1; if(f.underline) o.u=1; if(f.strike) o.k=1; if(f.size) o.sz=f.size; if(f.name) o.fn=f.name; const fc=xlColor(f.color,TH); if(fc&&fc!=="#000000") o.c=fc;
+  const fl=s.fill; if(fl&&fl.type==="pattern"&&fl.pattern&&fl.pattern!=="none"){ const bg=xlColor(fl.fgColor,TH)||xlColor(fl.bgColor,TH); if(bg) o.bg=bg; } else if(fl&&fl.type==="gradient"&&fl.stops&&fl.stops[0]){ const bg=xlColor(fl.stops[0].color,TH); if(bg) o.bg=bg; }
+  const bd=s.border||{}; ["top","right","bottom","left"].forEach(k=>{ const x=bd[k]; if(x&&x.style) o["d"+k[0]]=x.style+"|"+(xlColor(x.color,TH)||"#000000"); });
+  const al=s.alignment||{}; if(al.horizontal) o.h=al.horizontal; if(al.vertical) o.v=al.vertical; if(al.wrapText) o.w=1; if(al.indent) o.in=al.indent; if(s.numFmt) o.nf=s.numFmt; return o; }
+function xlEjSheet(ws,TH){ const R=[], ST=[], SK={}; let lv=-1, lcv=-1, ls=-1, lcs=-1; const mr=Math.min(ws.rowCount||0,1500), mc=Math.min(ws.columnCount||0,60);
+  for(let r=1;r<=mr;r++){ const row=ws.getRow(r), out=[]; for(let c=1;c<=mc;c++){ const cell=row.getCell(c); let v=cell.value, f="";
+      if(cell.isMerged&&cell.master&&cell.master!==cell){ out.push(null); continue; }
+      if(v&&typeof v==="object"&&!(v instanceof Date)){ if("formula" in v||"sharedFormula" in v){ try{ f=cell.formula||v.formula||""; }catch(e){ f=v.formula||""; } v=v.result; if(v&&typeof v==="object"&&!(v instanceof Date)) v=v.error||""; }
+        else if(v.richText) v=v.richText.map(t=>t.text).join(""); else if("text" in v) v=v.text; else if(v.error) v=v.error; else v=""; }
+      if(v instanceof Date) v=(v.getTime()-Date.UTC(1899,11,30))/864e5;
+      if(typeof v==="string"){ v=v.replace(/\r\n?/g,"\n"); if(/^https?:\/\//i.test(v.trim())) v="🔗 "+v.trim(); }
+      const st=xlStyle(cell.style||{},TH), sk=JSON.stringify(st); let si=SK[sk]; if(si==null){ si=SK[sk]=ST.length; ST.push(st); }
+      const empty=(v==null||v==="")&&!f, vis=st.bg||st.dt||st.db||st.dl||st.dr;
+      if(!empty){ lv=Math.max(lv,r-1); lcv=Math.max(lcv,c-1); } else if(vis){ ls=Math.max(ls,r-1); lcs=Math.max(lcs,c-1); }
+      out.push(empty&&!vis&&sk==="{}"?null:[v==null?"":v,/%/.test(st.nf||"")?"p":"",0,"",f||"",si]); } R.push(out); }
+  const lr=Math.max(lv,Math.min(ls,lv+6)), lc=Math.max(lcv,Math.min(lcs,lcv+3));
+  const mg=[]; Object.values(ws._merges||{}).forEach(m=>{ const d=m.model||m; if(d&&d.top) mg.push([d.top-1,d.left-1,d.bottom-1,d.right-1]); });
+  const cw=[], ch=[]; for(let c=1;c<=lc+1;c++){ const col=ws.getColumn(c); cw.push(col&&col.width?Math.round(col.width*7+5):Math.round((ws.properties&&ws.properties.defaultColWidth||8.43)*7+5)); ch.push(!!(col&&col.hidden)); }
+  const rh=[], rhid=[]; for(let r=1;r<=lr+1;r++){ const row=ws.getRow(r); rh.push(row&&row.height?Math.round(row.height*4/3):0); rhid.push(!!(row&&row.hidden)); }
+  return {name:ws.name,rows:R.slice(0,lr+1).map(r=>r.slice(0,lc+1)),st:ST,cw,ch,rh,rhid,mg,hidden:ws.state&&ws.state!=="visible",grid:!(ws.views&&ws.views[0]&&ws.views[0].showGridLines===false),dh:ws.properties&&ws.properties.defaultRowHeight?Math.round(ws.properties.defaultRowHeight*4/3):20}; }
+function xlSjsSheets(X,buf){ const wb=X.read(buf,{type:"array",cellDates:true}); return wb.SheetNames.map(n=>{ const ws=wb.Sheets[n]; if(!ws||!ws["!ref"]) return {name:n,rows:[],st:[{}],cw:[],ch:[],rh:[],rhid:[],mg:[],grid:true,dh:20}; const rg=X.utils.decode_range(ws["!ref"]), R=[]; let lr=-1, lc=-1;
+  for(let r=0;r<=Math.min(rg.e.r,1499);r++){ const row=[]; for(let c=0;c<=Math.min(rg.e.c,59);c++){ const cl=ws[X.utils.encode_cell({r,c})]; let v=cl?cl.v:null; if(v instanceof Date) v=cl.w||fd(localISO(v)); if(typeof v==="string") v=v.trim(); const f=cl&&cl.f?String(cl.f):"";
+      if((v!=null&&v!=="")||f){ lr=Math.max(lr,r); lc=Math.max(lc,c); } row.push((v==null||v==="")&&!f?null:[v==null?"":v,"",0,"",f,0,cl&&cl.z?String(cl.z):""]); } R.push(row); }
+  const st=[{}]; R.forEach(row=>row.forEach(c=>{ if(c&&c[6]){ st.push({nf:c[6]}); c[5]=st.length-1; if(/%/.test(c[6])) c[1]="p"; c.length=6; } else if(c) c.length=6; }));
+  return {name:n,rows:R.slice(0,lr+1).map(r=>r.slice(0,lc+1)),st,cw:Array.from({length:lc+1},()=>80),ch:[],rh:[],rhid:[],mg:(ws["!merges"]||[]).map(m=>[m.s.r,m.s.c,m.e.r,m.e.c]),grid:true,dh:20}; }); }
 async function xlLoad(a){ if(XLC[a.id]) return; XLC[a.id]={st:"loading"};
-  try{ const [X,blob]=await Promise.all([loadXLSX(),a.drive?downloadFile(a.drive):fGet(a.id)]); if(!blob) throw new Error("nofile");
-    const wb=X.read(await blob.arrayBuffer(),{type:"array",cellDates:true});
-    const sheets=wb.SheetNames.map(n=>{ const ws=wb.Sheets[n]; if(!ws||!ws["!ref"]) return {name:n,rows:[]}; const rg=X.utils.decode_range(ws["!ref"]), R=[]; let lr=-1, lc=-1;
-      for(let r=0;r<=Math.min(rg.e.r,1499);r++){ const row=[]; for(let c=0;c<=Math.min(rg.e.c,59);c++){ const cl=ws[X.utils.encode_cell({r,c})]; let v=cl?cl.v:null;
-          if(v instanceof Date) v=cl.w||fd(localISO(v)); if(typeof v==="string"){ v=v.trim(); if(/^https?:\/\//i.test(v)) v="🔗 "+v; }
-          const w=typeof v==="number"&&cl.w?String(cl.w).trim():"";
-          const f=cl&&cl.f?String(cl.f):"";
-          if((v!=null&&v!=="")||f){ lr=Math.max(lr,r); lc=Math.max(lc,c); } row.push((v==null||v==="")&&!f?null:[v==null?"":v,typeof v==="number"&&/%/.test(w||cl.z||"")?"p":"",0,w,f]); } R.push(row); }
-      return {name:n,rows:R.slice(0,lr+1).map(r=>r.slice(0,lc+1))}; });
-    XLC[a.id]={st:"ok",sheets,base:JSON.stringify(sheets),sum:xlSum(sheets),xls:!/\.xls$/i.test(a.name)}; }
+  try{ const old=/\.xls$/i.test(a.name), [X,EJ,blob]=await Promise.all([loadXLSX(),old?null:loadExcelJS(),a.drive?downloadFile(a.drive):fGet(a.id)]); if(!blob) throw new Error("nofile");
+    const buf=await blob.arrayBuffer(); let sheets;
+    if(old) sheets=xlSjsSheets(X,buf); else { const wb=new EJ.Workbook(); await wb.xlsx.load(buf); const TH=xlTheme(wb); sheets=wb.worksheets.map(ws=>xlEjSheet(ws,TH)); }
+    /* formulas saved without a result (e.g. 0) are worked out here */
+    const V=xlEvalBook(sheets); sheets.forEach((t,si)=>t.rows.forEach((row,r)=>row.forEach((cl,c)=>{ if(cl&&cl[4]&&(cl[0]===""||cl[0]==null)){ const v=V(si,r,c); if(v!=null&&v!=="") cl[0]=v; } })));
+    XLC[a.id]={st:"ok",sheets,base:JSON.stringify(sheets.map(t=>t.rows)),sum:xlSum(sheets),xls:!old}; }
   catch(e){ console.warn("PCC xlsx",e); XLC[a.id]={st:"err",msg:e.message}; }
-  if(BQ) render(); }
+  if(BQ) bxKeepScroll(render); }
 /* keep what the workbook says on the BOQ itself (numbers for Final Cost, lines for PR/PO) */
 function bxSync(b){ const a=bxFile(b), c=a&&XLC[a.id]; if(!c||c.st!=="ok"||(BQX.efile===a.id&&Object.keys(BQX.edits||{}).length)) return; const sm=c.sum, n={att:a.id,name:a.name,rev:bxFiles(b).length-1,sell:sm.sell,cost:sm.cost,lines:sm.lines};
   if(JSON.stringify(b.xl||null)!==JSON.stringify(n)) b.xl=n; }
@@ -2549,13 +2578,20 @@ function bxUpload(inp){ const b=boqOf(); if(!b||!inp.files||!inp.files.length) r
 const BX_CHK=[[],[["Prices match the vendor quotations","ราคาตรงกับใบเสนอราคาของ Vendor"],["Every line has a vendor","มี Vendor / ผู้ขาย ครบทุกรายการ"],["Payment terms are right","เงื่อนไขการชำระเงินถูกต้อง"]],
   [["Quantities match the drawings / BOQ","จำนวน (Qty) ตรงกับแบบ / BOQ"],["Specs match what was approved","สเปกอุปกรณ์ตรงกับที่อนุมัติ"],["Selling price (PO In) and margin are right","ราคาขาย (PO In) และกำไรถูกต้อง"]]];
 function bxChk(st,i,on){ const b=boqOf(); if(!b||b.step!==st||!can(BOQ_ROLE[st])) return; b.chk=b.chk||{}; const k=st+":"+i; if(on) b.chk[k]={by:who(),date:RD()}; else delete b.chk[k]; render(); }
-/* ---------- Excel sheet in the app: full width, full screen, edit cells (formula bar) and save as a new revision ----------
+/* ---------- Excel sheet in the app: same look as the file, full width / full screen, edit like Excel and save as a new revision ----------
    formulas are worked out again in the browser (SUM, MIN, MAX, AVERAGE, COUNT, ROUND…, IF, + − × ÷); the saved file also asks Excel to recalculate on open */
-const xlFmt = (c,base) => { const v=c?c[0]:""; if(typeof v!=="number") return String(v??""); if(c[3]&&!/^[#\s]+$/.test(c[3])&&base) return c[3];
-  return c[1]==="p"?(v*100).toFixed(1)+"%":v.toLocaleString("en-US",{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2}); };
+function xlText(c,st){ const v=c?c[0]:""; if(typeof v==="number"){ const nf=st&&st.nf||"General"; try{ if(window.XLSX&&XLSX.SSF) return XLSX.SSF.format(nf,v); }catch(e){}
+    return c[1]==="p"?(v*100).toFixed(1)+"%":v.toLocaleString("en-US",{maximumFractionDigits:2}); } return v===true?"TRUE":v===false?"FALSE":String(v??""); }
 function xlRaw(x,si,r,c){ const k=si+":"+r+":"+c; if(BQX.edits&&k in BQX.edits) return BQX.edits[k]; const cl=(x.sheets[si].rows[r]||[])[c]; if(!cl) return ""; if(cl[4]) return "="+cl[4];
-  const v=cl[0]; return typeof v==="number"?(cl[1]==="p"?(+(v*100).toFixed(6))+"%":String(v)):String(v); }
-/* a small formula evaluator */
+  const v=cl[0], st=x.sheets[si].st[cl[5]]||{}; if(typeof v==="number"){ if(cl[1]==="p") return (+(v*100).toFixed(8))+"%"; if(/[dmy]{1,4}[\/\-.][dmy]/i.test(st.nf||"")) return xlText(cl,st); return String(+v.toFixed(10)); } return String(v); }
+const XL_BD={thin:"1px solid",hair:"1px solid",dotted:"1px dotted",dashed:"1px dashed",dashDot:"1px dashed",dashDotDot:"1px dashed",medium:"2px solid",mediumDashed:"2px dashed",mediumDashDot:"2px dashed",mediumDashDotDot:"2px dashed",slantDashDot:"2px dashed",thick:"3px solid",double:"3px double"};
+function xlCss(st,num,grid){ const z=[]; if(st.b) z.push("font-weight:700"); if(st.i) z.push("font-style:italic"); if(st.u||st.k) z.push("text-decoration:"+(st.u?"underline ":"")+(st.k?"line-through":""));
+  const thai=/angsana|cordia|browallia|sarabun|^th |eucrosia|freesia|iris|jasmine|lily|dilleniaupc|kodchiang/i.test(st.fn||""); if(st.sz) z.push("font-size:"+(st.sz*(thai?0.72:1)).toFixed(1)+"pt");
+  if(st.fn) z.push(`font-family:'${String(st.fn).replace(/'/g,"")}',${thai?"'Sarabun',":""}'IBM Plex Sans Thai',sans-serif`); if(st.c) z.push("color:"+st.c); if(st.bg) z.push("background:"+st.bg);
+  const h=st.h==="centerContinuous"||st.h==="distributed"?"center":st.h==="fill"||st.h==="general"?"":st.h; z.push("text-align:"+(h||(num?"right":"left"))); z.push("vertical-align:"+(st.v==="middle"||st.v==="center"?"middle":st.v==="top"?"top":"bottom"));
+  if(st.in) z.push("padding-left:"+(4+st.in*9)+"px"); if(st.w) z.push("white-space:pre-wrap");
+  const gc=st.bg||(grid?"#E2E4E8":"transparent"); [["t","top"],["r","right"],["b","bottom"],["l","left"]].forEach(([k,n])=>{ const d=st["d"+k]; if(d){ const [s,c]=d.split("|"); z.push(`border-${n}:${XL_BD[s]||"1px solid"} ${c}`); } else z.push(`border-${n}:1px inset ${gc}`); });
+  return z.join(";"); }
 function xlEvalBook(sheets){ const SI={}; sheets.forEach((t,i)=>SI[t.name.toLowerCase()]=i); const memo={}, busy={};
   const colN=t=>{ let n=0; for(const ch of t) n=n*26+ch.charCodeAt(0)-64; return n-1; };
   const val=(si,r,c)=>{ const k=si+":"+r+":"+c; if(k in memo) return memo[k]; const cl=(sheets[si].rows[r]||[])[c]; if(!cl) return null; if(!cl[4]) return cl[0]===""?null:cl[0];
@@ -2566,74 +2602,93 @@ function xlEvalBook(sheets){ const SI={}; sheets.forEach((t,i)=>SI[t.name.toLowe
     AVERAGE:a=>{ const n=flat(a).filter(v=>typeof v==="number"); return n.reduce((t,v)=>t+v,0)/(n.length||1); },COUNT:a=>flat(a).filter(v=>typeof v==="number").length,COUNTA:a=>flat(a).filter(v=>v!=null&&v!=="").length,
     ROUND:a=>{ const p=10**num(a[1]); return Math.round(num(a[0])*p)/p; },ROUNDUP:a=>{ const p=10**num(a[1]); return Math.sign(num(a[0]))*Math.ceil(Math.abs(num(a[0]))*p)/p; },ROUNDDOWN:a=>{ const p=10**num(a[1]); return Math.trunc(num(a[0])*p)/p; },
     ABS:a=>Math.abs(num(a[0])),IF:a=>(a[0]&&a[0]!=="0"?a[1]:(a.length>2?a[2]:false)),IFERROR:a=>a[0],AND:a=>flat(a).every(Boolean),OR:a=>flat(a).some(Boolean),SUMPRODUCT:a=>{ const L=a.map(x=>x&&x.rg?x.vals:[x]); return L[0].reduce((t,_,i)=>t+L.reduce((p,l)=>p*num(l[i]),1),0); }};
-  function run(f,si0){ const T=[]; const re=/\s*(?:("(?:[^"]|"")*")|((?:'[^']+'|[A-Za-z0-9_฀-๿.]+)!\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?)|(\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?)|([A-Z][A-Z0-9.]*)\(|(\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|(TRUE|FALSE)\b|(<=|>=|<>|[-+*/^&=<>(),%]))/y;
-    let m, p=0; const src=String(f).trim(); while(p<src.length){ re.lastIndex=p; m=re.exec(src); if(!m) throw new Error("tok"); p=re.lastIndex;
-      if(m[1]) T.push({t:"s",v:m[1].slice(1,-1).replace(/""/g,'"')}); else if(m[2]) T.push({t:"r",v:m[2]}); else if(m[3]) T.push({t:"r",v:m[3]}); else if(m[4]) T.push({t:"f",v:m[4].toUpperCase()}); else if(m[5]) T.push({t:"n",v:+m[5]}); else if(m[6]) T.push({t:"n",v:m[6]==="TRUE"}); else T.push({t:"o",v:m[7]}); if(re.lastIndex===p&&!m[0]) break; }
-    let i=0; const peek=()=>T[i], eat=v=>{ if(!T[i]||T[i].v!==v) throw new Error("exp "+v); i++; };
+  function run(f,si0){ const T=[]; const re=/\s*(?:("(?:[^"]|"")*")|((?:'[^']+'|[A-Za-z0-9_฀-๿.]+)!\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?)|([A-Z][A-Z0-9.]*)\(|(\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?)|(\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|(TRUE|FALSE)\b|(<=|>=|<>|[-+*/^&=<>(),%]))/y;
+    const src=String(f).trim(); let p=0; while(p<src.length){ re.lastIndex=p; const m=re.exec(src); if(!m||re.lastIndex===p) throw new Error("tok"); p=re.lastIndex;
+      if(m[1]) T.push({t:"s",v:m[1].slice(1,-1).replace(/""/g,'"')}); else if(m[2]) T.push({t:"r",v:m[2]}); else if(m[3]) T.push({t:"f",v:m[3].toUpperCase()}); else if(m[4]) T.push({t:"r",v:m[4]}); else if(m[5]) T.push({t:"n",v:+m[5]}); else if(m[6]) T.push({t:"n",v:m[6]==="TRUE"}); else T.push({t:"o",v:m[7]}); }
+    let i=0; const peek=()=>T[i], eat=v=>{ if(!T[i]||T[i].v!==v) throw new Error("exp "+v); i++; }, un=v=>v&&v.rg?v.vals[0]:v;
     const ref=r=>{ let si=si0, a=r; const k=r.lastIndexOf("!"); if(k>=0){ const nm=r.slice(0,k).replace(/^'|'$/g,"").toLowerCase(); if(!(nm in SI)) throw new Error("sheet"); si=SI[nm]; a=r.slice(k+1); }
-      const [p1,p2]=a.replace(/\$/g,"").split(":"), q=x=>{ const mm=x.match(/^([A-Z]+)(\d+)$/); return [ +mm[2]-1, colN(mm[1]) ]; }; const [r1,c1]=q(p1);
+      const [p1,p2]=a.replace(/\$/g,"").split(":"), q=x=>{ const mm=x.match(/^([A-Z]+)(\d+)$/); return [+mm[2]-1,colN(mm[1])]; }; const [r1,c1]=q(p1);
       if(!p2) return val(si,r1,c1); const [r2,c2]=q(p2), vals=[]; for(let rr=Math.min(r1,r2);rr<=Math.max(r1,r2);rr++) for(let cc=Math.min(c1,c2);cc<=Math.max(c1,c2);cc++) vals.push(val(si,rr,cc)); return {rg:1,vals}; };
     const prim=()=>{ const t=T[i++]; if(!t) throw new Error("end"); if(t.t==="n"||t.t==="s") return t.v; if(t.t==="r") return ref(t.v);
       if(t.t==="f"){ const fn=FN[t.v]; if(!fn) throw new Error("fn "+t.v); const args=[]; if(peek()&&peek().v===")"){ i++; return fn(args); } for(;;){ args.push(expr(0)); if(peek()&&peek().v===","){ i++; continue; } eat(")"); break; } return fn(args); }
-      if(t.v==="(") { const v=expr(0); eat(")"); return v; } if(t.v==="-") return -num(un(expr(6))); if(t.v==="+") return num(un(expr(6))); throw new Error("bad"); };
-    const un=v=>v&&v.rg?v.vals[0]:v;
+      if(t.v==="("){ const v=expr(0); eat(")"); return v; } if(t.v==="-") return -num(un(expr(5))); if(t.v==="+") return num(un(expr(5))); throw new Error("bad"); };
     const PR={"=":1,"<>":1,"<":1,">":1,"<=":1,">=":1,"&":2,"+":3,"-":3,"*":4,"/":4,"^":5};
-    function expr(min){ let l=prim(); for(;;){ const t=peek(); if(!t||t.t!=="o") break; if(t.v==="%"){ i++; l=num(un(l))/100; continue; } const pr=PR[t.v]; if(pr==null||pr<min+ (t.v==="^"?0:0) || pr<=min&&min>0&&false) break; if(pr<min) break; i++;
-        const r=expr(pr+(t.v==="^"?0:1)), A=un(l), B=un(r);
-        l=t.v==="+"?num(A)+num(B):t.v==="-"?num(A)-num(B):t.v==="*"?num(A)*num(B):t.v==="/"?(num(B)===0?(()=>{throw new Error("div0")})():num(A)/num(B)):t.v==="^"?num(A)**num(B):t.v==="&"?String(A??"")+String(B??""):
+    function expr(min){ let l=prim(); for(;;){ const t=peek(); if(!t||t.t!=="o") break; if(t.v==="%"){ i++; l=num(un(l))/100; continue; } const pr=PR[t.v]; if(pr==null||pr<min) break; i++;
+        const r=expr(pr+1), A=un(l), B=un(r);
+        l=t.v==="+"?num(A)+num(B):t.v==="-"?num(A)-num(B):t.v==="*"?num(A)*num(B):t.v==="/"?(num(B)===0?(()=>{ throw new Error("div0"); })():num(A)/num(B)):t.v==="^"?num(A)**num(B):t.v==="&"?String(A??"")+String(B??""):
           t.v==="="?A==B:t.v==="<>"?A!=B:t.v==="<"?num(A)<num(B):t.v===">"?num(A)>num(B):t.v==="<="?num(A)<=num(B):num(A)>=num(B); } return l; }
     const v=expr(0); if(i<T.length) throw new Error("trail"); return v; }
   return val; }
-/* apply the edits on a fresh copy of the workbook and work the formulas out again */
-function xlApply(x){ const sh=JSON.parse(x.base); Object.keys(BQX.edits||{}).forEach(k=>{ const [si,r,c]=k.split(":").map(Number), raw=String(BQX.edits[k]); if(!sh[si]) return; const R=sh[si].rows; while(R.length<=r) R.push([]); const row=R[r]; while(row.length<=c) row.push(null);
-    const t=raw.trim(); if(!t) row[c]=null; else if(t[0]==="=") row[c]=[(row[c]||[])[0]??"",(row[c]||[])[1]||"",0,"",t.slice(1)];
-    else if(/^-?[\d,]*\.?\d+%$/.test(t)) row[c]=[+t.replace(/[,%]/g,"")/100,"p",0,"",""]; else if(/^-?[\d,]*\.?\d+$/.test(t)) row[c]=[+t.replace(/,/g,""),(row[c]||[])[1]||"",0,"",""]; else row[c]=[t,"",0,"",""]; });
-  if(Object.keys(BQX.edits||{}).length){ const V=xlEvalBook(sh); sh.forEach((t,si)=>t.rows.forEach((row,r)=>row.forEach((cl,c)=>{ if(cl&&cl[4]){ const v=V(si,r,c); if(v!==cl[0]){ cl[0]=v==null?"":v; cl[3]=""; } } }))); }
-  x.sheets=sh; x.sum=xlSum(sh); }
+/* apply the edits on a fresh copy of the values and work the formulas out again */
+function xlApply(x){ const RW=JSON.parse(x.base); x.sheets.forEach((t,si)=>{ t.rows=RW[si]; });
+  Object.keys(BQX.edits||{}).forEach(k=>{ const [si,r,c]=k.split(":").map(Number), raw=String(BQX.edits[k]), t=x.sheets[si]; if(!t) return; const R=t.rows; while(R.length<=r) R.push([]); const row=R[r]; while(row.length<=c) row.push(null);
+    const o=row[c]||["","",0,"","",0], s=raw.trim(); if(!s) row[c]=o[5]?["","",0,"","",o[5]]:null; else if(s[0]==="=") row[c]=[o[0],o[1],0,"",s.slice(1),o[5]];
+    else if(/^-?[\d,]*\.?\d+%$/.test(s)) row[c]=[+s.replace(/[,%]/g,"")/100,"p",0,"","",o[5]]; else if(/^-?[\d,]*\.?\d+$/.test(s)) row[c]=[+s.replace(/,/g,""),o[1],0,"","",o[5]]; else row[c]=[s,"",0,"","",o[5]]; });
+  if(Object.keys(BQX.edits||{}).length){ const V=xlEvalBook(x.sheets); x.sheets.forEach((t,si)=>t.rows.forEach((row,r)=>row.forEach((cl,c)=>{ if(cl&&cl[4]){ const v=V(si,r,c); if(v!==cl[0]) cl[0]=v==null?"":v; } }))); }
+  x.sum=xlSum(x.sheets); }
 let EJSP=null; function loadExcelJS(){ return EJSP||(EJSP=new Promise((res,rej)=>{ const sc=document.createElement("script"); sc.src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"; sc.onload=()=>res(window.ExcelJS); sc.onerror=()=>{ EJSP=null; rej(new Error("exceljs")); }; document.head.appendChild(sc); })); }
 function bxKeepScroll(f){ const g=document.querySelector(".bx-g"), st=g?[g.scrollTop,g.scrollLeft]:null; f(); if(st) setTimeout(()=>{ const h=document.querySelector(".bx-g"); if(h){ h.scrollTop=st[0]; h.scrollLeft=st[1]; } },0); }
-function bxEditOn(on){ const b=boqOf(), a=b&&bxFile(b); if(!a) return; if(!on&&Object.keys(BQX.edits||{}).length){ ask(LL("Drop the changes you have not saved?","ทิ้งการแก้ไขที่ยังไม่บันทึก?"),{danger:1}).then(ok=>{ if(!ok) return; BQX.edits={}; const x=XLC[a.id]; if(x) xlApply(x); BQX.edit=0; bxKeepScroll(render); }); return; }
-  BQX.edit=on?1:0; BQX.efile=a.id; if(on&&!BQX.edits) BQX.edits={}; if(on&&!BQX.sel) BQX.sel={sh:BQX.sh,r:0,c:0}; bxKeepScroll(render); setTimeout(()=>{ const f=document.getElementById("bx-fx"); if(f) f.focus(); },30); }
-function bxSel(r,c,focusFx){ const b=boqOf(), a=b&&bxFile(b), x=a&&XLC[a.id]; if(!x||x.st!=="ok") return; r=Math.max(0,r); c=Math.max(0,c); BQX.sel={sh:BQX.sh,r,c};
+const bxX = () => { const b=boqOf(), a=b&&bxFile(b), x=a&&XLC[a.id]; return x&&x.st==="ok"?x:null; };
+function bxCanEdit(){ const b=boqOf(); if(!b) return false; const s=Math.min(b.step,5), x=bxX(); return !!x&&x.xls&&((s===0&&can("boqPE"))||(s===1&&can("boqPU"))||(s===2&&can("boqPE"))); }
+function bxRevert(){ ask(LL("Drop the changes you have not saved?","ทิ้งการแก้ไขที่ยังไม่บันทึก?"),{danger:1}).then(ok=>{ if(!ok) return; BQX.edits={}; const x=bxX(); if(x) xlApply(x); bxKeepScroll(render); }); }
+function bxRefSel(){ const x=bxX(); if(!x||!BQX.sel) return; const ref=x.sheets[BQX.sel.sh].name+"!"+xlCol(BQX.sel.c)+(BQX.sel.r+1), el=document.getElementById("bq-cm"); if(!el) return;
+  if(!el.value.includes("["+ref+"]")) el.value=(el.value?el.value.replace(/\s*$/," "):"")+"["+ref+"] "; BQX.draft=el.value; el.scrollIntoView({block:"center",behavior:"smooth"}); el.focus(); }
+function bxSel(r,c){ const x=bxX(); if(!x) return; r=Math.max(0,r); c=Math.max(0,c); BQX.sel={sh:BQX.sh,r,c}; bxEnd(false);
   document.querySelectorAll(".bx-g td.sel").forEach(t=>t.classList.remove("sel")); const td=document.querySelector(`.bx-g td[data-rc="${r}:${c}"]`); if(td){ td.classList.add("sel"); td.scrollIntoView({block:"nearest",inline:"nearest"}); }
-  const fx=document.getElementById("bx-fx"), lb=document.getElementById("bx-fxl"); if(fx) fx.value=xlRaw(x,BQX.sh,r,c); if(lb) lb.textContent=x.sheets[BQX.sh].name+"!"+xlCol(c)+(r+1); if(focusFx&&fx){ fx.focus(); fx.select(); } }
-function bxSet(raw,move){ const b=boqOf(), a=b&&bxFile(b), x=a&&XLC[a.id]; if(!x||!BQX.sel) return; const {sh,r,c}=BQX.sel, k=sh+":"+r+":"+c;
-  const cur=xlRaw(x,sh,r,c); if(String(raw)!==cur){ BQX.edits=BQX.edits||{}; BQX.edits[k]=String(raw); xlApply(x); }
-  const nr=r+(move==="down"?1:0), nc=c+(move==="right"?1:0); BQX.sel={sh,r:nr,c:nc}; bxKeepScroll(render); setTimeout(()=>{ bxSel(nr,nc); const g=document.querySelector(".bx-g"); if(g) g.focus(); },20); }
-function bxFxKey(e){ if(e.key==="Enter"){ e.preventDefault(); bxSet(e.target.value,"down"); } else if(e.key==="Tab"){ e.preventDefault(); bxSet(e.target.value,"right"); } else if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); bxSel(BQX.sel.r,BQX.sel.c); const g=document.querySelector(".bx-g"); if(g) g.focus(); } }
-function bxGridKey(e){ if(!BQX.edit||!BQX.sel||e.target.id==="bx-fx") return; const {r,c}=BQX.sel, mv={ArrowDown:[1,0],ArrowUp:[-1,0],ArrowRight:[0,1],ArrowLeft:[0,-1]}[e.key];
-  if(mv){ e.preventDefault(); bxSel(r+mv[0],c+mv[1]); return; } if(e.key==="F2"||e.key==="Enter"){ e.preventDefault(); const f=document.getElementById("bx-fx"); if(f){ f.focus(); f.setSelectionRange(f.value.length,f.value.length); } return; }
-  if(e.key==="Delete"||e.key==="Backspace"){ e.preventDefault(); bxSet("",""); return; }
-  if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ e.preventDefault(); const f=document.getElementById("bx-fx"); if(f){ f.value=e.key; f.focus(); f.setSelectionRange(1,1); } } }
+  const fx=document.getElementById("bx-fx"), lb=document.getElementById("bx-fxl"); if(fx) fx.value=xlRaw(x,BQX.sh,r,c); if(lb) lb.textContent=x.sheets[BQX.sh].name+"!"+xlCol(c)+(r+1);
+  const g=document.querySelector(".bx-g"); if(g&&document.activeElement!==g&&!(document.activeElement&&document.activeElement.id==="bx-fx")) g.focus({preventScroll:true}); }
+/* type straight into the cell, like Excel */
+let BX_ED=null;
+function bxStart(init){ if(!bxCanEdit()||!BQX.sel) return; const x=bxX(), {r,c}=BQX.sel, td=document.querySelector(`.bx-g td[data-rc="${r}:${c}"]`); if(!td) return; bxEnd(false);
+  const v=init!=null?init:xlRaw(x,BQX.sh,r,c), w=Math.max(td.offsetWidth,90); BX_ED={td,html:td.innerHTML};
+  td.classList.add("ed"); td.innerHTML=`<input id="bx-in" class="notr" style="min-width:${w}px" value="${esc(v)}" oninput="const f=document.getElementById('bx-fx'); if(f) f.value=this.value" onkeydown="bxInKey(event)" onblur="if(BX_ED&&BX_ED.td===this.parentNode) bxSet(this.value,'')">`;
+  const inp=document.getElementById("bx-in"); inp.focus(); inp.setSelectionRange(inp.value.length,inp.value.length); const f=document.getElementById("bx-fx"); if(f) f.value=v; }
+function bxEnd(keep){ if(!BX_ED) return; const e=BX_ED; BX_ED=null; if(!keep&&e.td.isConnected){ e.td.classList.remove("ed"); e.td.innerHTML=e.html; } }
+function bxInKey(e){ if(e.key==="Enter"){ e.preventDefault(); const v=e.target.value; BX_ED=null; bxSet(v,"down"); } else if(e.key==="Tab"){ e.preventDefault(); const v=e.target.value; BX_ED=null; bxSet(v,"right"); }
+  else if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); bxEnd(false); const g=document.querySelector(".bx-g"); if(g) g.focus(); } }
+function bxSet(raw,move){ const x=bxX(); if(!x||!BQX.sel) return; BX_ED=null; const {sh,r,c}=BQX.sel, k=sh+":"+r+":"+c;
+  if(String(raw)!==xlRaw(x,sh,r,c)){ BQX.edits=BQX.edits||{}; BQX.edits[k]=String(raw); xlApply(x); }
+  const nr=r+(move==="down"?1:0), nc=c+(move==="right"?1:0); BQX.sel={sh,r:nr,c:nc}; bxKeepScroll(render); setTimeout(()=>{ bxSel(nr,nc); const g=document.querySelector(".bx-g"); if(g) g.focus({preventScroll:true}); },20); }
+function bxFxKey(e){ if(e.key==="Enter"){ e.preventDefault(); bxSet(e.target.value,"down"); } else if(e.key==="Tab"){ e.preventDefault(); bxSet(e.target.value,"right"); } else if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); bxSel(BQX.sel.r,BQX.sel.c); } }
+function bxGridKey(e){ if(!BQX.sel||(e.target&&e.target.tagName==="INPUT")) return; const {r,c}=BQX.sel, mv={ArrowDown:[1,0],ArrowUp:[-1,0],ArrowRight:[0,1],ArrowLeft:[0,-1]}[e.key];
+  if(mv){ e.preventDefault(); bxSel(r+mv[0],c+mv[1]); return; } if(!bxCanEdit()) return;
+  if(e.key==="F2"||e.key==="Enter"){ e.preventDefault(); bxStart(); return; } if(e.key==="Delete"||e.key==="Backspace"){ e.preventDefault(); bxSet("",""); return; }
+  if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ e.preventDefault(); bxStart(e.key); } }
 async function bxSave(){ const b=boqOf(), a=b&&bxFile(b), x=a&&XLC[a.id]; if(!x||!Object.keys(BQX.edits||{}).length) return; const k="boq:"+BQ.pid+":"+b.id, n=Object.keys(BQX.edits).length;
   if(!await ask(LL("Save "+n+" changed cell(s) as a new revision of ","บันทึกการแก้ไข "+n+" เซลล์ เป็นไฟล์ฉบับใหม่ (Rev ถัดไป) ของ ")+a.name+"?",{title:LL("Save the Excel file","บันทึกไฟล์ Excel")})) return;
   toast(LL("Saving the Excel file…","กำลังบันทึกไฟล์ Excel…"),60000);
   try{ const [EJ,blob]=await Promise.all([loadExcelJS(),a.drive?downloadFile(a.drive):fGet(a.id)]); const wb=new EJ.Workbook(); await wb.xlsx.load(await blob.arrayBuffer());
-    const fixed=[]; Object.keys(BQX.edits).forEach(key=>{ const [si,r,c]=key.split(":").map(Number), raw=String(BQX.edits[key]).trim(), ws=wb.getWorksheet(x.sheets[si].name); if(!ws) return; const cell=ws.getCell(r+1,c+1), cur=(x.sheets[si].rows[r]||[])[c];
-      if(!raw) cell.value=null; else if(raw[0]==="=") cell.value={formula:raw.slice(1),result:cur?cur[0]:undefined}; else cell.value=cur?cur[0]:raw; fixed.push(si+":"+r+":"+c); });
-    x.sheets.forEach((t,si)=>{ const ws=wb.getWorksheet(t.name); if(!ws) return; t.rows.forEach((row,r)=>row.forEach((cl,c)=>{ if(!cl||!cl[4]||fixed.includes(si+":"+r+":"+c)) return; const cell=ws.getCell(r+1,c+1), v=cell.value;
-      if(v&&typeof v==="object"&&("formula" in v||"sharedFormula" in v)&&typeof cl[0]!=="object") cell.value=Object.assign({},v,{result:cl[0]}); })); });
+    const fixed={}; Object.keys(BQX.edits).forEach(key=>{ const [si,r,c]=key.split(":").map(Number), raw=String(BQX.edits[key]).trim(), ws=wb.getWorksheet(x.sheets[si].name); if(!ws) return; const cell=ws.getCell(r+1,c+1), cur=(x.sheets[si].rows[r]||[])[c];
+      if(!raw) cell.value=null; else if(raw[0]==="=") cell.value={formula:raw.slice(1),result:cur?cur[0]:undefined}; else cell.value=cur?cur[0]:raw; fixed[key]=1; });
+    x.sheets.forEach((t,si)=>{ const ws=wb.getWorksheet(t.name); if(!ws) return; t.rows.forEach((row,r)=>row.forEach((cl,c)=>{ if(!cl||!cl[4]||fixed[si+":"+r+":"+c]) return; const cell=ws.getCell(r+1,c+1), v=cell.value;
+      if(v&&typeof v==="object"&&("formula" in v||"sharedFormula" in v)) cell.value=Object.assign({},v,{result:cl[0]}); })); });
     wb.calcProperties=Object.assign({},wb.calcProperties||{},{fullCalcOnLoad:true});
     const buf=await wb.xlsx.writeBuffer(), file=new File([buf],a.name,{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
     const before=bxFiles(b).length; await attAdd(k,[file]); if(bxFiles(b).length===before) throw new Error("upload");
-    b.hist.push(["Excel edited in the app — "+n+" cell(s) · Rev "+(bxFiles(b).length-1),RD(),who()]); BQX.edits={}; BQX.edit=0; BQX.sel=null; render(); toast(LL("Saved as Rev ","บันทึกเป็น Rev ")+(bxFiles(b).length-1),4000); }
+    b.hist.push(["Excel edited in the app — "+n+" cell(s) · Rev "+(bxFiles(b).length-1),RD(),who()]); BQX.edits={}; BQX.sel=null; render(); toast(LL("Saved as Rev ","บันทึกเป็น Rev ")+(bxFiles(b).length-1),4000); }
   catch(e){ console.warn("PCC save xlsx",e); toast(LL("Could not save the Excel file: ","บันทึกไฟล์ Excel ไม่สำเร็จ: ")+e.message,8000); } }
 function bxGrid(b,a,x,canUp){ const L=(en,th)=>LANG==="th"?th:en;
-  if(BQX.efile&&BQX.efile!==a.id){ BQX.edits={}; BQX.edit=0; BQX.efile=a.id; }
-  if(BQX.sh>=x.sheets.length) BQX.sh=0; const sh=x.sheets[BQX.sh], R=sh.rows, nc=Math.max(R.reduce((m,r)=>Math.max(m,r.length),0),BQX.edit?8:0), lim=BQX.all||BQX.full?R.length:Math.min(R.length,200);
-  const ed=!!BQX.edit, n=Object.keys(BQX.edits||{}).length, base=JSON.parse(x.base)[BQX.sh];
-  const hl=r=>r.some(c=>c&&typeof c[0]==="string"&&(XL_SELL.test(c[0].trim())||XL_COST.test(c[0].trim())));
-  const rows=R.slice(0,lim).concat(ed?Array.from({length:5},()=>[]):[]);
-  const sel=BQX.sel&&BQX.sel.sh===BQX.sh?BQX.sel:null;
+  if(BQX.efile!==a.id){ BQX.edits={}; BQX.efile=a.id; }
+  const vis=x.sheets.map((t,i)=>i).filter(i=>!x.sheets[i].hidden); if(!vis.includes(BQX.sh)) BQX.sh=vis[0]||0;
+  const sh=x.sheets[BQX.sh], R=sh.rows, ed=canUp&&x.xls, n=Object.keys(BQX.edits||{}).length, base=JSON.parse(x.base)[BQX.sh]||[];
+  const nc=Math.max(R.reduce((m,r)=>Math.max(m,r.length),0)+(ed?3:0),1), lim=BQX.all||BQX.full?R.length:Math.min(R.length,250), nr=lim+(ed?5:0);
+  const cover={}, span={}; (sh.mg||[]).forEach(([r1,c1,r2,c2])=>{ span[r1+":"+c1]=[r2-r1+1,c2-c1+1]; for(let r=r1;r<=r2;r++) for(let c=c1;c<=c2;c++) if(r!==r1||c!==c1) cover[r+":"+c]=1; });
+  const sel=BQX.sel&&BQX.sel.sh===BQX.sh?BQX.sel:null, css={}, cs=i=>css[i]||(css[i]=null);
+  const hl=r=>(r||[]).some(c=>c&&typeof c[0]==="string"&&(XL_SELL.test(c[0].trim())||XL_COST.test(c[0].trim())));
+  let body=""; for(let ri=0;ri<nr;ri++){ if(sh.rhid[ri]) continue; const row=R[ri]||[], h=sh.rh[ri]||sh.dh||20, hlr=hl(row);
+    body+=`<tr style="height:${h}px"><th>${ri+1}</th>`; for(let ci=0;ci<nc;ci++){ if(sh.ch[ci]) continue; const key=ri+":"+ci; if(cover[key]) continue; const c=row[ci], st=c?sh.st[c[5]]||{}:{}, v=c?c[0]:"", num=typeof v==="number";
+      const sp=span[key], t=c?xlText(c,st):"", k=BQX.sh+":"+key, chg=BQX.edits&&k in BQX.edits, ob=base[ri]&&base[ri][ci], calc=n&&c&&c[4]&&!(ob&&ob[0]===v);
+      const nxt=row[ci+1], ovf=!st.w&&!num&&t&&!sp&&(!nxt||nxt[0]===""&&!nxt[4]);
+      body+=`<td data-rc="${key}"${sp?` rowspan="${sp[0]}" colspan="${sp[1]}"`:""} class="notr${num?" n":""}${sel&&sel.r===ri&&sel.c===ci?" sel":""}${chg?" chg":""}${calc?" calc":""}${ovf?" ov":""}" style="${xlCss(st,num,sh.grid)}" title="${esc(c&&c[4]?"="+c[4]:t)}" onclick="${ed?`bxSel(${ri},${ci})`:`bxPick(${ri},${ci})`}"${ed?` ondblclick="bxSel(${ri},${ci});bxStart()"`:""}>${esc(t)}</td>`; }
+    body+="</tr>"; }
+  const cols=`<col style="width:40px">`+Array.from({length:nc},(_,i)=>sh.ch[i]?"":`<col style="width:${sh.cw[i]||69}px">`).join("");
+  const W=40+Array.from({length:nc},(_,i)=>sh.ch[i]?0:(sh.cw[i]||69)).reduce((t,v)=>t+v,0);
   return `<div class="bx-xl${BQX.full?" bx-fs":""}">
-   <div class="bx-bar"><div class="bx-tabs">${x.sheets.map((t,i)=>`<button class="${i===BQX.sh?"on":""} notr" onclick="BQX.sh=${i};BQX.all=0;BQX.sel=null;bxKeepScroll(render)">${esc(t.name)}</button>`).join("")}</div><span style="flex:1"></span>
-    ${canUp&&x.xls?(ed?`<span class="small">${n?L(n+" cell(s) changed","แก้ไขแล้ว "+n+" เซลล์"):L("Click a cell, type, then Enter","คลิกเซลล์ พิมพ์ แล้วกด Enter")}</span><button class="btn sm" onclick="bxEditOn(0)">${L("Stop editing","เลิกแก้ไข")}</button><button class="btn sm pri" ${n?"":"disabled"} onclick="bxSave()">💾 ${L("Save as new revision","บันทึกเป็น Rev ใหม่")}</button>`
-      :`<button class="btn sm" onclick="bxEditOn(1)">✏️ ${L("Edit","แก้ไขไฟล์")}</button>`):""}
-    <button class="btn sm" title="${L("Full screen","เต็มจอ")}" onclick="BQX.full=${BQX.full?0:1};bxKeepScroll(render)">${BQX.full?"✕ "+L("Close full screen","ปิดเต็มจอ"):"⛶ "+L("Full screen","เต็มจอ")}</button></div>
-   ${ed?`<div class="bx-fxbar"><span id="bx-fxl" class="mono">${sel?esc(sh.name)+"!"+xlCol(sel.c)+(sel.r+1):""}</span><span class="small mono" style="color:var(--mut)">fx</span><input id="bx-fx" class="mono notr" value="${sel?esc(xlRaw(x,BQX.sh,sel.r,sel.c)):""}" onkeydown="bxFxKey(event)" placeholder="${L("value or =formula","ค่า หรือ =สูตร")}"></div>`:""}
-   <div class="bx-g" tabindex="0" onkeydown="bxGridKey(event)"><table><thead><tr><th></th>${Array.from({length:nc},(_,i)=>`<th>${xlCol(i)}</th>`).join("")}</tr></thead><tbody>${rows.map((r,ri)=>{ const h=hl(r); return `<tr><th>${ri+1}</th>${Array.from({length:nc},(_,ci)=>{ const c=r[ci], v=c?c[0]:"", num=typeof v==="number", isSel=sel&&sel.r===ri&&sel.c===ci, k=BQX.sh+":"+ri+":"+ci;
-       const same=base&&base.rows[ri]&&base.rows[ri][ci]&&c&&base.rows[ri][ci][0]===v, t=c?xlFmt(c,same):"", chg=BQX.edits&&k in BQX.edits, calc=c&&c[4]&&!same&&n;
-       return `<td data-rc="${ri}:${ci}" class="notr${num?" n":""}${num&&v<0?" neg":""}${h?" hl":""}${isSel?" sel":""}${chg?" chg":""}${calc?" calc":""}" title="${esc(c&&c[4]?"="+c[4]:t)}" onclick="${ed?`bxSel(${ri},${ci})`:`bxPick(${ri},${ci})`}" ${ed?`ondblclick="bxSel(${ri},${ci},1)"`:""}>${esc(t)}</td>`; }).join("")}</tr>`; }).join("")}</tbody></table>
+   <div class="bx-bar"><div class="bx-tabs">${vis.map(i=>`<button class="${i===BQX.sh?"on":""} notr" onclick="BQX.sh=${i};BQX.all=0;BQX.sel=null;bxKeepScroll(render)">${esc(x.sheets[i].name)}</button>`).join("")}</div><span style="flex:1"></span>
+    ${ed?`<span class="small">${n?L(n+" cell(s) changed — not saved yet","แก้ไขแล้ว "+n+" เซลล์ — ยังไม่ได้บันทึก"):L("Click a cell and type · double-click to edit","คลิกเซลล์แล้วพิมพ์ได้เลย · ดับเบิลคลิกเพื่อแก้")}</span>${n?`<button class="btn sm" onclick="bxRevert()">↺ ${L("Undo all","ยกเลิกการแก้ไข")}</button><button class="btn sm pri" onclick="bxSave()">💾 ${L("Save as new revision","บันทึกเป็น Rev ใหม่")}</button>`:""}`:""}
+    <button class="btn sm" onclick="BQX.full=${BQX.full?0:1};bxKeepScroll(render)">${BQX.full?"✕ "+L("Close full screen","ปิดเต็มจอ"):"⛶ "+L("Full screen","เต็มจอ")}</button></div>
+   ${ed?`<div class="bx-fxbar"><span id="bx-fxl" class="mono">${sel?esc(sh.name)+"!"+xlCol(sel.c)+(sel.r+1):""}</span><span class="small mono" style="color:var(--mut)">fx</span><input id="bx-fx" class="mono notr" value="${sel?esc(xlRaw(x,BQX.sh,sel.r,sel.c)):""}" onkeydown="bxFxKey(event)" placeholder="${L("value or =formula","ค่า หรือ =สูตร")}"><button class="btn sm" title="${L("Point to this cell in the discussion","อ้างอิงเซลล์นี้ในการพูดคุย")}" onclick="bxRefSel()">💬 ${L("Refer","อ้างอิง")}</button></div>`:""}
+   <div class="bx-g" tabindex="0" onkeydown="bxGridKey(event)"><table style="width:${W}px"><colgroup>${cols}</colgroup><thead><tr><th></th>${Array.from({length:nc},(_,i)=>sh.ch[i]?"":`<th>${xlCol(i)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>
     ${lim<R.length?`<div style="padding:8px"><button class="btn sm" onclick="BQX.all=1;bxKeepScroll(render)">${L("Show all rows","แสดงทุกแถว")} (${R.length})</button></div>`:""}</div>
    ${ed&&n?`<div class="small" style="margin-top:6px">🟨 ${L("changed","แก้ไข")} · 🟦 ${L("worked out again from the formula","คำนวณใหม่จากสูตร")} · ${L("Excel recalculates everything when the file is opened","Excel จะคำนวณทั้งไฟล์ใหม่อีกครั้งตอนเปิดไฟล์")}</div>`:""}</div>`; }
 function bxBody(b,pid,s,mine){ const k="boq:"+pid+":"+b.id, a=bxFile(b), x=a&&XLC[a.id], L=(en,th)=>LANG==="th"?th:en, files=bxFiles(b);
