@@ -601,6 +601,7 @@ table.hm tr.sel td.hmn{font-weight:700}
 .skl{border-radius:6px;background:linear-gradient(90deg,#E6EAF0 0,#F4F6F9 40%,#E6EAF0 80%);background-size:300% 100%;animation:skl 1.3s infinite linear}
 @keyframes skl{0%{background-position:100% 0}100%{background-position:-50% 0}}@media (prefers-reduced-motion:reduce){.skl{animation:none}}
 .mcurve{display:block;margin-top:4px;overflow:visible}
+.acc-ph{display:inline-grid;place-items:center;width:112px;height:112px;border-radius:50%;color:#fff;font-weight:700;font-size:38px;box-shadow:0 0 0 4px #fff,0 0 0 5px var(--line)}
 .lor{display:flex;align-items:center;gap:10px;width:100%;color:var(--mut);font-size:12px;margin:2px 0}.lor:before,.lor:after{content:"";height:1px;background:var(--line);flex:1}
 #gG{display:flex;justify-content:center;min-height:44px;width:100%}
 @media (prefers-reduced-motion:reduce){.lpills i{animation-duration:2.5s}}
@@ -962,7 +963,7 @@ async function msReturn(){ const q=new URLSearchParams(location.search); if(!q.h
   try{ const r=await fetch(MS_AUTH()+"token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:CONFIG.MS_CLIENT_ID,grant_type:"authorization_code",code:q.get("code"),redirect_uri:location.origin,code_verifier:s.v,scope:"openid profile email User.Read"})});
     const t=await r.json(); if(!t.access_token) throw new Error((t.error_description||t.error||"no token").split("\n")[0].slice(0,160));
     const body={action:"loginMs",accessToken:t.access_token};
-    try{ const pr=await fetch("https://graph.microsoft.com/v1.0/me/photos/64x64/$value",{headers:{Authorization:"Bearer "+t.access_token}});   /* own profile photo (User.Read) */
+    try{ const pr=await fetch("https://graph.microsoft.com/v1.0/me/photos/120x120/$value",{headers:{Authorization:"Bearer "+t.access_token}});   /* own profile photo (User.Read) */
       if(pr.ok){ const bl=await pr.blob(); if(bl.size&&bl.size<45000) body.photo=await new Promise(ok=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result)); fr.onerror=()=>ok(undefined); fr.readAsDataURL(bl); }); }
       else if(pr.status===404) body.photo=null; }catch(x){}
     const a=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify(body)}); loginResult(await a.json(),"Microsoft"); }
@@ -2119,7 +2120,9 @@ function vSettings(){
    ${!CONFIG.LOGIN?`<div class="card"><h3>Your name</h3>
     <div style="display:flex;gap:8px"><label class="f" style="flex:1;margin:0"><input id="myName" class="notr" value="${esc(USER)}" placeholder="Name, e.g. Somchai K." onkeydown="if(event.key==='Enter')saveMe()"></label><button class="btn pri" onclick="saveMe()">Save</button></div>
     <label class="f" style="margin-top:10px">${LANG==="th"?"ระดับ":"Level"}<select onchange="setRole(this.value)">${Object.keys(LEVELS).map(r=>`<option value="${r}" ${r===LEVEL?"selected":""}>${esc(LEVELS[r])}</option>`).join("")}</select></label></div>`:`<div class="card"><h3>Account</h3>
-    <dl class="kv"><dt>Name</dt><dd class="notr">${esc(USER)}</dd><dt>Email</dt><dd class="notr">${esc(EMAIL)}</dd><dt>${LL("Level","ระดับ")}</dt><dd>${esc(LEVEL)}</dd></dl>
+    <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><dl class="kv" style="flex:1;min-width:240px;margin:0"><dt>Name</dt><dd class="notr">${esc(USER)}</dd><dt>Email</dt><dd class="notr">${esc(EMAIL)}</dd><dt>${LL("Level","ระดับ")}</dt><dd>${esc(LEVEL)}</dd></dl>
+    <div style="text-align:center;margin:0 auto"><span class="acc-ph${phCls(EMAIL)}" style="background:${pColor(USER)}">${esc(String(USER||"").split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase())}</span>
+     <div class="small" style="margin-top:6px">${PHOTOS[normN(EMAIL)]?LL("Photo from Microsoft 365","รูปจาก Microsoft 365"):LL("Set a photo in Microsoft 365, then sign in again","ตั้งรูปใน Microsoft 365 แล้วเข้าระบบใหม่")}</div></div></div>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${(SET.users||[]).some(x=>normN(x.email)===normN(EMAIL))?`<button class="btn" onclick="myNameForm()">✎ ${LL("Edit my name","แก้ไขชื่อของฉัน")}</button>`:""}${PWMODE?`<button class="btn" onclick="pwChangeForm()">🔑 ${LL("Change password","เปลี่ยนรหัสผ่าน")}</button>`:""}<button class="btn" onclick="signOut()">Sign out</button></div></div>`}
    <div class="card"><h3>Team (project managers)</h3>
     <p class="small">${LL("Project managers and responsible people are chosen from the list in Access rights — one list, no double entry. Add or rename people there.","ผู้จัดการโครงการและผู้รับผิดชอบ เลือกจากรายชื่อใน สิทธิ์การเข้าถึง — ใช้รายชื่อชุดเดียว ไม่ต้องกรอกซ้ำ เพิ่มหรือแก้ชื่อได้ที่หน้านั้น")}</p>
