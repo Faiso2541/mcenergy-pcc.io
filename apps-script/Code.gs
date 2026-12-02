@@ -608,12 +608,13 @@ function exportToM365() {
     if (Date.now() - t0 > 300000) { Logger.log("Stopped for time — " + (todo.length - moved - failed) + " files left. Run exportToM365() again."); return; }
     try {
       const f = DriveApp.getFileById(t.id), size = f.getSize(); if (!size) throw new Error("empty file");
-      const s = post({ op: "fileStart", attKey: t.attKey, name: f.getName() }), CH = 5242880; let res = null;
+      /* pieces of 2.5 MB go through the new server (Apps Script cannot always open the long SharePoint upload address) */
+      const s = post({ op: "fileStart", attKey: t.attKey, name: f.getName() }), CH = 2621440; let res = null;
       for (let at = 0; at < size; at += CH) { const end = Math.min(size, at + CH) - 1;
         const part = size <= CH ? f.getBlob().getBytes() : UrlFetchApp.fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(t.id) + "?alt=media", { headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken(), Range: "bytes=" + at + "-" + end } }).getContent();
-        res = UrlFetchApp.fetch(s.uploadUrl, { method: "put", payload: part, contentType: "application/octet-stream", muteHttpExceptions: true, headers: { "Content-Range": "bytes " + at + "-" + (at + part.length - 1) + "/" + size } });
-        if ([200, 201, 202].indexOf(res.getResponseCode()) < 0) throw new Error("upload " + res.getResponseCode() + " " + res.getContentText().slice(0, 150)); }
-      const nid = JSON.parse(res.getContentText()).id; done[t.id] = nid; mg.appendRow([t.id, nid, f.getName(), new Date()]); moved++;
+        res = post({ op: "fileChunk", uploadUrl: s.uploadUrl, start: at, total: size, data: Utilities.base64Encode(part) }); }
+      if (!res || !res.done || !res.fileId) throw new Error("upload did not finish");
+      const nid = res.fileId; done[t.id] = nid; mg.appendRow([t.id, nid, f.getName(), new Date()]); moved++;
     } catch (e) { mg.appendRow([t.id, "", "failed: " + String(e && e.message || e).slice(0, 150), new Date()]); failed++; }
   }
   /* 3. point every file list at the new SharePoint files */
