@@ -690,11 +690,16 @@ const ORD=[["Not ordered","c-x"],["Partly ordered","c-a"],["Ordered","c-b"],["Go
 const ordChip = p => `<span class="chip nod ${ORD[p.order||0][1]}">${ORD[p.order||0][0]}</span>`;
 const fin = v => !canFin() ? "🔒" : v==null||v==="" ? "—" : "฿ "+thb(+v);
 const projKV = p => `<dl class="kv"><dt>Contract value</dt><dd class="mono">${fin(p.value)}</dd><dt>Cost Approved</dt><dd class="mono">${fin(p.approved)}</dd>
-  <dt>Project manager</dt><dd class="notr">${esc((OWNERS[p.owner]||["",p.owner])[1])}</dd><dt>Job owner</dt><dd class="notr">${esc(p.jobOwner)||"—"}</dd>
+  <dt>Project manager</dt><dd class="notr">${esc(ownerOf(p.owner,p.pm)[1])}</dd><dt>Job owner</dt><dd class="notr">${esc(p.jobOwner)||"—"}</dd>
   <dt>Ordering</dt><dd>${ordChip(p)}${p.orderDate?` <span class="small mono">${fd(p.orderDate)}</span>`:""}</dd></dl>`;
 const custKV = p => `<dl class="kv"><dt>Company</dt><dd class="notr">${esc(p.company)||"—"}</dd><dt>Location</dt><dd class="notr">${esc(p.loc)||"—"}</dd>
   <dt>Contact</dt><dd class="notr">${esc(p.contact)||"—"}${p.cpos?` · ${esc(p.cpos)}`:""}</dd><dt>Phone</dt><dd class="mono">${esc(p.phone)||"—"}</dd><dt>Email</dt><dd class="notr">${esc(p.email)||"—"}</dd></dl>`;
-const avatar = (o,sz) => { const a=OWNERS[o]||["#8496A9",String(o||"")]; const ini=String(a[1]||"").split(" ").map(w=>w[0]).join("").slice(0,2); return `<span class="av2" title="${esc(a[1])}" style="background:${a[0]};width:${sz||30}px;height:${sz||30}px">${ini}</span>`; };
+/* one list of people: Settings › Access rights (approved users). Used for project managers and responsible people.
+   The old "Team" list (OWNERS) is only read so older projects still show their PM. */
+function people(){ return (SET.users||[]).filter(u=>u.level!=="Pending"&&!u.denied&&String(u.name||"").trim()).map(u=>({id:u.id,name:String(u.name).trim(),email:u.email||""})).sort((a,b)=>a.name.localeCompare(b.name)); }
+const pColor = n => { const C=["#6C5CE7","#00A3A3","#E17055","#0984E3","#D63384","#2E9E5B","#F08C00","#5B6B7F"]; let h=0; for(const c of String(n||"")) h=(h*31+c.charCodeAt(0))>>>0; return C[h%C.length]; };
+function ownerOf(k,fb){ if(OWNERS[k]) return OWNERS[k]; const u=(SET.users||[]).find(x=>x.id===k); if(u) return [pColor(u.name),String(u.name||"")]; const n=fb||k||""; return [pColor(n),String(n)]; }
+const avatar = (o,sz) => { const a=ownerOf(o); const ini=String(a[1]||"").split(" ").map(w=>w[0]).join("").slice(0,2); return `<span class="av2" title="${esc(a[1])}" style="background:${a[0]};width:${sz||30}px;height:${sz||30}px">${ini}</span>`; };
 
 
 const DOCS = {};
@@ -754,7 +759,7 @@ let LEVEL_PICK = LEVEL;   /* level picked at the top bar; a listed user gets the
 function syncLevel(){ const u=curUser(); LEVEL=u&&LEVELS[u.level]?u.level:LEVEL_PICK; }
 const can = a => { if(LEVEL==="Developer") return true; const u=curUser(); if(u&&u.ov&&a in u.ov) return !!u.ov[a]; return permOf(a).includes(LEVEL); };
 const dis = a => can(a)?"":'disabled title="No permission"';
-const ownerOpts = cur => { const n=Object.values(OWNERS).map(o=>o[1]).filter(Boolean); if(cur&&!n.includes(cur)) n.push(cur); return [["","—"]].concat(n.map(x=>[x,x])); };
+const ownerOpts = cur => { const n=people().map(u=>u.name); if(cur&&!n.some(x=>normN(x)===normN(cur))) n.push(cur); return [["","—"]].concat(n.map(x=>[x,x])); };
 const projOpts = (none) => (none?[["","—"]]:[]).concat(PROJECTS.map(p=>[p.id,p.name]));
 const pname = id => (P(id)||{name:"—"}).name;
 
@@ -1168,7 +1173,7 @@ function pctCell(p){ const a=Math.round(actual(p)), late=a<planOf(p)&&p.status!=
 function jobRow(p){ const iss=topIssue(p), c=CRM[crmIdx(p.status)]||CRM[0];
   return `<div class="jr" style="--sc:${c[1]}" onclick="go('project/${p.id}/overview')">
    <div class="jn"><div class="jt"><b>${esc(p.name)}</b>${iss?`<span class="jiss" title="${esc(iss.title)}">⚠ ${esc(iss.title)}</span>`:""}</div><div class="small">📍 ${esc(p.loc||"—")} · ${esc(p.scope)}</div></div>
-   <div class="bo">${avatar(p.owner)}<span class="small">${esc((OWNERS[p.owner]||["",p.owner])[1])}</span></div>
+   <div class="bo">${avatar(p.owner)}<span class="small">${esc(ownerOf(p.owner,p.pm)[1])}</span></div>
    ${stCell(p)}${tlCell(p)}${pctCell(p)}</div>`; }
 /* Home — executive dashboard (v1.0.5 UX/UI): what needs action today → KPIs → projects by risk → next 14 days + attention */
 let DF="all";
@@ -1269,7 +1274,7 @@ function vPipeline(sel){
    ${it.map(p=>{const h=health(p),iss=topIssue(p);return `<div class="kc" style="border-left:4px solid ${c[1]}" onclick="go('project/${p.id}/overview')">
      <div style="display:flex;gap:6px;align-items:center"><b>${esc(p.name)}</b><span style="margin-left:auto">${p.status==="Done"?chip("Done","c-g"):cdChip(p)}</span></div>
      <div class="small">📍 ${esc(p.loc||"—")}</div>
-     <div style="display:flex;align-items:center;gap:6px;margin:8px 0">${avatar(p.owner,22)}<span class="small">${esc((OWNERS[p.owner]||["",p.owner])[1])}</span></div>
+     <div style="display:flex;align-items:center;gap:6px;margin:8px 0">${avatar(p.owner,22)}<span class="small">${esc(ownerOf(p.owner,p.pm)[1])}</span></div>
      ${bar(actual(p),h.v<0?"y":"t",planOf(p))}
      <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span class="small mono">${Math.round(actual(p))}% / ${planOf(p)}%</span><span style="margin-left:auto">${p.status==="Done"?"":chip(h.t,h.c)}</span></div>
      ${iss?`<div class="kp-i">⚠ ${esc(iss.title)}</div>`:""}
@@ -1339,7 +1344,8 @@ function editModal(p){
    <div class="f2">${f("name","Project name *",p.name)}${f("loc","Location",p.loc)}
     <label class="f" style="grid-column:1/-1">Scope<input id="ed-scope" value="${esc(p.scope)}"></label>
     ${f("jobOwner","Job owner",p.jobOwner)}
-    <label class="f">Project manager<select id="ed-owner" class="notr"><option value="">—</option>${Object.keys(OWNERS).map(o=>`<option value="${o}" ${p.owner===o?"selected":""}>${esc(OWNERS[o][1])}</option>`).join("")}</select>${Object.keys(OWNERS).length?"":`<span class="small">Add team members in Settings</span>`}</label>
+    <label class="f">Project manager<select id="ed-owner" class="notr"><option value="">—</option>${(()=>{ const P=people(), hit=P.find(u=>u.id===p.owner)||P.find(u=>p.pm&&normN(u.name)===normN(p.pm));
+      return P.map(u=>`<option value="${esc(u.id)}" ${hit&&hit.id===u.id?"selected":""}>${esc(u.name)}</option>`).join("")+(!hit&&p.owner?`<option value="${esc(p.owner)}" selected>${esc(ownerOf(p.owner,p.pm)[1])}</option>`:""); })()}</select>${people().length?"":`<span class="small">${LL("Add people in Settings › Access rights","เพิ่มรายชื่อที่ ตั้งค่า › สิทธิ์การเข้าถึง")}</span>`}</label>
     ${f("eng","Engineer(s)",p.eng)}
     <label class="f">Stage<select id="ed-stage">${STAGES.map((s,i)=>`<option value="${i}" ${(+p.stage||0)===i?"selected":""}>${s[0]}</option>`).join("")}</select></label>
     <label class="f">Status<select id="ed-status" class="notr">${CRM.map(c=>`<option ${p.status===c[0]?"selected":""}>${c[0]}</option>`).join("")}</select></label>
@@ -1359,7 +1365,7 @@ function saveEdit(id){
   if(v("end")<v("start")){ toast("End date must be after start date"); return; }
   if(isNew){ p.id=uid(); PROJECTS.push(p); NEWP=null; }
   Object.assign(p,{name:v("name"),loc:v("loc"),scope:v("scope"),jobOwner:v("jobOwner"),order:+v("order"),orderDate:v("orderDate"),company:v("company"),contact:v("contact"),cpos:v("cpos"),phone:v("phone"),email:v("email"),owner:v("owner"),status:v("status"),plan:Math.max(0,Math.min(100,+v("plan")||0)),start:v("start"),end:v("end"),eot:Math.max(0,+v("eot")||0),forecast:v("forecast")||v("planned")||v("end"),planned:v("planned")||v("end"),eng:v("eng"),stage:+v("stage")||0,act:v("act")===""?null:Math.max(0,Math.min(100,+v("act")))});
-  p.customer=p.company; p.pm=(OWNERS[p.owner]||["",""])[1]; p.stages=STAGES.map((s,i)=>i<p.stage?"gate":i===p.stage?(p.status==="Done"?"gate":"prog"):"ns");
+  p.customer=p.company; p.pm=p.owner?ownerOf(p.owner)[1]:""; p.stages=STAGES.map((s,i)=>i<p.stage?"gate":i===p.stage?(p.status==="Done"?"gate":"prog"):"ns");
   if(document.getElementById("ed-value")){ p.value=v("value")===""?null:+v("value"); p.approved=v("approved")===""?null:+v("approved"); p.ld=v("ld"); p.spent=v("spent")===""?null:+v("spent"); }
   EDIT=null; if(isNew){ go("project/"+p.id+"/overview"); } render(); toast("Project saved");
 }
@@ -2104,8 +2110,9 @@ function vSettings(){
     <dl class="kv"><dt>Name</dt><dd class="notr">${esc(USER)}</dd><dt>Email</dt><dd class="notr">${esc(EMAIL)}</dd><dt>${LL("Level","ระดับ")}</dt><dd>${esc(LEVEL)}</dd></dl>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${PWMODE?`<button class="btn" onclick="pwChangeForm()">🔑 ${LL("Change password","เปลี่ยนรหัสผ่าน")}</button>`:""}<button class="btn" onclick="signOut()">Sign out</button></div></div>`}
    <div class="card"><h3>Team (project managers)</h3>
-    <ul class="list">${Object.keys(OWNERS).map(k=>`<li>${avatar(k,26)}<span class="notr">${esc(OWNERS[k][1])}</span><span class="r"><button class="btn sm" ${dis("project")} onclick="delOwner('${k}')">Remove</button></span></li>`).join("")||`<li class="small">No team members yet</li>`}</ul>
-    <div style="display:flex;gap:8px;margin-top:10px"><input id="newOwner" class="notr" style="flex:1" placeholder="Name, e.g. Somchai K." onkeydown="if(event.key==='Enter')addOwner()"><button class="btn pri" ${dis("project")} onclick="addOwner()">Add</button></div></div>
+    <p class="small">${LL("Project managers and responsible people are chosen from the list in Access rights — one list, no double entry. Add or rename people there.","ผู้จัดการโครงการและผู้รับผิดชอบ เลือกจากรายชื่อใน สิทธิ์การเข้าถึง — ใช้รายชื่อชุดเดียว ไม่ต้องกรอกซ้ำ เพิ่มหรือแก้ชื่อได้ที่หน้านั้น")}</p>
+    <ul class="list">${people().map(u=>`<li>${avatar(u.id,26)}<span class="notr">${esc(u.name)}</span><span class="r small notr">${esc(u.email)}</span></li>`).join("")||`<li class="small">${LL("No people yet","ยังไม่มีรายชื่อ")}</li>`}</ul>
+    ${can("access")?`<button class="btn" style="margin-top:10px" onclick="SETTAB='perms';render()">👥 ${LL("Open Access rights","ไปที่ สิทธิ์การเข้าถึง")}</button>`:""}</div>
    <div class="card"><h3>Data</h3>
     <p class="small">${PROJECTS.length} projects · ${Object.values(DOCS).reduce((s,l)=>s+l.length,0)} documents · ${Object.values(BUCKETS).reduce((s,l)=>s+l.reduce((a,b)=>a+b.pk.length,0),0)} PR/PO packages${LAST_SAVE?" · saved "+LAST_SAVE.toLocaleTimeString():""}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" onclick="exportDB()">⬇ Export backup (.json)</button>${can("settings")?`<label class="btn" style="cursor:pointer">⬆ Import backup<input type="file" accept=".json,application/json" hidden onchange="importDB(this)"></label><button class="btn" style="color:var(--r-tx)" onclick="clearDB()">Clear all data</button>`:""}</div>
