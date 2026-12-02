@@ -569,3 +569,55 @@ function trash(u, id) {
   if (UPLOAD.indexOf(u.role) < 0) return { error: "forbidden" };
   ownFile_(id).setTrashed(true); return { ok: true };
 }
+
+/* =====================================================================
+   Move everything to Microsoft 365 — run exportToM365() from the editor.
+   Before: Script properties › NEW_API = https://mcenergy-pccio.vercel.app/api/pcc
+                               MIGRATE_KEY = the same text as MIGRATE_KEY in Vercel (at least 16 characters)
+   It stops by itself after about 5 minutes — just run it again; it carries on where it stopped.
+   Progress is kept in the sheet "Migrate" (old Drive file id → new SharePoint id).
+   ===================================================================== */
+function exportToM365() {
+  const P = PropertiesService.getScriptProperties(), api = P.getProperty("NEW_API"), mk = P.getProperty("MIGRATE_KEY");
+  if (!api || !mk) throw new Error("Set NEW_API and MIGRATE_KEY in Script properties first");
+  const t0 = Date.now(), ss = SpreadsheetApp.getActive();
+  const post = o => { const r = UrlFetchApp.fetch(api, { method: "post", contentType: "text/plain", muteHttpExceptions: true, payload: JSON.stringify(Object.assign({ action: "import", migrateKey: mk }, o)) });
+    let j = {}; try { j = JSON.parse(r.getContentText()); } catch (x) { throw new Error("new API answered " + r.getResponseCode() + ": " + r.getContentText().slice(0, 200)); }
+    if (j.error) throw new Error("new API: " + j.error); return j; };
+  let mg = ss.getSheetByName("Migrate"); if (!mg) { mg = ss.insertSheet("Migrate"); mg.appendRow(["old id", "new id", "note", "time"]); }
+  const done = {}, mv = mg.getDataRange().getValues(); let rowsDone = false;
+  for (let i = 1; i < mv.length; i++) { if (mv[i][0] === "#rows") rowsDone = true; else if (mv[i][1]) done[mv[i][0]] = mv[i][1]; }
+  const v = dataSheet().getDataRange().getValues();
+  /* 1. all records + passwords (once) */
+  if (!rowsDone) {
+    let batch = [], size = 0, n = 0;
+    const flush = () => { if (batch.length) { post({ op: "rows", rows: batch }); n += batch.length; } batch = []; size = 0; };
+    for (let i = 1; i < v.length; i++) { const key = String(v[i][0] || ""); if (!key) continue; let obj; try { obj = JSON.parse(rowJson(v[i])); } catch (x) { continue; }
+      const s = JSON.stringify(obj).length; if (batch.length && size + s > 2500000) flush(); batch.push({ key: key, ver: +v[i][3] || 1, by: String(v[i][5] || ""), obj: obj }); size += s; }
+    flush();
+    const pw = {}, all = P.getProperties(); Object.keys(all).forEach(k => { if (k.indexOf("PW_") === 0) pw[k.slice(3)] = all[k]; });
+    if (Object.keys(pw).length) post({ op: "pw", pw: pw });
+    mg.appendRow(["#rows", n, "records moved", new Date()]); Logger.log("Records moved: " + n);
+  }
+  /* 2. files, one by one, in 5 MB pieces straight into SharePoint */
+  const todo = [];
+  for (let i = 1; i < v.length; i++) { const key = String(v[i][0] || ""); if (kindOf(key) !== "ATT") continue; let o = {}; try { o = JSON.parse(rowJson(v[i])); } catch (x) { continue; }
+    Object.keys(o).forEach(k => (o[k] || []).forEach(a => { if (a && a.drive && !done[a.drive] && !todo.some(t => t.id === a.drive)) todo.push({ attKey: k, id: a.drive }); })); }
+  let moved = 0, failed = 0;
+  for (const t of todo) {
+    if (Date.now() - t0 > 300000) { Logger.log("Stopped for time — " + (todo.length - moved - failed) + " files left. Run exportToM365() again."); return; }
+    try {
+      const f = DriveApp.getFileById(t.id), size = f.getSize(); if (!size) throw new Error("empty file");
+      const s = post({ op: "fileStart", attKey: t.attKey, name: f.getName() }), CH = 5242880; let res = null;
+      for (let at = 0; at < size; at += CH) { const end = Math.min(size, at + CH) - 1;
+        const part = size <= CH ? f.getBlob().getBytes() : UrlFetchApp.fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(t.id) + "?alt=media", { headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken(), Range: "bytes=" + at + "-" + end } }).getContent();
+        res = UrlFetchApp.fetch(s.uploadUrl, { method: "put", payload: part, contentType: "application/octet-stream", muteHttpExceptions: true, headers: { "Content-Range": "bytes " + at + "-" + (at + part.length - 1) + "/" + size } });
+        if ([200, 201, 202].indexOf(res.getResponseCode()) < 0) throw new Error("upload " + res.getResponseCode() + " " + res.getContentText().slice(0, 150)); }
+      const nid = JSON.parse(res.getContentText()).id; done[t.id] = nid; mg.appendRow([t.id, nid, f.getName(), new Date()]); moved++;
+    } catch (e) { mg.appendRow([t.id, "", "failed: " + String(e && e.message || e).slice(0, 150), new Date()]); failed++; }
+  }
+  /* 3. point every file list at the new SharePoint files */
+  const r = post({ op: "map", map: done });
+  mg.appendRow(["#done", r.changed, "file links switched", new Date()]);
+  Logger.log("Done. Files moved now: " + moved + " · failed: " + failed + " · links switched: " + r.changed + ". Check the sheet Migrate for failed files.");
+}

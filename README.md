@@ -103,3 +103,18 @@ const CONFIG = {
 - **ความเร็ว** แต่ละครั้งที่บันทึกใช้ประมาณ 1–2 วินาที (ข้อจำกัดของ Apps Script) มุมขวาบนจะแสดงสถานะ ✓ Saved / Saving… และแอปดึงข้อมูลที่คนอื่นแก้ทุก 45 วินาที
 - **ไฟล์แนบ** ขนาดไม่เกิน 200 MB ต่อไฟล์ (ไฟล์เกิน 8 MB ระบบแบ่งส่งเป็นชิ้นละ 8 MB อัตโนมัติ)
 - **Log** ทุกการแก้ไขจะบันทึกในชีต `Log` ว่าใคร ทำอะไร เมื่อไหร่
+
+## Microsoft 365 backend (v2 — replaces Google Sheets + Apps Script)
+
+- `api/pcc.js` — the API (same actions as `apps-script/Code.gs`), runs on Vercel. `lib/core.js` = logic, `lib/graph.js` = Microsoft Graph.
+- Data and files live in the SharePoint site (`SP_SITE`), Documents › `PCC/` (`db/` records, `files/<project>/` attachments, `log/`).
+- `api/cron-gm.js` — daily GM email (Vercel Cron, 08:00 Bangkok).
+- Vercel › Settings › Environment Variables:
+  - `MS_CLIENT_SECRET` — Entra app "McEnergy PCC" client secret (**never commit it**)
+  - `SP_SITE` — e.g. `https://contoso.sharepoint.com/sites/McEnergyPCC`
+  - `MAIL_FROM` — mailbox that sends alerts and invitations
+  - `DEV_EMAILS` — Developer emails, comma separated (also in `CONFIG.DEV_EMAILS` in `index.html`)
+  - `MIGRATE_KEY` — only while moving data from Google (`exportToM365()` in Code.gs); remove afterwards
+  - `CRON_SECRET` — optional, protects the daily cron
+- Entra app permissions: Graph Application `Sites.Selected`, `Mail.Send`; Delegated `User.Read`, `Sites.FullControl.All` (only used by the Developer's "Link app to SharePoint site" button in Settings).
+- Switch the web app over: `CONFIG.API_URL = "/api/pcc"` and `CONFIG.SP_SITE` in `index.html`.
