@@ -593,7 +593,9 @@ table.hm tr.sel td.hmn{font-weight:700}
 @media(max-width:900px){.ar{grid-template-columns:1fr}}
 .pend{text-align:center;padding:6px 4px 2px;width:100%}.pend .pi{font-size:34px;line-height:1;margin-bottom:8px}.pend b{font-size:17px;display:block}.pend p{margin:6px 0 4px;color:var(--mut);font-size:13.5px}.pend.no b{color:var(--r-tx)}
 #lgPw{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}#lgPw[hidden]{display:none}
-.ms-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:min(340px,100%);height:40px;border-radius:20px;border:1px solid #8C8C8C;background:#fff;color:#1F1F1F;font:600 14px/1 inherit;font-family:inherit;cursor:pointer;margin-bottom:8px}.ms-btn:hover{background:#F3F4F6}.ms-ic{width:22px;height:22px;border-radius:4px;background:#2F2F2F;color:#fff;font-size:12px;display:grid;place-items:center}
+.ms-btn{display:inline-flex;align-items:center;gap:12px;height:41px;padding:0 14px 0 10px;border:0;border-radius:0;background:var(--pri);color:#fff;font:600 15px/1 "Segoe UI","IBM Plex Sans",sans-serif;cursor:pointer}.ms-btn:hover{filter:brightness(1.08)}.ms-btn:focus-visible{outline:3px solid #9CC0FF;outline-offset:2px}
+.ms-ic{width:25px;height:25px;background:#fff;display:grid;place-items:center;flex:none}.lbox .ms-ic img,.ms-ic img{display:block;width:21px;height:21px;margin:0;border-radius:0;box-shadow:none;animation:none}
+.ms-org{font-size:12.5px;color:var(--mut);margin:6px 0 6px;text-align:center}
 .skl{border-radius:6px;background:linear-gradient(90deg,#E6EAF0 0,#F4F6F9 40%,#E6EAF0 80%);background-size:300% 100%;animation:skl 1.3s infinite linear}
 @keyframes skl{0%{background-position:100% 0}100%{background-position:-50% 0}}@media (prefers-reduced-motion:reduce){.skl{animation:none}}
 .lor{display:flex;align-items:center;gap:10px;width:100%;color:var(--mut);font-size:12px;margin:2px 0}.lor:before,.lor:after{content:"";height:1px;background:var(--line);flex:1}
@@ -946,7 +948,8 @@ async function msReturn(){ const q=new URLSearchParams(location.search); if(!q.h
     const a=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify({action:"loginMs",accessToken:t.access_token})}); loginResult(await a.json(),"Microsoft"); }
   catch(x){ loginWait(false); m.textContent=LL("Microsoft sign-in failed: ","เข้าด้วย Microsoft ไม่สำเร็จ: ")+x.message; }
   return true; }
-const msBtn = () => CONFIG.MS_CLIENT_ID?`<button type="button" class="ms-btn" onclick="msLogin('login')"><span class="ms-ic" aria-hidden="true">M</span>${LL("Sign in with Microsoft 365","เข้าสู่ระบบด้วย Microsoft 365")}</button>`:"";
+/* Microsoft logo = the official file from Microsoft's sign-in branding guidelines (ms-logo.svg), not redrawn */
+const msBtn = () => CONFIG.MS_CLIENT_ID?`<button type="button" class="ms-btn" onclick="msLogin('login')"><span class="ms-ic"><img src="ms-logo.svg" width="21" height="21" alt="Microsoft"></span>Sign in with Microsoft</button><div class="ms-org">${LL("Sign in with your McEnergy Evolution organization account","ลงชื่อเข้าใช้ด้วยองค์กร McEnergy Evolution")}</div>`:"";
 /* with Google sign-in on, only the Google button shows — "use email and password" brings the form back (backup sign-in "Admin") */
 function showPwForm(){ const f=document.getElementById("lgPw"), l=document.getElementById("lgPwLink"); if(f) f.hidden=false; if(l) l.hidden=true; const e=document.getElementById("lgEmail"); if(e) e.focus(); }
 const SSO = () => !!(CONFIG.MS_CLIENT_ID||CONFIG.CLIENT_ID);   /* a company sign-in button is shown — the password form is the backup (Admin) */
