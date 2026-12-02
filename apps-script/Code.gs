@@ -167,7 +167,9 @@ function newSession_(email, u, how, first) {
   return { ok: true, token: token, user: u, first: !!first };
 }
 /* "Sign in with Google": the Google ID token is checked with Google, then the email must be in the user list */
+const GOOGLE_LOGIN = false;   // Google sign-in turned off — staff sign in with Microsoft 365 (true = allow Google again)
 function loginGoogle_(cred) {
+  if (!GOOGLE_LOGIN) return gFail_("", "google_off", "Google sign-in is turned off");
   /* the Client ID may be pasted with spaces, quotes or a new line — clean it; several IDs may be separated by commas */
   const cids = (WEB_CLIENT_ID + "," + (PropertiesService.getScriptProperties().getProperty("CLIENT_ID") || "")).split(",").map(x => x.replace(/["'\s]/g, "")).filter(String);
   if (!cids.length) return { error: "google_not_set" };
