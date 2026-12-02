@@ -2,7 +2,10 @@
 "use strict";
 const { handle } = require("../lib/core");
 async function body(req) {
-  if (req.body && typeof req.body === "object" && !Buffer.isBuffer(req.body)) return req.body;
+  if (req.body && typeof req.body === "object" && !Buffer.isBuffer(req.body)) {
+    if (req.body.action) return req.body;
+    const k = Object.keys(req.body); if (k.length === 1 && /^\s*\{/.test(k[0])) return JSON.parse(k[0]);   // JSON sent as a form by a tool
+    return req.body; }
   let s = typeof req.body === "string" ? req.body : Buffer.isBuffer(req.body) ? req.body.toString("utf8") : null;
   if (s == null) { s = await new Promise((ok, no) => { let d = ""; req.setEncoding("utf8"); req.on("data", c => d += c); req.on("end", () => ok(d)); req.on("error", no); }); }
   return JSON.parse(s || "{}");
