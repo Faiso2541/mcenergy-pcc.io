@@ -594,6 +594,8 @@ table.hm tr.sel td.hmn{font-weight:700}
 .pend{text-align:center;padding:6px 4px 2px;width:100%}.pend .pi{font-size:34px;line-height:1;margin-bottom:8px}.pend b{font-size:17px;display:block}.pend p{margin:6px 0 4px;color:var(--mut);font-size:13.5px}.pend.no b{color:var(--r-tx)}
 #lgPw{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}#lgPw[hidden]{display:none}
 .ms-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:min(340px,100%);height:40px;border-radius:20px;border:1px solid #8C8C8C;background:#fff;color:#1F1F1F;font:600 14px/1 inherit;font-family:inherit;cursor:pointer;margin-bottom:8px}.ms-btn:hover{background:#F3F4F6}.ms-ic{width:22px;height:22px;border-radius:4px;background:#2F2F2F;color:#fff;font-size:12px;display:grid;place-items:center}
+.skl{border-radius:6px;background:linear-gradient(90deg,#E6EAF0 0,#F4F6F9 40%,#E6EAF0 80%);background-size:300% 100%;animation:skl 1.3s infinite linear}
+@keyframes skl{0%{background-position:100% 0}100%{background-position:-50% 0}}@media (prefers-reduced-motion:reduce){.skl{animation:none}}
 .lor{display:flex;align-items:center;gap:10px;width:100%;color:var(--mut);font-size:12px;margin:2px 0}.lor:before,.lor:after{content:"";height:1px;background:var(--line);flex:1}
 #gG{display:flex;justify-content:center;min-height:44px;width:100%}
 @media (prefers-reduced-motion:reduce){.lpills i{animation-duration:2.5s}}
@@ -954,7 +956,7 @@ function pwForm(){ let em="", gOnly=false; try{ em=localStorage.getItem("pcc-ema
    <label class="f">${LANG==="th"?"รหัสผ่าน":"Password"}<input id="lgPass" type="password" autocomplete="current-password" required></label>
    <button id="lgBtn" class="btn ${SSO()?"":"pri"}" type="submit" style="justify-content:center;padding:10px;${SSO()?"color:var(--pri);border-color:var(--pri)":""}">${LANG==="th"?"เข้าสู่ระบบ":"Sign in"}</button></form>
    <div class="small">${LANG==="th"?"ลืมรหัสผ่าน? ติดต่อ Developer เพื่อตั้งรหัสใหม่":"Forgot the password? Ask the Developer to reset it"}</div></div>`; }
-function showLogin(msg,noBtn){ const el=document.getElementById("login"); el.hidden=false; document.getElementById("loginMsg").textContent=msg||"";
+function showLogin(msg,noBtn){ if(SKEL&&!noBtn) SKEL=false; const el=document.getElementById("login"); el.hidden=false; document.getElementById("loginMsg").textContent=msg||"";
   if(noBtn) return;
   if(PWMODE){ document.getElementById("loginSub").textContent=SSO()?(LANG==="th"?"เข้าสู่ระบบด้วยบัญชีของคุณ":"Sign in with your account"):(LANG==="th"?"เข้าสู่ระบบด้วยอีเมลและรหัสผ่าน":"Sign in with your email and password");
     const g=document.getElementById("gbtn"); if(!g.querySelector("#lgEmail")){ g.innerHTML=pwForm(); gButton(); } setTimeout(()=>{ const a=document.getElementById(document.getElementById("lgEmail").value?"lgPass":"lgEmail"); if(a) a.focus(); },50); return; }
@@ -990,7 +992,7 @@ function askPending(){ if(LEVEL!=="Developer"||FM) return; const u=(SET.users||[
    save:v=>{ arEdit(u.id,x=>{ x.level=v.level; x.ov={}; delete x.denied; }); setTimeout(()=>{ toast(LL("Approved: ","อนุมัติแล้ว: ")+u.name+" · "+lvName(v.level),5000); askPending(); },50); },
    onCancel:()=>{ arEdit(u.id,x=>{ x.denied=true; }); toast(LL("Refused: ","ไม่อนุมัติ: ")+u.name,5000); setTimeout(askPending,50); }}); }
 async function boot(){
-  if(PWMODE){ let em=""; try{ em=localStorage.getItem("pcc-email")||""; }catch(e){} if(!document.querySelector(".lbox").classList.contains("busy")) loginWait(true,em); }
+  if(PWMODE){ let em=""; try{ em=localStorage.getItem("pcc-email")||""; }catch(e){} if(!SKEL&&!document.querySelector(".lbox").classList.contains("busy")) loginWait(true,em); }
   else document.getElementById("loginMsg").textContent=LANG==="th"?"กำลังโหลดข้อมูล…":"Loading data…";
   if(BOOTED){ hideLogin(); await syncNow(); pull(false); return; }   /* signed in again after the token expired: keep unsaved work */
   let r;
@@ -1000,7 +1002,7 @@ async function boot(){
       showLogin((LANG==="th"?"อีเมล ":"The email ")+(d.email||"")+(LANG==="th"?" ยังไม่มีสิทธิ์ใช้งาน — ให้ GM เพิ่มในชีต Users แล้วเข้าสู่ระบบอีกครั้ง":" is not registered — ask the GM to add it to the Users sheet, then sign in again")); return; }
     showLogin((LANG==="th"?"เชื่อมต่อฐานข้อมูลไม่ได้: ":"Could not reach the database: ")+e.message); return; }
   if(r.pending){ showPending(r); return; }
-  BOOTED=true; applyLoad(r,true); if(PWMODE) loginDone(); else hideLogin(); askPending();
+  BOOTED=true; SKEL=false; applyLoad(r,true); if(PWMODE) loginDone(); else hideLogin(); askPending();
   try{ const n=sessionStorage.getItem("pcc-note"); if(n){ sessionStorage.removeItem("pcc-note"); setTimeout(()=>toast(n,8000),900); } }catch(x){}
   if(!(r.keys||[]).length) await migrateLocal();
   setInterval(()=>{ if(document.visibilityState==="visible") pull(false); },45000);
@@ -3372,12 +3374,20 @@ function bellToggle(ev){ ev&&ev.stopPropagation(); let el=document.getElementByI
 function bellClose(){ const el=document.getElementById("bellP"); if(el) el.remove(); }
 /* Viewer level: Dashboard only */
 const dashOnly = () => !!CONFIG.LOGIN&&LEVEL==="Viewer";
+/* refresh while still signed in: show the app frame with grey shimmer placeholders until the data arrives (no sign-in card) */
+let SKEL=false;
+function skelView(){ const b=(w,h,m)=>`<div class="skl" style="width:${w};height:${h||10}px;${m?"margin:"+m:""}"></div>`;
+  return `<div class="page" aria-busy="true" aria-label="${LL("Loading","กำลังโหลด")}"><div class="ph"><div>${b("220px",22,"4px 0 8px")}${b("140px",11)}</div></div>
+   <div class="kbar">${[0,1,2,3].map(()=>`<div>${b("55%",9,"0 0 10px")}${b("38%",20,"0 0 8px")}${b("70%",8)}</div>`).join("")}</div>
+   <div class="g c21 mt"><div class="card">${b("30%",13,"0 0 16px")}${[96,88,92,74,85,90,68].map(w=>b(w+"%",11,"0 0 13px")).join("")}</div>
+    <div class="card">${b("45%",13,"0 0 16px")}${[90,70,84,60,78].map(w=>b(w+"%",11,"0 0 13px")).join("")}</div></div></div>`; }
 function render(){ syncLevel(); SCM={};
   if(dashOnly()&&location.hash&&location.hash!=="#dashboard") history.replaceState(null,"","#dashboard");
   const parts=(dashOnly()?"dashboard":(location.hash.slice(1)||"dashboard")).split("/"), r=parts[0];
   const map={dashboard:vDashboard,tasks:()=>vActions(true),projects:vProjects,calendar:vCalendarPage,pipeline:()=>vPipeline(parts[1]),documents:vDocuments,procurement:vProcurement,engineering:vEngineering,site:vSite,actions:()=>vActions(false),cost:()=>vCost(parts[1]),reports:()=>vReports(false),settings:vSettings};
   let html, navKey=r;
-  if(r==="project"){ html=vProject(parts[1],parts[2]||"overview"); navKey="projects"; }
+  if(SKEL&&!BOOTED){ html=skelView(); navKey=r==="project"?"projects":r; }
+  else if(r==="project"){ html=vProject(parts[1],parts[2]||"overview"); navKey="projects"; }
   else { html=(map[r]||vDashboard)(); if(r==="site") navKey="engineering"; if(r==="pipeline") navKey="pipeline"; if(!map[r]) navKey="dashboard"; }
   document.getElementById("view").innerHTML=html+(EDIT?editModal(EDIT==="_new"?(NEWP||(NEWP=BLANKP())):P(EDIT)||BLANKP()):"")+boqModal()+poModal()+poViewModal()+formModal()+impModal();
   renderNav(navKey);
@@ -3414,7 +3424,7 @@ render();
     TOKEN="none"; showLogin("",true); boot(); return; }
   if(PWMODE&&CONFIG.MS_CLIENT_ID&&/[?&](code|error)=/.test(location.search)){ msReturn(); return; }
   if(PWMODE){ if(!CONFIG.API_URL){ showLogin(LANG==="th"?"ยังไม่ได้ตั้งค่า — ใส่ API_URL ใน CONFIG ของ index.html":"Not set up yet — fill in API_URL in CONFIG inside index.html",true); return; }
-    const t=tokGet(); if(t){ TOKEN=t; showLogin("",true); boot(); return; } showLogin(""); return; }
+    const t=tokGet(); if(t){ TOKEN=t; SKEL=true; render(); boot(); return; } showLogin(""); return; }
   if(!CONFIG.API_URL||!CONFIG.CLIENT_ID){ showLogin(LANG==="th"?"ยังไม่ได้ตั้งค่า — ใส่ API_URL และ CLIENT_ID ใน CONFIG ของ index.html (ดู README.md)":"Not set up yet — fill in API_URL and CLIENT_ID in CONFIG inside index.html (see README.md)",true); return; }
   if(location.protocol==="file:"){ showLogin(LANG==="th"?"Google sign-in ใช้กับไฟล์ที่เปิดจากเครื่องไม่ได้ — เปิดผ่านเว็บ (Vercel) หรือ http://localhost":"Google sign-in does not work on a file opened from disk — open it from the website (Vercel) or http://localhost",true); return; }
   let t=null; try{ t=sessionStorage.getItem("pcc-tok"); }catch(e){}
