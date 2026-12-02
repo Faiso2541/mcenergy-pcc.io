@@ -1309,7 +1309,7 @@ function vProject(id,tab){
      <span style="flex:none;display:flex;gap:6px"><button class="btn" ${dis("project")} onclick="EDIT='${id}';render()">✎ Edit project</button><button class="btn" style="color:var(--r-tx)" ${dis("project")} onclick="deleteProject('${id}')">🗑 Delete project</button></span></div>
     ${p.scope?`<p class="notr" style="margin:3px 0 0;color:var(--mut)">${esc(p.scope)}</p>`:""}
     <div class="phg">${hv(LL("Customer","ลูกค้า"),esc(p.company||p.customer))}${hv(LL("Location","สถานที่"),esc(p.loc))}${hv(LL("Customer contact","ผู้ติดต่อลูกค้า"),p.contact?esc(p.contact)+(p.cpos?" · "+esc(p.cpos):""):"")}${hv(LL("Phone / email","โทร / อีเมล"),[p.phone,p.email].filter(Boolean).map(esc).join(" · "))}
-     ${hv("PM",esc(p.pm))}${hv(LL("Engineer","วิศวกร"),esc(p.eng))}${hv(LL("Job owner","เจ้าของงาน"),esc(p.jobOwner))}${hv(LL("Contract value","มูลค่าสัญญา"),canFin()?(p.value?"THB "+thb(p.value):""):"🔒","mono")}</div>
+     ${hv("PM",esc(ownerOf(p.owner,p.pm)[1]))}${hv(LL("Engineer","วิศวกร"),esc(p.eng))}${hv(LL("Job owner","เจ้าของงาน"),esc(p.jobOwner))}${hv(LL("Contract value","มูลค่าสัญญา"),canFin()?(p.value?"THB "+thb(p.value):""):"🔒","mono")}</div>
     <div class="small" style="display:flex;gap:18px;margin-top:10px"><span>${LL("Stage","ขั้นตอน")} <b style="color:var(--ink)">${STAGES[p.stage][0]}</b></span><span>${LL("Job status","สถานะงาน")} <b style="color:var(--ink)">${esc(p.status||"—")}</b></span></div>
    </div>
    <div class="hero"><div class="l">Contract countdown<span style="margin-left:auto">${p.status==="Done"?chip("Handed over","c-g"):chip(b.t+" · "+b.a.split(" ")[0].toLowerCase(),b.c)}</span></div>
@@ -1448,7 +1448,7 @@ function vSetupBody(p,isNew){
    <div class="card"><div class="ch"><h3>Project identity & ownership</h3><button class="btn sm r" ${dis("project")} onclick="EDIT='${p.id}';render()">✎ Edit project</button></div><div class="f2" style="margin-top:12px">
     <label class="f">Customer<input readonly class="notr" value="${esc(p.company||p.customer)}"></label><label class="f">Project name<input readonly class="notr" value="${esc(p.name)}"></label>
     <label class="f" style="grid-column:1/-1">Scope<input readonly class="notr" value="${esc(p.scope)}"></label>
-    <label class="f">Project manager<input readonly class="notr" value="${esc(p.pm)}"></label><label class="f">Engineers<input readonly class="notr" value="${esc(p.eng)}"></label></div></div>
+    <label class="f">Project manager<input readonly class="notr" value="${esc(ownerOf(p.owner,p.pm)[1])}"></label><label class="f">Engineers<input readonly class="notr" value="${esc(p.eng)}"></label></div></div>
    <div class="card"><div class="ch"><h3>Contract time baseline</h3><span class="r small">Calendar-day convention · confirm contract rules</span></div><div class="f2" style="margin-top:12px">
     <label class="f">Contract start<input type="date" class="mono" value="${p.start||""}" ${can("project")?"":"readonly"} onchange="setDate('${p.id}','start',this.value)"></label><label class="f">Original end<input type="date" class="mono" value="${p.end||""}" ${can("project")?"":"readonly"} onchange="setDate('${p.id}','end',this.value)"></label>
     <label class="f">Approved EOT (days)<input class="mono" type="number" min="0" value="${p.eot}" ${can("project")?"":"readonly"} onchange="setDate('${p.id}','eot',this.value)"></label><label class="f">Revised end (calculated)<input class="mono" readonly value="${fd(c.re)}"></label>
@@ -2108,7 +2108,7 @@ function vSettings(){
     <div style="display:flex;gap:8px"><label class="f" style="flex:1;margin:0"><input id="myName" class="notr" value="${esc(USER)}" placeholder="Name, e.g. Somchai K." onkeydown="if(event.key==='Enter')saveMe()"></label><button class="btn pri" onclick="saveMe()">Save</button></div>
     <label class="f" style="margin-top:10px">${LANG==="th"?"ระดับ":"Level"}<select onchange="setRole(this.value)">${Object.keys(LEVELS).map(r=>`<option value="${r}" ${r===LEVEL?"selected":""}>${esc(LEVELS[r])}</option>`).join("")}</select></label></div>`:`<div class="card"><h3>Account</h3>
     <dl class="kv"><dt>Name</dt><dd class="notr">${esc(USER)}</dd><dt>Email</dt><dd class="notr">${esc(EMAIL)}</dd><dt>${LL("Level","ระดับ")}</dt><dd>${esc(LEVEL)}</dd></dl>
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${PWMODE?`<button class="btn" onclick="pwChangeForm()">🔑 ${LL("Change password","เปลี่ยนรหัสผ่าน")}</button>`:""}<button class="btn" onclick="signOut()">Sign out</button></div></div>`}
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${(SET.users||[]).some(x=>normN(x.email)===normN(EMAIL))?`<button class="btn" onclick="myNameForm()">✎ ${LL("Edit my name","แก้ไขชื่อของฉัน")}</button>`:""}${PWMODE?`<button class="btn" onclick="pwChangeForm()">🔑 ${LL("Change password","เปลี่ยนรหัสผ่าน")}</button>`:""}<button class="btn" onclick="signOut()">Sign out</button></div></div>`}
    <div class="card"><h3>Team (project managers)</h3>
     <p class="small">${LL("Project managers and responsible people are chosen from the list in Access rights — one list, no double entry. Add or rename people there.","ผู้จัดการโครงการและผู้รับผิดชอบ เลือกจากรายชื่อใน สิทธิ์การเข้าถึง — ใช้รายชื่อชุดเดียว ไม่ต้องกรอกซ้ำ เพิ่มหรือแก้ชื่อได้ที่หน้านั้น")}</p>
     <ul class="list">${people().map(u=>`<li>${avatar(u.id,26)}<span class="notr">${esc(u.name)}</span><span class="r small notr">${esc(u.email)}</span></li>`).join("")||`<li class="small">${LL("No people yet","ยังไม่มีรายชื่อ")}</li>`}</ul>
@@ -2137,6 +2137,13 @@ function vSettings(){
 }
 
 const OWN_COL=["#6C5CE7","#00A3A3","#E17055","#0984E3","#D63384","#2E9E5B","#F08C00","#5B6B7F"];
+/* the signed-in person changes their own name (shown as PM, responsible person, in @tags and notifications) */
+function myNameForm(){ openForm({title:LL("Edit my name","แก้ไขชื่อของฉัน"),fields:[["name",LL("Name shown to the team (e.g. Somchai Jaidee)","ชื่อที่ทีมเห็น (เช่น Somchai Jaidee)"),"text",USER,{req:1,full:1}]],
+  save:async v=>{ const n=String(v.name||"").replace(/\s+/g," ").trim(); if(n.length<2) return LL("Type your name","ใส่ชื่อ");
+    try{ await syncNow(); }catch(x){}
+    let r; try{ r=await api("myName",{name:n}); }catch(e){ const c=e.message;
+      return c==="name_taken"?LL("Someone already has this name","มีคนใช้ชื่อนี้แล้ว"):c==="unknown_action"?LL("Server not updated yet","ระบบหลังบ้านยังไม่ได้อัปเดต"):c==="bad_name"?LL("Name must be 2–60 characters","ชื่อต้องยาว 2–60 ตัวอักษร"):LL("Could not save: ","บันทึกไม่ได้: ")+c; }
+    USER=r.name; setAvatar(); setTimeout(()=>pull(true),50); } }); }
 function saveMe(){ USER=document.getElementById("myName").value.trim(); try{localStorage.setItem("pcc-user",USER)}catch(e){} setAvatar(); render(); toast("Saved"); }
 function addOwner(){ const el=document.getElementById("newOwner"), n=el.value.trim(); if(!n){ toast("Enter a name"); return; } const k=uid(); OWNERS[k]=[OWN_COL[Object.keys(OWNERS).length%OWN_COL.length],n]; render(); toast("Saved"); }
 async function delOwner(k){ const used=PROJECTS.filter(p=>p.owner===k).length; if(used&&!await ask((LANG==="th"?"คนนี้ดูแล ":"This person manages ")+used+(LANG==="th"?" โครงการ ลบออก?":" project(s). Remove?"))) return; delete OWNERS[k]; render(); }
@@ -3312,7 +3319,7 @@ function vDashboard(){
     <div class="r chips" role="group" aria-label="Filter projects">${chipF("all","All")}${chipF("late","Delayed")}${chipF("soon",`Due ≤ ${SET.bandAmber} days`)}${chipF("done","Handed over")}</div></div>
    <div class="tw"><table><thead><tr><th>Project / scope</th><th style="padding-left:40px">Job status</th><th>Contract countdown</th><th>Doc / PO / Delivery</th><th>Actual / Plan</th><th>Health</th></tr></thead><tbody>
    ${rows.map(p=>{const a=actual(p),h=health(p),done=p.status==="Done",b=band(daysLeft(p));return `<tr class="ck" onclick="go('project/${p.id}/overview')">
-    <td><b class="notr">${esc(p.name)}</b><div class="small notr">${esc(p.scope)}${p.pm?" · PM "+esc(p.pm):""}</div></td>
+    <td><b class="notr">${esc(p.name)}</b><div class="small notr">${esc(p.scope)}${p.pm||p.owner?" · PM "+esc(ownerOf(p.owner,p.pm)[1]):""}</div></td>
     <td style="padding-left:40px">${crmPill(p)}</td>
     <td>${cdChip(p)}<div class="small" style="margin-top:4px">${done?fd(revisedEnd(p)):b.a}</div></td>
     <td><div class="mini"><span>Doc</span>${bar(docPct(p),docPct(p)>=100?"t":"")}<span class="mono">${docPct(p)}%</span><span>PO</span>${bar(poPct(p),poPct(p)>=100?"t":"")}<span class="mono">${poPct(p)}%</span><span>Del</span>${bar(delPct(p),delPct(p)>=100?"t":"")}<span class="mono">${delPct(p)}%</span></div></td>
@@ -3380,7 +3387,7 @@ function schedAlerts(){ const out=[], lim=dn(RD())-14;
       out.push({p,t,g}); }); });
   return out; }
 function myNotifs(){ if(!BOOTED&&CONFIG.LOGIN) return []; const me=curUser(), nm=normN((me&&me.name)||USER||""), gm=NGM(LEVEL), out=[];
-  const isPM=p=>!!(p&&nm&&normN(p.pm)===nm);
+  const isPM=p=>!!(p&&nm&&normN(ownerOf(p.owner,p.pm)[1])===nm);
   openExc().forEach(e=>{ const l=escLevel(e), p=P(e.p), mine=!!(nm&&normN(e.owner)===nm); if(l.t==="—") return;
     const toGM=l.t==="Owner + PM + GM", toPM=l.t!=="Owner", tag=gm&&toGM?"GM":toPM&&isPM(p)?"PM":mine?LL("Yours","ของคุณ"):""; if(!tag) return;
     const od=dn(RD())-dn(e.due);
