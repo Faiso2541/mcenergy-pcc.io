@@ -768,7 +768,7 @@ const REVPREV = [];
 /* ---------- Shared database: Google Sheets through Apps Script (v1.1.0) ----------
    Fill in the two values below after setting up the Apps Script (see README.md). */
 const CONFIG = {
-  API_URL: "https://script.google.com/macros/s/AKfycbwt6apncDu_1ecOjBbKLu_V-AH0D_x1fWQpnvBm4MQRqerWB_ujOZ7o4OOllfwwTWgkYA/exec",     /* Apps Script Web app URL, ends with /exec */
+  API_URL: "/api/pcc",   /* Microsoft 365 backend on Vercel (api/pcc.js) — the old Google Apps Script was https://script.google.com/macros/s/AKfycbwt6apncDu_1ecOjBbKLu_V-AH0D_x1fWQpnvBm4MQRqerWB_ujOZ7o4OOllfwwTWgkYA/exec */     /* Apps Script Web app URL, ends with /exec */
   CLIENT_ID: "",   /* Google sign-in turned off (Microsoft 365 only) — was 355531147469-sq9vnmbue2jik65gmp319cjuq61vq67k.apps.googleusercontent.com · Google OAuth Client ID, ends with .apps.googleusercontent.com — only when LOGIN is true */
   MS_CLIENT_ID: "9c4def46-f002-4c69-9783-c2c4d12f4979",   /* Microsoft 365 sign-in — Entra app "McEnergy PCC" (single tenant, SPA redirect = this site) */
   MS_TENANT: "dc78cbfe-0f5d-4dde-b0b9-3cb2eac7a482",
