@@ -22,6 +22,9 @@ const APP_URL = "https://mcenergy-pccio.vercel.app";   // link in the invitation
 /* Google sign-in: the web app's OAuth Client ID (a public value, same as CONFIG.CLIENT_ID in index.html).
    A CLIENT_ID in Script properties is also accepted. */
 const WEB_CLIENT_ID = "355531147469-sq9vnmbue2jik65gmp319cjuq61vq67k.apps.googleusercontent.com";
+/* Microsoft 365 sign-in (Entra app "McEnergy PCC", single tenant) — keep the same values as MS_CLIENT_ID / MS_TENANT in index.html */
+const MS_CLIENT_ID = "9c4def46-f002-4c69-9783-c2c4d12f4979";
+const MS_TENANT = "dc78cbfe-0f5d-4dde-b0b9-3cb2eac7a482";
 
 const ROLES_ALL = ["Admin", "Procurement", "Engineer", "PM", "GM", "CEO"];
 const FIN = ["PM", "GM", "CEO"];                         // may see contract value / cost
@@ -79,6 +82,7 @@ function doPost(e) {
   try {
     if (req.action === "login") return out(login_(req.email, req.password));
     if (req.action === "loginGoogle") return out(loginGoogle_(req.credential));
+    if (req.action === "loginMs") return out(loginMs_(req.accessToken));
     const u = LOGIN_MODE === "password" ? session_(req.token) : LOGIN_MODE === "google" ? auth(req.token) : noLoginUser_(req.user);
     if (!u) return out({ error: "auth" });
     if (u.error) return out(u);
@@ -179,9 +183,27 @@ function loginGoogle_(cred) {
   const res = newSession_(email, u, first ? "first sign in (Google) · waiting for approval" : "sign in (Google)", false);
   res.pending = u.level === "Pending"; return res;
 }
-/* a refused Google sign-in is written to the Log sheet so the cause can be seen */
-function gFail_(email, code, why) {
-  try { SpreadsheetApp.getActive().getSheetByName("Log").appendRow([new Date(), email || "(Google)", "sign in refused: " + why, ""]); } catch (x) {}
+/* "Sign in with Microsoft": the Microsoft Graph token must come from this company's tenant and this app; Graph itself confirms it (/me) and gives the email */
+function loginMs_(at) {
+  if (!at || String(at).split(".").length < 2) return { error: "bad_login" };
+  let p = {};
+  try { let b = String(at).split(".")[1].replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "="; p = JSON.parse(Utilities.newBlob(Utilities.base64Decode(b)).getDataAsString()); }
+  catch (x) { return gFail_("", "ms_token", "Microsoft token could not be read", "Microsoft"); }
+  if (p.tid !== MS_TENANT) return gFail_(p.upn || "", "ms_tenant", "account is not from the company Microsoft 365 (tenant " + String(p.tid || "").slice(0, 8) + "…)", "Microsoft");
+  if ((p.appid || p.azp) !== MS_CLIENT_ID) return gFail_(p.upn || "", "ms_token", "token was made for another app", "Microsoft");
+  if (+p.exp * 1000 < Date.now()) return gFail_(p.upn || "", "ms_expired", "Microsoft sign-in expired", "Microsoft");
+  const r = UrlFetchApp.fetch("https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName,displayName", { headers: { Authorization: "Bearer " + at }, muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return gFail_(p.upn || "", "ms_token", "Microsoft did not accept the sign-in (" + r.getResponseCode() + ")", "Microsoft");
+  const m = JSON.parse(r.getContentText()), email = String(m.mail || m.userPrincipalName || "").toLowerCase().trim();
+  if (!email || email.indexOf("@") < 0) return gFail_("", "ms_token", "Microsoft account has no email", "Microsoft");
+  let u = users_()[email], first = false;
+  if (!u) { u = addViewer_(email, String(m.displayName || "").trim() || email.split("@")[0], "microsoft"); first = true; }   // first sign-in: waits for the Developer
+  const res = newSession_(email, u, first ? "first sign in (Microsoft) · waiting for approval" : "sign in (Microsoft)", false);
+  res.pending = u.level === "Pending"; return res;
+}
+/* a refused Google / Microsoft sign-in is written to the Log sheet so the cause can be seen */
+function gFail_(email, code, why, via) {
+  try { SpreadsheetApp.getActive().getSheetByName("Log").appendRow([new Date(), email || "(" + (via || "Google") + ")", "sign in refused: " + why, ""]); } catch (x) {}
   return { error: code };
 }
 function session_(token) {
@@ -199,7 +221,7 @@ function changePw_(u, old, pw) {
   setPw_(u.email, pw); return { ok: true };
 }
 /* a person who signs in with Google for the first time joins the user list as "Pending" (sees nothing); the Developer approves and sets the level */
-function addViewer_(email, name) {
+function addViewer_(email, name, via) {
   const lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
     const sh = dataSheet(), v = sh.getDataRange().getValues(); let i = 0;
@@ -207,7 +229,7 @@ function addViewer_(email, name) {
     let set = {}; if (i) { try { set = JSON.parse(rowJson(v[i])); } catch (x) {} }
     set.users = set.users || [];
     if (!set.users.some(x => String(x.email || "").toLowerCase() === email))
-      set.users.push({ id: "g" + Date.now().toString(36), name: name, email: email, level: "Pending", ov: {}, via: "google" });
+      set.users.push({ id: "g" + Date.now().toString(36), name: name, email: email, level: "Pending", ov: {}, via: via || "google" });
     const s = JSON.stringify(set), parts = []; for (let p = 0; p < s.length; p += CHUNK) parts.push("~" + s.slice(p, p + CHUNK));
     const cur = i ? (+v[i][3] || 0) : 0, row = ["G:SET", "G:SET", "", cur + 1, Date.now(), "PCC (Google sign-in)", parts.length].concat(parts);
     const w = Math.max(row.length, i ? 7 + (+v[i][6] || 0) : 0); while (row.length < w) row.push("");

@@ -594,6 +594,7 @@ table.hm tr.sel td.hmn{font-weight:700}
 @media(max-width:900px){.ar{grid-template-columns:1fr}}
 .pend{text-align:center;padding:6px 4px 2px;width:100%}.pend .pi{font-size:34px;line-height:1;margin-bottom:8px}.pend b{font-size:17px;display:block}.pend p{margin:6px 0 4px;color:var(--mut);font-size:13.5px}.pend.no b{color:var(--r-tx)}
 #lgPw{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}#lgPw[hidden]{display:none}
+.ms-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:min(340px,100%);height:40px;border-radius:20px;border:1px solid #8C8C8C;background:#fff;color:#1F1F1F;font:600 14px/1 inherit;font-family:inherit;cursor:pointer;margin-bottom:8px}.ms-btn:hover{background:#F3F4F6}.ms-ic{width:22px;height:22px;border-radius:4px;background:#2F2F2F;color:#fff;font-size:12px;display:grid;place-items:center}
 .lor{display:flex;align-items:center;gap:10px;width:100%;color:var(--mut);font-size:12px;margin:2px 0}.lor:before,.lor:after{content:"";height:1px;background:var(--line);flex:1}
 #gG{display:flex;justify-content:center;min-height:44px;width:100%}
 @media (prefers-reduced-motion:reduce){.lpills i{animation-duration:2.5s}}
@@ -764,6 +765,8 @@ const REVPREV = [];
 const CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbwt6apncDu_1ecOjBbKLu_V-AH0D_x1fWQpnvBm4MQRqerWB_ujOZ7o4OOllfwwTWgkYA/exec",     /* Apps Script Web app URL, ends with /exec */
   CLIENT_ID: "355531147469-sq9vnmbue2jik65gmp319cjuq61vq67k.apps.googleusercontent.com",   /* Google OAuth Client ID, ends with .apps.googleusercontent.com — only when LOGIN is true */
+  MS_CLIENT_ID: "9c4def46-f002-4c69-9783-c2c4d12f4979",   /* Microsoft 365 sign-in — Entra app "McEnergy PCC" (single tenant, SPA redirect = this site) */
+  MS_TENANT: "dc78cbfe-0f5d-4dde-b0b9-3cb2eac7a482",
   LOGIN: "password",   /* "password" = email + password · true = Google sign-in · false = no sign-in (keep LOGIN_MODE in Code.gs the same) */
   DEV_EMAILS: ["faiso.mce@gmail.com","admin"]   /* "admin" = backup Developer user name (password set in Settings › Access rights) */   /* always Developer (every right) once sign-in is on — keep the same list in Code.gs */
 };
@@ -867,7 +870,10 @@ const LOGIN_ERR = {bad_login:["Wrong email or password","อีเมลหร�
   google_client:["Google sign-in: the Client ID in Script properties does not match this web app","เข้าด้วย Google ไม่สำเร็จ: Client ID ใน Script properties ไม่ตรงกับเว็บ"],
   google_token:["Google did not accept the sign-in — try again","Google ไม่รับการเข้าสู่ระบบ — ลองกดใหม่อีกครั้ง"],
   google_unverified:["This Google email is not verified","อีเมล Google นี้ยังไม่ได้ยืนยัน"],
-  google_expired:["The Google sign-in expired — try again","การเข้าด้วย Google หมดเวลา — ลองกดใหม่อีกครั้ง"]};
+  google_expired:["The Google sign-in expired — try again","การเข้าด้วย Google หมดเวลา — ลองกดใหม่อีกครั้ง"],
+  ms_token:["Microsoft did not accept the sign-in — try again","Microsoft ไม่รับการเข้าสู่ระบบ — ลองกดใหม่อีกครั้ง"],
+  ms_tenant:["Use your McEnergy Microsoft 365 account","ต้องใช้บัญชี Microsoft 365 ของบริษัท McEnergy"],
+  ms_expired:["The Microsoft sign-in expired — try again","การเข้าด้วย Microsoft หมดเวลา — ลองกดใหม่อีกครั้ง"]};
 const loginErr = c => { const m=LOGIN_ERR[c]; return m?(LANG==="th"?m[1]:m[0]):(LANG==="th"?"เข้าสู่ระบบไม่สำเร็จ: ":"Sign-in failed: ")+c; };
 function loginWait(on,who){ const b=document.querySelector(".lbox"); b.classList.toggle("busy",!!on);
   document.getElementById("loginMsg").textContent=on?(LANG==="th"?"กำลังเข้าสู่ระบบ…":"Signing in…"):"";
@@ -886,7 +892,7 @@ function loginDone(){ const ov=document.getElementById("login"), src=document.ge
 function loginResult(j,who){ const m=document.getElementById("loginMsg");
   if(j.error){ loginWait(false); m.textContent=j.error==="not_registered"?(LANG==="th"?"อีเมล "+(j.email||"")+" ยังไม่มีสิทธิ์ใช้งาน — ให้ Developer เพิ่มในรายชื่อก่อน":"The email "+(j.email||"")+" is not in the user list — ask the Developer"):loginErr(j.error);
     const b=document.getElementById("lgBtn"); if(b) b.disabled=false; const p=document.getElementById("lgPass"); if(p){ p.value=""; p.focus(); } return; }
-  TOKEN=j.token; tokSet(TOKEN); try{ localStorage.setItem("pcc-via",who==="Google"?"google":"pw"); }catch(x){} if(j.first) setTimeout(()=>toast(LANG==="th"?"ตั้งรหัสผ่านแล้ว — ใช้รหัสนี้ทุกครั้งที่เข้าสู่ระบบ":"Password set — use it every time you sign in",6000),1800);
+  TOKEN=j.token; tokSet(TOKEN); try{ localStorage.setItem("pcc-via",who==="Google"?"google":who==="Microsoft"?"microsoft":"pw"); }catch(x){} if(j.first) setTimeout(()=>toast(LANG==="th"?"ตั้งรหัสผ่านแล้ว — ใช้รหัสนี้ทุกครั้งที่เข้าสู่ระบบ":"Password set — use it every time you sign in",6000),1800);
   boot(); }
 async function gLogin(resp){ const cred=resp&&resp.credential; if(!cred) return; loginWait(true,"Google");
   try{ const r=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify({action:"loginGoogle",credential:cred})}); loginResult(await r.json(),"Google"); }
@@ -902,10 +908,34 @@ async function pwLogin(ev){ if(ev) ev.preventDefault(); const e=document.getElem
     if(!j.error){ try{ localStorage.setItem("pcc-email",e.value.trim()); }catch(x){} p.value=""; }
     loginResult(j); }
   catch(x){ loginWait(false); m.textContent=(LANG==="th"?"เชื่อมต่อไม่ได้: ":"Could not connect: ")+x.message; b.disabled=false; } }
+/* ---------- Microsoft 365 sign-in: authorization code + PKCE in the browser (no secret), then the server checks the Graph token ---------- */
+const b64u = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const MS_AUTH = () => "https://login.microsoftonline.com/"+CONFIG.MS_TENANT+"/oauth2/v2.0/";
+async function msLogin(){ if(!CONFIG.MS_CLIENT_ID) return; const m=document.getElementById("loginMsg");
+  if(!window.crypto||!crypto.subtle){ m.textContent=LL("This browser cannot sign in with Microsoft","เบราว์เซอร์นี้เข้าด้วย Microsoft ไม่ได้"); return; }
+  const v=b64u(crypto.getRandomValues(new Uint8Array(48))), st=b64u(crypto.getRandomValues(new Uint8Array(16)));
+  const ch=b64u(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)));
+  try{ sessionStorage.setItem("pcc-ms",JSON.stringify({v,st,h:location.hash})); }catch(x){ m.textContent=LL("Allow site storage to sign in","ต้องอนุญาตให้เว็บเก็บข้อมูลก่อนจึงจะเข้าระบบได้"); return; }
+  loginWait(true,"Microsoft 365");
+  location.assign(MS_AUTH()+"authorize?"+new URLSearchParams({client_id:CONFIG.MS_CLIENT_ID,response_type:"code",redirect_uri:location.origin,response_mode:"query",scope:"openid profile email User.Read",code_challenge:ch,code_challenge_method:"S256",state:st,prompt:"select_account"})); }
+/* back from Microsoft with ?code=… — swap it for a token, then sign in to PCC */
+async function msReturn(){ const q=new URLSearchParams(location.search); if(!q.has("code")&&!q.has("error")) return false;
+  let s={}; try{ s=JSON.parse(sessionStorage.getItem("pcc-ms")||"{}"); sessionStorage.removeItem("pcc-ms"); }catch(x){}
+  history.replaceState(null,"",location.pathname+(s.h||""));
+  showLogin(""); const m=document.getElementById("loginMsg");
+  if(q.has("error")){ m.textContent=q.get("error")==="access_denied"?LL("Microsoft sign-in was cancelled","ยกเลิกการเข้าด้วย Microsoft"):LL("Microsoft sign-in failed: ","เข้าด้วย Microsoft ไม่สำเร็จ: ")+(q.get("error_description")||q.get("error")).split("\n")[0].slice(0,160); return true; }
+  if(!s.v||q.get("state")!==s.st){ m.textContent=LL("The Microsoft sign-in could not be checked — try again","ตรวจสอบการเข้าด้วย Microsoft ไม่ได้ — ลองกดใหม่อีกครั้ง"); return true; }
+  loginWait(true,"Microsoft 365");
+  try{ const r=await fetch(MS_AUTH()+"token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:CONFIG.MS_CLIENT_ID,grant_type:"authorization_code",code:q.get("code"),redirect_uri:location.origin,code_verifier:s.v,scope:"openid profile email User.Read"})});
+    const t=await r.json(); if(!t.access_token) throw new Error((t.error_description||t.error||"no token").split("\n")[0].slice(0,160));
+    const a=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify({action:"loginMs",accessToken:t.access_token})}); loginResult(await a.json(),"Microsoft"); }
+  catch(x){ loginWait(false); m.textContent=LL("Microsoft sign-in failed: ","เข้าด้วย Microsoft ไม่สำเร็จ: ")+x.message; }
+  return true; }
+const msBtn = () => CONFIG.MS_CLIENT_ID?`<button type="button" class="ms-btn" onclick="msLogin()"><span class="ms-ic" aria-hidden="true">M</span>${LL("Sign in with Microsoft 365","เข้าสู่ระบบด้วย Microsoft 365")}</button>`:"";
 /* with Google sign-in on, only the Google button shows — "use email and password" brings the form back (backup sign-in "Admin") */
 function showPwForm(){ const f=document.getElementById("lgPw"), l=document.getElementById("lgPwLink"); if(f) f.hidden=false; if(l) l.hidden=true; const e=document.getElementById("lgEmail"); if(e) e.focus(); }
 function pwForm(){ let em="", gOnly=false; try{ em=localStorage.getItem("pcc-email")||""; gOnly=!!CONFIG.CLIENT_ID; }catch(e){}
-  return `${CONFIG.CLIENT_ID?`<div id="gG"></div>${gOnly?`<a id="lgPwLink" class="small" href="#" onclick="showPwForm();return false" style="margin-top:4px">${LANG==="th"?"ใช้อีเมลและรหัสผ่านแทน":"Use email and password instead"}</a>`:""}`:""}<div id="lgPw" ${gOnly?"hidden":""}>${CONFIG.CLIENT_ID?`<div class="lor">${LANG==="th"?"หรือใช้อีเมลและรหัสผ่าน":"or use email and password"}</div>`:""}<form onsubmit="pwLogin(event)" style="width:100%;display:flex;flex-direction:column;gap:10px;text-align:left">
+  return `${msBtn()}${CONFIG.CLIENT_ID?`<div id="gG"></div>${gOnly?`<a id="lgPwLink" class="small" href="#" onclick="showPwForm();return false" style="margin-top:4px">${LANG==="th"?"ใช้อีเมลและรหัสผ่านแทน":"Use email and password instead"}</a>`:""}`:""}<div id="lgPw" ${gOnly?"hidden":""}>${CONFIG.CLIENT_ID?`<div class="lor">${LANG==="th"?"หรือใช้อีเมลและรหัสผ่าน":"or use email and password"}</div>`:""}<form onsubmit="pwLogin(event)" style="width:100%;display:flex;flex-direction:column;gap:10px;text-align:left">
    <label class="f">${LANG==="th"?"อีเมล หรือ ชื่อผู้ใช้":"Email or user name"}<input id="lgEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(em)}" required></label>
    <label class="f">${LANG==="th"?"รหัสผ่าน":"Password"}<input id="lgPass" type="password" autocomplete="current-password" required></label>
    <button id="lgBtn" class="btn ${CONFIG.CLIENT_ID?"":"pri"}" type="submit" style="justify-content:center;padding:10px;${CONFIG.CLIENT_ID?"color:var(--pri);border-color:var(--pri)":""}">${LANG==="th"?"เข้าสู่ระบบ":"Sign in"}</button></form>
@@ -941,7 +971,7 @@ function askPending(){ if(LEVEL!=="Developer"||FM) return; const u=(SET.users||[
   PEND_SEEN.add(u.id); const n=(SET.users||[]).filter(x=>x.level==="Pending"&&!x.denied).length;
   openForm({title:LL("New user waiting for approval","มีผู้ใช้ใหม่รอยืนยันสิทธิ์"),sub:n>1?LL(n+" people waiting",`รออยู่ ${n} คน`):"",okLabel:LL("OK","ตกลง"),cancelLabel:LL("Cancel","ยกเลิก"),
    fields:[["who","","html",`<div style="display:flex;align-items:center;gap:12px;color:var(--ink);font-size:14px"><span class="ar-av" style="background:#A0A8B5">${esc(arIni(u.name))}</span><div><b class="notr">${esc(u.name)}</b><div class="small notr">${esc(u.email)}</div></div></div>
-     <div style="margin-top:10px">${LL("Signed in with Google for the first time. OK = allow in with the level below · Cancel = refuse.","เข้าด้วย Google ครั้งแรก · ตกลง = ให้เข้าระบบตามระดับด้านล่าง · ยกเลิก = ไม่อนุมัติ")}</div>`],
+     <div style="margin-top:10px">${(g=>LL("Signed in with "+g+" for the first time. OK = allow in with the level below · Cancel = refuse.","เข้าด้วย "+g+" ครั้งแรก · ตกลง = ให้เข้าระบบตามระดับด้านล่าง · ยกเลิก = ไม่อนุมัติ"))(u.via==="microsoft"?"Microsoft 365":"Google")}</div>`],
     ["level",LL("Level","ระดับ"),"select","Viewer",{full:1,opts:Object.keys(LEVELS).filter(l=>l!=="Pending"&&l!=="Developer").map(l=>[l,lvName(l)])}]],
    save:v=>{ arEdit(u.id,x=>{ x.level=v.level; x.ov={}; delete x.denied; }); setTimeout(()=>{ toast(LL("Approved: ","อนุมัติแล้ว: ")+u.name+" · "+lvName(v.level),5000); askPending(); },50); },
    onCancel:()=>{ arEdit(u.id,x=>{ x.denied=true; }); toast(LL("Refused: ","ไม่อนุมัติ: ")+u.name,5000); setTimeout(askPending,50); }}); }
@@ -3363,6 +3393,7 @@ render();
     const rs=document.getElementById("role"); rs.hidden=false; rs.onchange=()=>setRole(rs.value); setAvatar();
     if(!CONFIG.API_URL){ showLogin(LANG==="th"?"ยังไม่ได้ตั้งค่า — ใส่ API_URL ใน CONFIG ของ index.html (ดู README.md)":"Not set up yet — fill in API_URL in CONFIG inside index.html (see README.md)",true); return; }
     TOKEN="none"; showLogin("",true); boot(); return; }
+  if(PWMODE&&CONFIG.MS_CLIENT_ID&&/[?&](code|error)=/.test(location.search)){ msReturn(); return; }
   if(PWMODE){ if(!CONFIG.API_URL){ showLogin(LANG==="th"?"ยังไม่ได้ตั้งค่า — ใส่ API_URL ใน CONFIG ของ index.html":"Not set up yet — fill in API_URL in CONFIG inside index.html",true); return; }
     const t=tokGet(); if(t){ TOKEN=t; showLogin("",true); boot(); return; } showLogin(""); return; }
   if(!CONFIG.API_URL||!CONFIG.CLIENT_ID){ showLogin(LANG==="th"?"ยังไม่ได้ตั้งค่า — ใส่ API_URL และ CLIENT_ID ใน CONFIG ของ index.html (ดู README.md)":"Not set up yet — fill in API_URL and CLIENT_ID in CONFIG inside index.html (see README.md)",true); return; }
