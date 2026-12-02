@@ -14,7 +14,7 @@ const LOGIN_MODE = "password";
 const REQUIRE_LOGIN = LOGIN_MODE !== "none";
 const SESSION_DAYS = 30;
 /* always allowed in, with every right (keep the same list as CONFIG.DEV_EMAILS in index.html) */
-const DEV_EMAILS = ["faiso.mce@gmail.com"];
+const DEV_EMAILS = ["faiso@mcenergy-evo.com", "faiso.mce@gmail.com"];
 /* backup Developer sign-in by user name (not an email). Its password is set by a Developer in Settings › Access rights —
    never on first sign-in. Keep the same list as CONFIG.DEV_EMAILS in index.html. */
 const BACKUP_LOGINS = { "admin": "Faiso Teh" };
