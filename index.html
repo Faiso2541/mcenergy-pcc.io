@@ -455,7 +455,8 @@ thead th{text-transform:none;letter-spacing:0;font-size:12px}
 .gtoday{position:absolute;top:-6px;bottom:-6px;width:2px;background:#E2445C;z-index:2}
 .gb{position:absolute;top:6px;height:11px;min-width:3px;border-radius:3px;background:#BFD3FA;overflow:hidden}
 .gb i{position:absolute;left:0;top:0;bottom:0;background:var(--pri)}
-.gb.late{background:#F8C9C3}.gb.late i{background:var(--r-tx)}
+.gb.late{background:#F8C9C3}.gb.t-g{background:#C6EBD6}.gb.t-g i{background:#1E9E5A}.gb.t-y{background:#FBE5A6}.gb.t-y i{background:#E0A100}.gb.t-r{background:#F8C9C3}.gb.t-r i{background:#D93025}.gb.t-wait{background:#E3E7ED}.gb.t-wait i{background:#8A94A3}
+.dch{display:inline-block;border-radius:6px;padding:1px 7px;font-family:"IBM Plex Mono",monospace;white-space:nowrap}.dch.t-g{background:#DDF3E6;color:#13734A}.dch.t-y{background:#FFF1C7;color:#8A5A00}.dch.t-r{background:#FDE2DF;color:#B42318;font-weight:600}.dch.t-done{color:#5B6472}.dch.t-wait{color:#8A94A3}.gb.late i{background:var(--r-tx)}
 .gb.sum{top:8px;height:6px;border-radius:1px;background:var(--ink);overflow:visible}
 .gb.sum::before,.gb.sum::after{content:"";position:absolute;top:0;width:3px;height:10px;background:var(--ink)}
 .gb.sum::before{left:0}.gb.sum::after{right:0}
@@ -1634,6 +1635,9 @@ function schedRows(pid){
 function schedCalc(pid){ const L=schedRows(pid).filter(t=>!t.sum&&t.lvl>0&&t.dur>0); if(!L.length) return null; const rd=dn(RD()); let W=0,pl=0,ac=0;
   L.forEach(t=>{ W+=t.dur; pl+=t.dur*Math.max(0,Math.min(1,(rd-dn(t.start)+1)/t.dur)); ac+=t.dur*Math.min(100,+t.pct||0)/100; }); return {plan:pl/W*100,act:ac/W*100}; }
 const schedLate = t => !t.sum&&(+t.pct||0)<100&&t.finish&&dn(t.finish)<dn(RD());
+/* time used against the duration: first 60 % of the days green, the rest up to the finish yellow, past the finish (not done) red */
+function schedTone(t){ const dur=+t.dur||0; if((+t.pct||0)>=100) return {k:"done",d:0,dur}; if(!t.start||!dur) return {k:"",d:0,dur}; const d=dn(RD())-dn(t.start)+1;
+  if(d<1) return {k:"wait",d:0,dur}; return {k:d<=Math.ceil(dur*0.6)?"g":d<=dur?"y":"r",d,dur}; }
 function schedSpans(){ const out=[]; Object.keys(SCHED).forEach(pid=>{ if(!P(pid)) return; schedRows(pid).forEach(t=>{ if(t.lvl===1&&t.dur>1) out.push({p:pid,s:t.start,e:t.finish,t:t.name,risk:schedLate(t)}); }); }); return out; }
 function vScheduleBody(p){
   const pid=p.id, R=schedRows(pid), ed=can("sched");
@@ -1650,11 +1654,11 @@ function vScheduleBody(p){
   const vis=[]; let hide=99; R.forEach(t=>{ if(t.lvl>hide) return; hide=99; vis.push(t); if(t.sum&&SC.col[t.id]) hide=t.lvl; });
   const kids=t=>{ let n=0; for(let j=t.i+1;j<R.length&&R[j].lvl>t.lvl;j++) n++; return n; };
   const lateN=R.filter(schedLate).length;
-  const rows=vis.map(t=>{ const late=schedLate(t), a=Math.max(r0,dn(t.start||"9999-12-31")), b=Math.min(r1,dn(t.finish||"0000-01-01")), w=(b-a+1)/span*100;
-    const bar=b>=a?(t.sum?`<span class="gb sum" style="left:${pos(a)}%;width:${w}%"></span>`:`<span class="gb ${late?"late":""}" style="left:${pos(a)}%;width:${w}%" title="${esc(t.name+" · "+fd(t.start)+" – "+fd(t.finish)+" · "+Math.round(+t.pct||0)+"%")}"><i style="width:${Math.min(100,+t.pct||0)}%"></i></span>`):"";
+  const rows=vis.map(t=>{ const late=schedLate(t), tn=schedTone(t), a=Math.max(r0,dn(t.start||"9999-12-31")), b=Math.min(r1,dn(t.finish||"0000-01-01")), w=(b-a+1)/span*100;
+    const bar=b>=a?(t.sum?`<span class="gb sum" style="left:${pos(a)}%;width:${w}%"></span>`:`<span class="gb t-${tn.k}" style="left:${pos(a)}%;width:${w}%" title="${esc(t.name+" · "+fd(t.start)+" – "+fd(t.finish)+" · "+Math.round(+t.pct||0)+"%"+(tn.d?" · "+LL("day ","วันที่ ")+tn.d+"/"+tn.dur:""))}"><i style="width:${Math.min(100,+t.pct||0)}%"></i></span>`):"";
     return `<tr class="ck ${t.sum?"gsum":""} ${sel&&sel.id===t.id?"sel":""}" onclick="${t.sum?`SC.sel['${pid}']=SC.sel['${pid}']==='${t.id}'?null:'${t.id}';render()`:`SC.sel['${pid}']='${t.id}';schedLogForm('${pid}','${t.id}')`}" title="${t.sum?"":"Click to update daily progress"}"><td class="mono small">${t.num}</td>
      <td style="padding-left:${8+t.lvl*16}px;min-width:280px">${t.sum?`<button class="gtog" aria-label="Collapse" onclick="event.stopPropagation();SC.col['${t.id}']=!SC.col['${t.id}'];render()">${SC.col[t.id]?"▸":"▾"}</button>`:`<span class="gtog"></span>`}<span class="notr">${esc(t.name)}</span>${t.sum&&SC.col[t.id]?` <span class="small" style="font-weight:400">· ${kids(t)} sub-tasks</span>`:""}${t.sum?`<button class="gz" title="Zoom timeline" onclick="event.stopPropagation();SC.win['${pid}']=null;SC.zoom['${pid}']=SC.zoom['${pid}']==='${t.id}'?null:'${t.id}';render()">⤢</button>`:""}${t.st==="Delay"?` ${chip("Delay","c-r")}`:late?` ${chip("Late","c-r")}`:""}${(t.log||[]).length?` <span class="small" title="Daily updates">📝${t.log.length}</span>`:""}${ed?`<span class="gact"><button title="Add sub-task" aria-label="Add sub-task" onclick="event.stopPropagation();schedSubForm('${pid}',${t.i})">＋</button>${t.dur>1&&t.dur<=31?`<button title="Split into days" aria-label="Split into days" onclick="event.stopPropagation();schedSplitDays('${pid}',${t.i})">⇶</button>`:""}</span>`:""}</td>
-     <td class="num small">${t.dur} d</td><td class="mono small">${fds(t.start)}</td><td class="mono small">${fds(t.finish)}</td>
+     <td class="num small"><span class="dch t-${tn.k}" title="${tn.d?LL("Day ","วันที่ ")+tn.d+" / "+tn.dur+(tn.k==="r"?LL(" — past the plan by "," — เกินแผน ")+(tn.d-tn.dur)+LL(" d"," วัน"):""):tn.k==="done"?LL("Done","เสร็จแล้ว"):tn.k==="wait"?LL("Not started yet","ยังไม่ถึงวันเริ่ม"):""}">${t.dur} d</span></td><td class="mono small">${fds(t.start)}</td><td class="mono small">${fds(t.finish)}</td>
      <td class="num small" style="color:${(+t.pct||0)>=100?"var(--g-tx)":"inherit"}">${Math.round(+t.pct||0)}%</td><td class="mono small notr" style="white-space:nowrap">${esc(t.pred||"")}</td>
      <td class="gcell"><div class="gtrack">${grid}${bar}</div></td></tr>`; }).join("");
   const par=sel?(()=>{ for(let j=sel.i-1;j>=0;j--) if(R[j].lvl<sel.lvl) return R[j]; return null; })():null;
@@ -1674,7 +1678,7 @@ function vScheduleBody(p){
     <div><div class="l">Actual (% complete)</div><div class="v" style="color:${c?(c.act>=c.plan?"var(--g-tx)":"var(--r-tx)"):"inherit"}">${c?c.act.toFixed(1)+"%":"—"}</div><div class="n">Duration-weighted from schedule</div></div>
     <div><div class="l">Late tasks</div><div class="v" style="color:${lateN?"var(--r-tx)":"var(--g-tx)"}">${lateN}</div><div class="n">${lateN?"Finish date passed, not 100%":"No late tasks"}</div></div></div>
   <div class="sched-wrap mt"><div class="card" style="flex:999 1 640px;min-width:0">
-   <div class="ch" style="flex-wrap:wrap"><div><h3>Project scheduled plan</h3><div class="sub"><span class="mono">${fd(isoOf(r0))} → ${fd(isoOf(r1))}</span>${zt&&!win?` · ⤢ <span class="notr">${esc(zt.name)}</span>`:""}</div></div>
+   <div class="ch" style="flex-wrap:wrap"><div><h3>Project scheduled plan</h3><div class="sub"><span class="mono">${fd(isoOf(r0))} → ${fd(isoOf(r1))}</span>${zt&&!win?` · ⤢ <span class="notr">${esc(zt.name)}</span>`:""}<div class="sub small" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:3px"><span><span class="dch t-g">■</span> ${LL("≤60% of days","ใช้วันไม่เกิน 60%")}</span><span><span class="dch t-y">■</span> ${LL("61–100% of days","ใช้วัน 61–100%")}</span><span><span class="dch t-r">■</span> ${LL("Past plan, not done","เกินแผน ยังไม่เสร็จ")}</span></div></div></div>
     <span class="r" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
      <span class="seg" role="group" aria-label="Timeline range"><button class="${!win&&!zt?"on":""}" onclick="schedWin('${pid}',0)">Whole project</button><button class="${win&&win.span===60?"on":""}" onclick="schedWin('${pid}',60)">60 days</button><button class="${win&&win.span===14?"on":""}" onclick="schedWin('${pid}',14)">14 days</button></span>
      ${win?`<button class="btn sm" aria-label="Earlier" onclick="schedShift('${pid}',-1)">‹</button><button class="btn sm" aria-label="Later" onclick="schedShift('${pid}',1)">›</button>`:""}
