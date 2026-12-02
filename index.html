@@ -610,7 +610,7 @@ table.hm tr.sel td.hmn{font-weight:700}
 .st-main{display:flex;flex-direction:column;gap:14px;min-width:0}
 .st-acc{display:flex;gap:26px;align-items:center;flex-wrap:wrap;padding:24px}.st-nm{font-size:22px;font-weight:700}
 .pf h3{margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-.pf-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 32px}
+.pf-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 32px}.pf-top{margin-bottom:12px}
 .pf-r{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:start}
 .pf-r>label{text-align:right;font-weight:600;font-size:13px;padding-top:7px}
 .pf-r input:not([type=checkbox]),.pf-r select,.pf-r textarea{width:100%;font:inherit;font-size:13px;color:var(--ink);border:1px solid #C9D1DC;border-radius:6px;padding:6px 9px;background:#fff;height:34px}
@@ -2190,15 +2190,17 @@ function profileForm(){ const d=pfDraft(), req='<b style="color:#D93025"> *</b>'
   const ph=PF_PHOTO!==undefined?PF_PHOTO:PHOTOS[normN(EMAIL)];
   setTimeout(sigInit,0);
   return `<div class="card pf"><h3>🔧 ${LL("My account","บัญชีผู้ใช้")}</h3>
+   <div class="pf-top">
+    ${row(LL("Profile photo","รูปประจำตัว"),`<div class="pf-photo">${ph?`<img id="pf-ph" src="${ph}" alt="">`:`<span id="pf-ph" class="pf-noph">${esc(String(USER||"?").split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase())}</span>`}</div>`)}
+   </div>
    <div class="pf-grid">
     ${row(LL("First name","ชื่อ"),`<input id="pf-first" value="${esc(d.first)}" ${on("first")}>`,1)}${row(LL("Last name","นามสกุล"),`<input id="pf-last" value="${esc(d.last)}" ${on("last")}>`,1)}
     ${row(LL("Email","อีเมล"),`<input value="${esc(EMAIL)}" readonly title="${LL("Your Microsoft 365 email","อีเมล Microsoft 365 ของคุณ")}">`,1)}${row(LL("Phone","โทรศัพท์"),`<input id="pf-phone" type="tel" inputmode="tel" value="${esc(d.phone)}" ${on("phone")}>`,1)}
     ${row(LL("Country","ประเทศ"),sel("country",COUNTRIES),1)}${row(LL("Province","จังหวัด"),`<input id="pf-province" list="pf-provs" value="${esc(d.province)}" ${on("province")}><datalist id="pf-provs">${TH_PROV.map(x=>`<option value="${x}">`).join("")}</datalist>`,1)}
     ${row(LL("Birthday","วันเกิด"),`<input id="pf-birth" type="date" value="${esc(d.birth)}" ${on("birth")}>`)}${row(LL("Language","ภาษา"),sel("lang",[["th","ไทย"],["en","English"]]),1)}
-    ${row(LL("Profile photo","รูปประจำตัว"),`<div class="pf-photo">${ph?`<img id="pf-ph" src="${ph}" alt="">`:`<span id="pf-ph" class="pf-noph">${esc(String(USER||"?").split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase())}</span>`}</div>`)}
-    <div class="pf-r"><label></label><div style="padding-top:4px"><label class="pf-ck"><input type="checkbox" id="pf-news" ${d.newsEmail?"checked":""} onchange="pfSet('newsEmail',this.checked)"> ${LL("Get notifications by email (when someone @tags me)","รับการแจ้งเตือนทางอีเมล (เมื่อมีคน @แท็ก)")}</label></div></div>
     ${row(LL("Signature","ลายเซ็น"),`<div class="pf-sigw"><canvas id="pf-sig" width="480" height="164" aria-label="${LL("Draw your signature here","วาดลายเซ็นที่นี่")}"></canvas><button type="button" class="pf-del" title="${LL("Clear","ล้าง")}" onclick="pfSigClear()">🗑</button></div>
       <label class="btn pf-up">✍ ${LL("Upload signature","อัปโหลดลายเซ็น")}<input type="file" accept="image/png,image/jpeg" hidden onchange="pfSigFile(this.files[0]);this.value=''"></label>`)}
+    <div class="pf-r"><label></label><div style="padding-top:4px"><label class="pf-ck"><input type="checkbox" id="pf-news" ${d.newsEmail?"checked":""} onchange="pfSet('newsEmail',this.checked)"> ${LL("Get notifications by email (when someone @tags me)","รับการแจ้งเตือนทางอีเมล (เมื่อมีคน @แท็ก)")}</label></div></div>
    </div>
    <div class="pf-act"><button class="btn pf-cancel" onclick="pfCancel()">✕ ${LL("Cancel","ยกเลิก")}</button><button class="btn pf-save" onclick="pfSave()">✎ ${LL("Save","บันทึก")}</button></div></div>`; }
 async function pfPhoto(f){ if(!f) return; try{ const im=await createImageBitmap(f); if(Math.min(im.width,im.height)<250){ toast(LL("The picture must be at least 250 × 250 px","รูปต้องมีขนาดไม่น้อยกว่า 250 x 250 px")); return; }
