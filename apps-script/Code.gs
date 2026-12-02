@@ -99,6 +99,7 @@ function doPost(e) {
       case "changePw": return out(changePw_(u, req.old, req.password));
       case "setUserPw":return out(setUserPw_(u, req.email, req.password));
       case "invite":   return out(invite_(u, req.email));
+      case "mention":  return out(mention_(u, req));
       default:         return out({ error: "unknown_action" });
     }
   } catch (x) {
@@ -404,6 +405,21 @@ function inviteNew_(oldL, newL, u, log, now) {
     try { sendInvite_(e, String(x.name || "").trim(), String(x.level || ""), u.name); log.push([new Date(now), u.email, "invite", e]); }
     catch (err) { log.push([new Date(now), u.email, "invite failed: " + String(err && err.message || err).slice(0, 120), e]); }
   });
+}
+/* @mention in a discussion: email each tagged person (only people in the user list, at most 10, link only to this app) */
+function mention_(u, req) {
+  const U = users_(), to = [];
+  (req.emails || []).slice(0, 10).forEach(x => { const e = String(x || "").trim().toLowerCase(), t = U[e];
+    if (t && t.level !== "Pending" && !t.denied && e !== String(u.email || "").toLowerCase() && to.indexOf(e) < 0 && /@/.test(e)) to.push(e); });
+  if (!to.length) return { ok: true, sent: 0 };
+  const text = String(req.text || "").slice(0, 2000), where = String(req.where || "").slice(0, 200);
+  const link = String(req.link || "").indexOf(APP_URL) === 0 ? String(req.link) : APP_URL;
+  try {
+    to.forEach(e => MailApp.sendEmail({ to: e, name: "McEnergy PCC", subject: "[McEnergy PCC] " + u.name + " แท็กคุณ · " + where,
+      body: "คุณ " + (U[e].name || e) + "\n\n" + u.name + " แท็กคุณใน " + where + ":\n\n“" + text + "”\n\nเปิดดู / Open: " + link + "\n\n— McEnergy PCC (อีเมลอัตโนมัติ)" }));
+  } catch (err) { return { error: "mail_failed", detail: String(err && err.message || err).slice(0, 200) }; }
+  try { SpreadsheetApp.getActive().getSheetByName("Log").appendRow([new Date(), u.email, "mention", to.join(", ")]); } catch (x) {}
+  return { ok: true, sent: to.length };
 }
 /* Developer: send the invitation again */
 function invite_(u, email) {
