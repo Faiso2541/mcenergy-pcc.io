@@ -609,19 +609,24 @@ table.hm tr.sel td.hmn{font-weight:700}
 .st-me{display:flex;gap:10px;align-items:center;padding:4px 10px 14px}
 .st-main{display:flex;flex-direction:column;gap:14px;min-width:0}
 .st-acc{display:flex;gap:26px;align-items:center;flex-wrap:wrap;padding:24px}.st-nm{font-size:22px;font-weight:700}
-.pf h3{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
-.pf-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 44px}
-.pf-r{display:grid;grid-template-columns:140px minmax(0,1fr);gap:14px;align-items:start}
-.pf-r>label{text-align:right;font-weight:600;font-size:14px;padding-top:8px}
-.pf-r input:not([type=checkbox]),.pf-r select,.pf-r textarea{width:100%;font:inherit;font-size:14px;color:var(--ink);border:1px solid #C9D1DC;border-radius:6px;padding:8px 10px;background:#fff}
-.pf-r input[readonly]{background:#F7F9FB;color:var(--mut)}.pf-r textarea{resize:vertical}
-.pf-photo{height:112px}.pf-photo img,.pf-noph{width:96px;height:112px;object-fit:cover;border-radius:4px;display:grid;place-items:center;background:#E3E7ED;color:#5B6472;font-weight:700;font-size:28px}
-.pf-up{display:flex;margin-top:12px;width:280px;max-width:100%;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,.12);cursor:pointer}
-.pf-ck{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}.pf-ck input{width:17px;height:17px;accent-color:var(--pri)}
-.pf-sigw{position:relative;width:280px}.pf-sigw canvas{width:280px;height:95px;border:1px solid #C9D1DC;border-radius:4px;background:#fff;touch-action:none;cursor:crosshair;display:block}
-.pf-del{position:absolute;right:-28px;top:0;border:0;background:none;cursor:pointer;font-size:15px;color:#D93025}
-.pf-act{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
-.pf-cancel{background:#3F4752;color:#fff;border-color:#3F4752;min-width:120px;justify-content:center}.pf-save{background:#4CAF6A;color:#fff;border-color:#4CAF6A;min-width:120px;justify-content:center}
+.pf{max-width:1000px}.pf h3{margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.pf-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 32px}
+.pf-r{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:start}
+.pf-r>label{text-align:right;font-weight:600;font-size:13px;padding-top:7px}
+.pf-r input:not([type=checkbox]),.pf-r select,.pf-r textarea{width:100%;font:inherit;font-size:13px;color:var(--ink);border:1px solid #C9D1DC;border-radius:6px;padding:6px 9px;background:#fff;height:34px}
+.pf-r input[readonly]{background:#F7F9FB;color:var(--mut)}
+.pf-photo{height:84px}.pf-photo img,.pf-noph{width:72px;height:84px;object-fit:cover;border-radius:4px;display:grid;place-items:center;background:#E3E7ED;color:#5B6472;font-weight:700;font-size:22px}
+.pf-up{display:flex;margin-top:8px;width:240px;max-width:100%;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,.12);cursor:pointer;font-size:13px;padding:6px 10px}
+.pf-ck{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}.pf-ck input{width:16px;height:16px;accent-color:var(--pri)}
+.pf-sigw{position:relative;width:240px}.pf-sigw canvas{width:240px;height:82px;border:1px solid #C9D1DC;border-radius:4px;background:#fff;touch-action:none;cursor:crosshair;display:block}
+.pf-del{position:absolute;right:-26px;top:0;border:0;background:none;cursor:pointer;font-size:14px;color:#D93025}
+.pf-act{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.pf-cancel{background:#3F4752;color:#fff;border-color:#3F4752;min-width:100px;justify-content:center}.pf-save{background:#4CAF6A;color:#fff;border-color:#4CAF6A;min-width:100px;justify-content:center}
+.sc-card{width:auto;max-width:96vw}.sc-stage{position:relative;overflow:hidden;background:repeating-conic-gradient(#EEF1F5 0 25%,#fff 0 50%) 0 0/16px 16px;margin:0 auto;user-select:none}
+.sc-stage img{width:100%;height:100%;display:block;pointer-events:none}
+.sc-box{position:absolute;border:2px dashed #fff;outline:1px solid #1A3FD8;box-shadow:0 0 0 9999px rgba(14,34,54,.5);cursor:move;touch-action:none}
+.sc-box i{position:absolute;width:14px;height:14px;background:#fff;border:2px solid #1A3FD8;border-radius:3px}
+.sc-box i[data-c=nw]{left:-8px;top:-8px;cursor:nwse-resize}.sc-box i[data-c=ne]{right:-8px;top:-8px;cursor:nesw-resize}.sc-box i[data-c=sw]{left:-8px;bottom:-8px;cursor:nesw-resize}.sc-box i[data-c=se]{right:-8px;bottom:-8px;cursor:nwse-resize}
 @media (max-width:1100px){.pf-grid{grid-template-columns:1fr}}
 @media (max-width:640px){.pf-r{grid-template-columns:1fr}.pf-r>label{text-align:left;padding-top:0}}
 .st-row{display:flex;align-items:center;gap:10px;font-size:14px}.st-row .r{margin-left:auto}
@@ -2188,17 +2193,12 @@ function profileForm(){ const d=pfDraft(), req='<b style="color:#D93025"> *</b>'
    <div class="pf-grid">
     ${row(LL("First name","ชื่อ"),`<input id="pf-first" value="${esc(d.first)}" ${on("first")}>`,1)}${row(LL("Last name","นามสกุล"),`<input id="pf-last" value="${esc(d.last)}" ${on("last")}>`,1)}
     ${row(LL("Email","อีเมล"),`<input value="${esc(EMAIL)}" readonly title="${LL("Your Microsoft 365 email","อีเมล Microsoft 365 ของคุณ")}">`,1)}${row(LL("Phone","โทรศัพท์"),`<input id="pf-phone" type="tel" inputmode="tel" value="${esc(d.phone)}" ${on("phone")}>`,1)}
-    ${row(LL("Country","ประเทศ"),sel("country",COUNTRIES),1)}${row(LL("Gender","เพศ"),sel("gender",[["",LL("— Not specified","— ไม่ระบุ")],["male",LL("Male","ชาย")],["female",LL("Female","หญิง")],["other",LL("Other","อื่นๆ")]]))}
-    ${row(LL("Province","จังหวัด"),`<input id="pf-province" list="pf-provs" value="${esc(d.province)}" ${on("province")}><datalist id="pf-provs">${TH_PROV.map(x=>`<option value="${x}">`).join("")}</datalist>`,1)}${row(LL("Birthday","วันเกิด"),`<input id="pf-birth" type="date" value="${esc(d.birth)}" ${on("birth")}>`)}
-    ${row(LL("Address","ที่อยู่"),`<textarea id="pf-address" rows="3" ${on("address")}>${esc(d.address)}</textarea>`)}${row(LL("Education","การศึกษา"),`<input id="pf-edu" value="${esc(d.edu)}" placeholder="${LL("Education","การศึกษา")}" ${on("edu")}>`)}
-    ${row(LL("Work history","ประวัติการทำงาน"),`<input id="pf-work" value="${esc(d.work)}" placeholder="${LL("Work history","ประวัติการทำงาน")}" ${on("work")}>`)}${row(LL("Language","ภาษา"),sel("lang",[["th","ไทย"],["en","English"]]),1)}
-    ${row(LL("Profile photo","รูปประจำตัว"),`<div class="pf-photo">${ph?`<img id="pf-ph" src="${ph}" alt="">`:`<span id="pf-ph" class="pf-noph">${esc(String(USER||"?").split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase())}</span>`}</div>
-      <label class="btn pf-up">⬆ ${LL("Click to upload a file","คลิกที่นี่เพื่ออัปโหลดไฟล์")}<input type="file" accept="image/jpeg,image/png" hidden onchange="pfPhoto(this.files[0])"></label>
-      <div class="small" style="margin-top:6px">- ${LL("JPG or PNG, at least 250 × 250 px","ไฟล์รูปภาพ jpg หรือ png ขนาดไม่น้อยกว่า 250 x 250 px")}</div>`)}
-    <div class="pf-r"><label></label><div style="display:flex;flex-direction:column;gap:6px;padding-top:4px"><label class="pf-ck"><input type="checkbox" id="pf-news" ${d.newsEmail?"checked":""} onchange="pfSet('newsEmail',this.checked)"> ${LL("Get notifications by email (when someone @tags me)","รับการแจ้งเตือนทางอีเมล (เมื่อมีคน @แท็ก)")}</label></div></div>
-    ${row(LL("Signature","ลายเซ็น"),`<div class="pf-sigw"><canvas id="pf-sig" width="560" height="190" aria-label="${LL("Draw your signature here","วาดลายเซ็นที่นี่")}"></canvas><button type="button" class="pf-del" title="${LL("Clear","ล้าง")}" onclick="pfSigClear()">🗑</button></div>
-      <label class="btn pf-up">✍ ${LL("Upload signature","อัปโหลดลายเซ็น")}<input type="file" accept="image/png,image/jpeg" hidden onchange="pfSigFile(this.files[0])"></label>
-      <div class="small" style="margin-top:6px">- ${LL("Draw with the mouse or finger in the box, or upload a picture","วาดด้วยเมาส์หรือนิ้วในกรอบ หรืออัปโหลดรูปลายเซ็น")}</div>`)}
+    ${row(LL("Country","ประเทศ"),sel("country",COUNTRIES),1)}${row(LL("Province","จังหวัด"),`<input id="pf-province" list="pf-provs" value="${esc(d.province)}" ${on("province")}><datalist id="pf-provs">${TH_PROV.map(x=>`<option value="${x}">`).join("")}</datalist>`,1)}
+    ${row(LL("Birthday","วันเกิด"),`<input id="pf-birth" type="date" value="${esc(d.birth)}" ${on("birth")}>`)}${row(LL("Language","ภาษา"),sel("lang",[["th","ไทย"],["en","English"]]),1)}
+    ${row(LL("Profile photo","รูปประจำตัว"),`<div class="pf-photo">${ph?`<img id="pf-ph" src="${ph}" alt="">`:`<span id="pf-ph" class="pf-noph">${esc(String(USER||"?").split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase())}</span>`}</div>`)}
+    <div class="pf-r"><label></label><div style="padding-top:4px"><label class="pf-ck"><input type="checkbox" id="pf-news" ${d.newsEmail?"checked":""} onchange="pfSet('newsEmail',this.checked)"> ${LL("Get notifications by email (when someone @tags me)","รับการแจ้งเตือนทางอีเมล (เมื่อมีคน @แท็ก)")}</label></div></div>
+    ${row(LL("Signature","ลายเซ็น"),`<div class="pf-sigw"><canvas id="pf-sig" width="480" height="164" aria-label="${LL("Draw your signature here","วาดลายเซ็นที่นี่")}"></canvas><button type="button" class="pf-del" title="${LL("Clear","ล้าง")}" onclick="pfSigClear()">🗑</button></div>
+      <label class="btn pf-up">✍ ${LL("Upload signature","อัปโหลดลายเซ็น")}<input type="file" accept="image/png,image/jpeg" hidden onchange="pfSigFile(this.files[0]);this.value=''"></label>`)}
    </div>
    <div class="pf-act"><button class="btn pf-cancel" onclick="pfCancel()">✕ ${LL("Cancel","ยกเลิก")}</button><button class="btn pf-save" onclick="pfSave()">✎ ${LL("Save","บันทึก")}</button></div></div>`; }
 async function pfPhoto(f){ if(!f) return; try{ const im=await createImageBitmap(f); if(Math.min(im.width,im.height)<250){ toast(LL("The picture must be at least 250 × 250 px","รูปต้องมีขนาดไม่น้อยกว่า 250 x 250 px")); return; }
@@ -2212,8 +2212,32 @@ function sigInit(){ const c=document.getElementById("pf-sig"); if(!c||c.dataset.
   c.onpointermove=e=>{ if(!SIG_DRAW) return; const [x,y]=pt(e); g.lineTo(x,y); g.stroke(); };
   c.onpointerup=c.onpointercancel=()=>{ if(!SIG_DRAW) return; SIG_DRAW=false; PF_SIGN=c.toDataURL("image/png"); pfDraft()._dirty=true; }; }
 function pfSigClear(){ const c=document.getElementById("pf-sig"); if(c) c.getContext("2d").clearRect(0,0,c.width,c.height); PF_SIGN=null; pfDraft()._dirty=true; }
-async function pfSigFile(f){ if(!f) return; try{ const im=await createImageBitmap(f), sc=Math.min(1,600/im.width,200/im.height), c=document.createElement("canvas"); c.width=Math.round(im.width*sc); c.height=Math.round(im.height*sc);
-  c.getContext("2d").drawImage(im,0,0,c.width,c.height); PF_SIGN=c.toDataURL("image/png"); pfDraft()._dirty=true; const pc=document.getElementById("pf-sig"); if(pc){ delete pc.dataset.on; pc.getContext("2d").clearRect(0,0,pc.width,pc.height); sigInit(); } }catch(x){ toast(LL("Could not read this picture","อ่านรูปนี้ไม่ได้")); } }
+/* uploaded signature → crop box (drag to move, corners to resize), starts around the ink */
+let SGC=null;
+async function pfSigFile(f){ if(!f) return; let im; try{ im=await createImageBitmap(f); }catch(x){ return toast(LL("Could not read this picture","อ่านรูปนี้ไม่ได้")); }
+  const W=im.width, H=im.height, k=Math.min(1,800/Math.max(W,H)), t=document.createElement("canvas"); t.width=Math.max(1,Math.round(W*k)); t.height=Math.max(1,Math.round(H*k));
+  const tg=t.getContext("2d"); tg.drawImage(im,0,0,t.width,t.height); const px=tg.getImageData(0,0,t.width,t.height).data; let x0=t.width,y0=t.height,x1=-1,y1=-1;
+  for(let y=0;y<t.height;y++) for(let x=0;x<t.width;x++){ const o=(y*t.width+x)*4; if(px[o+3]>40 && (px[o]+px[o+1]+px[o+2])/3<170){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } }
+  let r={x:0,y:0,w:W,h:H}; if(x1>x0&&y1>y0){ const pd=Math.max(x1-x0,y1-y0)*0.08; r={x:Math.max(0,(x0-pd)/k),y:Math.max(0,(y0-pd)/k)}; r.w=Math.min(W,(x1+pd)/k)-r.x; r.h=Math.min(H,(y1+pd)/k)-r.y; }
+  const s=Math.min(560/W,340/H), url=URL.createObjectURL(f); SGC={im,W,H,s,r,url};
+  const m=document.createElement("div"); m.className="mdl"; m.id="sig-crop";
+  m.innerHTML=`<div class="card sc-card"><h3 style="margin-bottom:10px">✂ ${LL("Crop signature","ครอปลายเซ็น")}</h3>
+    <div class="sc-stage" style="width:${Math.round(W*s)}px;height:${Math.round(H*s)}px"><img src="${url}" alt=""><div class="sc-box" data-c="move"><i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i></div></div>
+    <div class="pf-act"><button class="btn pf-cancel" onclick="scClose()">✕ ${LL("Cancel","ยกเลิก")}</button><button class="btn pf-save" onclick="scApply()">✓ ${LL("Use this","ใช้ลายเซ็นนี้")}</button></div></div>`;
+  document.body.appendChild(m); scDraw();
+  const box=m.querySelector(".sc-box"); let drag=null;
+  box.onpointerdown=e=>{ drag={c:e.target.dataset.c||"move",x:e.clientX,y:e.clientY,r:Object.assign({},SGC.r)}; try{ box.setPointerCapture(e.pointerId); }catch(x){} e.preventDefault(); e.stopPropagation(); };
+  box.onpointermove=e=>{ if(!drag) return; const dx=(e.clientX-drag.x)/SGC.s, dy=(e.clientY-drag.y)/SGC.s, o=drag.r, mn=12/SGC.s; let {x,y,w,h}=o;
+    if(drag.c==="move"){ x=Math.min(Math.max(0,o.x+dx),SGC.W-o.w); y=Math.min(Math.max(0,o.y+dy),SGC.H-o.h); }
+    else { if(/w/.test(drag.c)){ x=Math.min(Math.max(0,o.x+dx),o.x+o.w-mn); w=o.x+o.w-x; } else w=Math.min(Math.max(mn,o.w+dx),SGC.W-o.x);
+           if(/n/.test(drag.c)){ y=Math.min(Math.max(0,o.y+dy),o.y+o.h-mn); h=o.y+o.h-y; } else h=Math.min(Math.max(mn,o.h+dy),SGC.H-o.y); }
+    SGC.r={x,y,w,h}; scDraw(); };
+  box.onpointerup=box.onpointercancel=()=>{ drag=null; }; }
+function scDraw(){ const b=document.querySelector("#sig-crop .sc-box"); if(!b||!SGC) return; const {r,s}=SGC; Object.assign(b.style,{left:r.x*s+"px",top:r.y*s+"px",width:r.w*s+"px",height:r.h*s+"px"}); }
+function scClose(){ const m=document.getElementById("sig-crop"); if(m) m.remove(); if(SGC){ URL.revokeObjectURL(SGC.url); SGC=null; } }
+function scApply(){ if(!SGC) return; const {im,r}=SGC, sc=Math.min(1,600/r.w,200/r.h), c=document.createElement("canvas"); c.width=Math.max(1,Math.round(r.w*sc)); c.height=Math.max(1,Math.round(r.h*sc));
+  c.getContext("2d").drawImage(im,r.x,r.y,r.w,r.h,0,0,c.width,c.height); PF_SIGN=c.toDataURL("image/png"); pfDraft()._dirty=true; scClose();
+  const pc=document.getElementById("pf-sig"); if(pc){ delete pc.dataset.on; pc.getContext("2d").clearRect(0,0,pc.width,pc.height); sigInit(); } }
 function pfCancel(){ PFD=null; PF_PHOTO=undefined; PF_SIGN=undefined; render(); toast(LL("Changes cancelled","ยกเลิกการแก้ไขแล้ว")); }
 async function pfSave(){ const d=pfDraft(); ["first","last","phone","country","gender","province","birth","address","edu","work","lang"].forEach(k=>{ const el=document.getElementById("pf-"+k); if(el) d[k]=el.value; });
   const n=document.getElementById("pf-news"); if(n) d.newsEmail=n.checked;
