@@ -600,6 +600,7 @@ table.hm tr.sel td.hmn{font-weight:700}
 #lgPwLink:not([hidden]){display:block;margin-top:30px!important}
 .skl{border-radius:6px;background:linear-gradient(90deg,#E6EAF0 0,#F4F6F9 40%,#E6EAF0 80%);background-size:300% 100%;animation:skl 1.3s infinite linear}
 @keyframes skl{0%{background-position:100% 0}100%{background-position:-50% 0}}@media (prefers-reduced-motion:reduce){.skl{animation:none}}
+.mcurve{display:block;margin-top:4px;overflow:visible}
 .lor{display:flex;align-items:center;gap:10px;width:100%;color:var(--mut);font-size:12px;margin:2px 0}.lor:before,.lor:after{content:"";height:1px;background:var(--line);flex:1}
 #gG{display:flex;justify-content:center;min-height:44px;width:100%}
 @media (prefers-reduced-motion:reduce){.lpills i{animation-duration:2.5s}}
@@ -3219,13 +3220,33 @@ let DSEL=null;
 /* one snapshot of every project's actual % per real day — becomes the actual line of the S-curve */
 function snapToday(){ const t=localISO(new Date()); if(RD()!==t||!PROJECTS.length) return; const o={}; PROJECTS.forEach(p=>o[p.id]=Math.round(actual(p)*10)/10); if(JSON.stringify(SNAP[t]||null)!==JSON.stringify(o)) SNAP[t]=o; }
 
+/* plan % of one project on day x — from its Schedule plan when there is one, otherwise an S-shaped curve from start to planned completion */
+function planAtP(p,x,T){ T=T||schedRows(p.id).filter(t=>!t.sum&&t.lvl>0&&t.dur>0);
+  if(T.length){ let W=0,pl=0; T.forEach(t=>{ W+=t.dur; pl+=t.dur*Math.max(0,Math.min(1,(x-dn(t.start)+1)/t.dur)); }); return pl/W*100; }
+  const s=dn(p.start), e=dn(p.planned||p.end); if(!(e>s)) return x>=s?100:0; const f=Math.max(0,Math.min(1,(x-s)/(e-s))); return 100*(f<.5?2*f*f:1-2*(1-f)*(1-f)); }
+/* small S-curve of one project for the dashboard table: grey = plan, colour = actual up to today */
+function miniCurve(p){ if(!p.start||!(p.planned||p.end)) return "";
+  const T=schedRows(p.id).filter(t=>!t.sum&&t.lvl>0&&t.dur>0), rd=dn(RD());
+  const x0=Math.min(dn(p.start),...T.map(t=>dn(t.start))), x1=Math.max(dn(p.planned||p.end),...T.map(t=>dn(t.finish||t.start)));
+  if(!(x1>x0)) return "";
+  const W=170,H=46,pad=3, X=x=>pad+(Math.max(x0,Math.min(x1,x))-x0)/(x1-x0)*(W-2*pad), Y=v=>pad+(1-Math.max(0,Math.min(100,v))/100)*(H-2*pad);
+  const pl=[]; for(let i=0;i<=40;i++){ const x=x0+(x1-x0)*i/40; pl.push([x,planAtP(p,x,T)]); }
+  const ac=[[x0,0]]; Object.keys(SNAP).filter(d=>dn(d)>x0&&dn(d)<rd&&SNAP[d]&&SNAP[d][p.id]!=null).sort().forEach(d=>ac.push([dn(d),+SNAP[d][p.id]||0]));
+  const a=actual(p), now=Math.min(rd,x1); ac.push([now,a]);
+  const path=L=>L.map(([x,v],i)=>(i?"L":"M")+X(x).toFixed(1)+" "+Y(v).toFixed(1)).join(" ");
+  const late=a<planOf(p)&&p.status!=="Done", col=late?"var(--r-tx)":"var(--g-tx)";
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="mcurve" role="img" aria-label="S-curve ${Math.round(a)}% / ${planOf(p)}%">
+   <line x1="${pad}" x2="${W-pad}" y1="${Y(0)}" y2="${Y(0)}" stroke="#E3E7ED"/><line x1="${pad}" x2="${W-pad}" y1="${Y(100)}" y2="${Y(100)}" stroke="#EEF1F5" stroke-dasharray="2 3"/>
+   ${rd>=x0&&rd<=x1?`<line x1="${X(rd)}" x2="${X(rd)}" y1="${pad}" y2="${H-pad}" stroke="#C5CDD8" stroke-dasharray="2 2"/>`:""}
+   <path d="${path(pl)}" fill="none" stroke="#9AA5B1" stroke-width="1.6" stroke-dasharray="4 3"/>
+   <path d="${path(ac)}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>
+   <circle cx="${X(now)}" cy="${Y(a)}" r="3" fill="${col}"/></svg>`; }
 function sCurve(){
   const L=PROJECTS.filter(p=>p.start&&(p.planned||p.end)), rd=dn(RD());
   if(!L.length) return `<div class="empty">Add projects with start and end dates to see the S-curve</div>`;
   const pre={}; L.forEach(p=>{ pre[p.id]=schedRows(p.id).filter(t=>!t.sum&&t.lvl>0&&t.dur>0); });
   /* plan: from the Schedule plan when there is one, otherwise an S-shaped curve from start to planned completion */
-  const planAt=(p,x)=>{ const T=pre[p.id]; if(T.length){ let W=0,pl=0; T.forEach(t=>{ W+=t.dur; pl+=t.dur*Math.max(0,Math.min(1,(x-dn(t.start)+1)/t.dur)); }); return pl/W*100; }
-    const s=dn(p.start), e=dn(p.planned||p.end); if(!(e>s)) return x>=s?100:0; const f=Math.max(0,Math.min(1,(x-s)/(e-s))); return 100*(f<.5?2*f*f:1-2*(1-f)*(1-f)); };
+  const planAt=(p,x)=>planAtP(p,x,pre[p.id]);
   const avg=f=>L.reduce((s,p)=>s+f(p),0)/L.length;
   const x0=Math.min(...L.map(p=>dn(p.start))), x1=Math.max(rd+14,...L.map(p=>dn(p.planned||p.end)));
   const W=1100,H=280,l=34,r=14,t=18,b=26, X=x=>l+(x-x0)/(x1-x0||1)*(W-l-r), Y=v=>t+(1-Math.max(0,Math.min(100,v))/100)*(H-t-b);
@@ -3282,16 +3303,16 @@ function vDashboard(){
   <div class="card mt">
    <div class="ch" style="flex-wrap:wrap"><div><h3>Projects</h3></div>
     <div class="r chips" role="group" aria-label="Filter projects">${chipF("all","All")}${chipF("late","Delayed")}${chipF("soon",`Due ≤ ${SET.bandAmber} days`)}${chipF("done","Handed over")}</div></div>
-   <div class="tw"><table><thead><tr><th>Project / scope</th><th>Job status</th><th>Contract countdown</th><th>Doc / PO / Delivery</th><th>Actual / Plan</th><th>Health</th></tr></thead><tbody>
+   <div class="tw"><table><thead><tr><th>Project / scope</th><th style="padding-left:40px">Job status</th><th>Contract countdown</th><th>Doc / PO / Delivery</th><th>Actual / Plan</th><th>Health</th></tr></thead><tbody>
    ${rows.map(p=>{const a=actual(p),h=health(p),done=p.status==="Done",b=band(daysLeft(p));return `<tr class="ck" onclick="go('project/${p.id}/overview')">
     <td><b class="notr">${esc(p.name)}</b><div class="small notr">${esc(p.scope)}${p.pm?" · PM "+esc(p.pm):""}</div></td>
-    <td>${crmPill(p)}</td>
+    <td style="padding-left:40px">${crmPill(p)}</td>
     <td>${cdChip(p)}<div class="small" style="margin-top:4px">${done?fd(revisedEnd(p)):b.a}</div></td>
     <td><div class="mini"><span>Doc</span>${bar(docPct(p),docPct(p)>=100?"t":"")}<span class="mono">${docPct(p)}%</span><span>PO</span>${bar(poPct(p),poPct(p)>=100?"t":"")}<span class="mono">${poPct(p)}%</span><span>Del</span>${bar(delPct(p),delPct(p)>=100?"t":"")}<span class="mono">${delPct(p)}%</span></div></td>
-    <td style="min-width:170px"><div class="small mono" style="display:flex;justify-content:space-between"><span>${Math.round(a)}% / ${planOf(p)}%</span><span style="color:${h.v<0?"var(--r-tx)":"var(--g-tx)"}">${fpp(h.v)}</span></div>${bar(a,h.v<0?"y":"t",done?null:planOf(p))}</td>
+    <td style="min-width:170px"><div class="small mono" style="display:flex;justify-content:space-between"><span>${Math.round(a)}% / ${planOf(p)}%</span><span style="color:${h.v<0?"var(--r-tx)":"var(--g-tx)"}">${fpp(h.v)}</span></div>${miniCurve(p)||bar(a,h.v<0?"y":"t",done?null:planOf(p))}</td>
     <td>${chip(h.t,h.c)}</td></tr>`}).join("") || `<tr><td colspan="6" class="empty">${PROJECTS.length?"No project matches the filters":"No projects yet — click “+ New project”"}</td></tr>`}
    </tbody></table></div>
-   <div class="legend"><span>Countdown:</span><span>${chip(">"+SET.bandGreen+" d","c-g")}</span><span>${chip((SET.bandAmber+1)+"–"+SET.bandGreen+" d","c-a")}</span><span>${chip("0–"+SET.bandAmber+" d","c-r")}</span><span>${chip("Overdue","c-od")}</span><span>│ dark line = plan</span></div>
+   <div class="legend"><span>Countdown:</span><span>${chip(">"+SET.bandGreen+" d","c-g")}</span><span>${chip((SET.bandAmber+1)+"–"+SET.bandGreen+" d","c-a")}</span><span>${chip("0–"+SET.bandAmber+" d","c-r")}</span><span>${chip("Overdue","c-od")}</span><span class="notr">│ S-curve: <span style="color:#9AA5B1">- - ${LL("plan","แผน")}</span> · <b style="color:var(--g-tx)">—</b> ${LL("actual","จริง")} · <span style="color:#9AA5B1">┊</span> ${LL("today","วันนี้")}</span></div>
   </div>
   <div class="card mt"><div class="ch"><div><h3>S-curve · all projects</h3></div><span class="r legend" style="margin:0"><span><i style="background:var(--pri)"></i>Actual</span><span><i style="background:#9AA5B1"></i>Plan</span></span></div>${sCurve()}</div>
   <div class="g c11 mt">
