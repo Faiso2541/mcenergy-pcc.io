@@ -114,7 +114,7 @@ const CONFIG = {
   - `SP_SITE` — e.g. `https://contoso.sharepoint.com/sites/McEnergyPCC`
   - `MAIL_FROM` — mailbox that sends alerts and invitations
   - `DEV_EMAILS` — Developer emails, comma separated (also in `CONFIG.DEV_EMAILS` in `index.html`)
-  - `MIGRATE_KEY` — only while moving data from Google (`exportToM365()` in Code.gs); remove afterwards
+  - `MIGRATE_KEY` — only while moving data from Google (`exportToM365()` in Code.gs). The move was done on 2 Dec 2026; the key is now "off", so import is closed.
   - `CRON_SECRET` — optional, protects the daily cron
 - Entra app permissions: Graph Application `Sites.Selected`, `Mail.Send`; Delegated `User.Read`, `Sites.FullControl.All` (only used by the Developer's "Link app to SharePoint site" button in Settings).
 - Switch the web app over: `CONFIG.API_URL = "/api/pcc"` and `CONFIG.SP_SITE` in `index.html`.
