@@ -499,6 +499,16 @@ thead th{text-transform:none;letter-spacing:0;font-size:12px}
 .fc{margin-top:8px;border:1.5px solid #1F2937;border-radius:4px;overflow:auto;background:#fff}.fc table{width:100%;border-collapse:collapse;font-size:14px}.fc th,.fc td{border:1px solid #B9C2CE;padding:6px 10px}
 .fc thead th{background:#DDEBF7;text-align:center;font-weight:700}.fc .fc-t{font-size:18px;padding:8px}.fc td input{width:100%;border:1px solid transparent;background:transparent;padding:4px 6px;border-radius:5px;font:inherit}.fc td input:hover,.fc td input:focus{border-color:var(--line);background:#fff}
 .fc .num{text-align:right}.fc-out td{background:#FCE4D6}.fc-in td{background:#E2EFDA}.fc-pr td{background:#DDEBF7}.fc-pc td{background:#BDD7EE}
+.ch1-msgs{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto;padding:4px 2px 8px}.ch1-day{align-self:center;font-size:11.5px;color:var(--mut);background:#EEF0F3;border-radius:999px;padding:2px 10px;margin:4px 0}
+.ch1-m{display:flex;gap:8px;align-items:flex-end;max-width:80%}.ch1-m.own{align-self:flex-end;flex-direction:row-reverse}.ch1-av{width:32px!important;height:32px!important;font-size:11.5px!important}
+.ch1-col{display:flex;flex-direction:column;min-width:0}.ch1-m.own .ch1-col{align-items:flex-end}.ch1-nm{font-size:12px;color:var(--mut);margin:0 8px 2px}
+.ch1-bb{background:#EEF0F3;border-radius:16px 16px 16px 4px;padding:8px 12px;max-width:100%}.ch1-m.own .ch1-bb{background:var(--pri);color:#fff;border-radius:16px 16px 4px 16px}.ch1-tx{white-space:pre-wrap;word-break:break-word}
+.ch1-m.own .mn-tag{background:#ffffff30;color:#fff}.ch1-refs{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.ch1-ref{font:500 11.5px "IBM Plex Mono",monospace;border:1px solid #D5DAE1;background:#fff;color:var(--ink);border-radius:6px;padding:1px 7px;cursor:pointer}
+.ch1-m.own .ch1-ref{background:#ffffff26;border-color:#ffffff55;color:#fff}.ch1-file{display:inline-flex;align-items:center;gap:6px;border:1px solid #D5DAE1;background:#fff;color:var(--ink);border-radius:9px;padding:2px 8px 2px 2px;cursor:pointer;font:inherit;font-size:12.5px}.ch1-file .fic{width:20px;height:24px}
+.ch1-meta{font-size:11px;color:var(--mut);margin:2px 8px 0}
+.ch1-pend{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0}.ch1-chip{display:inline-flex;align-items:center;gap:4px;background:#EAF0FF;color:var(--pri);border-radius:999px;padding:2px 4px 2px 9px;font:500 12px "IBM Plex Mono",monospace}.ch1-chip button{border:0;background:none;color:inherit;cursor:pointer;font-size:11px;opacity:.7}
+.ch1-comp{display:flex;align-items:flex-end;gap:4px;border:1px solid var(--line);border-radius:22px;padding:5px 5px 5px 8px;margin-top:8px;background:#fff}.ch1-comp textarea{width:100%;border:0;outline:none;resize:none;padding:7px 4px;max-height:140px;background:transparent;font:inherit}
+.ch1-ib{border:0;background:transparent;cursor:pointer;font-size:17px;padding:5px 6px;border-radius:9px;color:var(--mut);line-height:1}.ch1-ib:hover{background:#F1F3F6}.ch1-send{width:38px;height:38px;border-radius:50%;border:0;background:var(--pri);color:#fff;cursor:pointer;font-size:16px;flex:none}
 .bx-disc{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#FBFCFD}.bx-cm2{display:flex;gap:10px;padding:9px 0;border-top:1px solid #EEF0F3;font-size:14px}.bx-cm2:first-of-type{border:0}
 .mn-pop{position:absolute;left:0;top:100%;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.14);z-index:20;min-width:280px;max-width:100%;padding:4px}
 .mn-i{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer}.mn-i.on,.mn-i:hover{background:#EEF3FF}.mn-tag{color:var(--pri);font-weight:600;background:#EEF3FF;border-radius:4px;padding:0 3px}
@@ -2558,17 +2568,30 @@ async function xlLoad(a){ if(XLC[a.id]) return; XLC[a.id]={st:"loading"};
 /* keep what the workbook says on the BOQ itself (numbers for Final Cost, lines for PR/PO) */
 function bxSync(b){ const a=bxFile(b), c=a&&XLC[a.id]; if(!c||c.st!=="ok"||(BQX.efile===a.id&&Object.keys(BQX.edits||{}).length)) return; const sm=c.sum, n={att:a.id,name:a.name,rev:bxFiles(b).length-1,sell:sm.sell,cost:sm.cost,lines:sm.lines};
   if(JSON.stringify(b.xl||null)!==JSON.stringify(n)) b.xl=n; }
-function bxNote(b,pre){ const el=document.getElementById("bq-cm"), t=((el&&el.value)||"").trim(); if(!t) return; const ref=(t.match(/\[([^\]]+![A-Z]+\d+)\]/)||[])[1]||"";
-  const txt=(pre||"")+t.replace(/\s*\[[^\]]+![A-Z]+\d+\]\s*/g," ").trim(), men=mentionsIn(txt), me=normN(EMAIL);
-  const c={t:txt,ref,by:who(),date:RD(),step:b.step,at:new Date().toISOString()}; if(men.length) c.men=men.map(u=>u.email); (b.cm=b.cm||[]).push(c);
+function bxNote(b,pre,files){ const el=document.getElementById("bq-cm"), t=((el&&el.value)||"").trim(), refs=(BQX.prefs||[]).slice();
+  (t.match(/\[([^\]]+![A-Z]+\d+)\]/g)||[]).forEach(m=>{ const r=m.slice(1,-1); if(!refs.includes(r)) refs.push(r); });
+  if(!t&&!(files&&files.length)&&!refs.length) return; const txt=(pre||"")+t.replace(/\s*\[[^\]]+![A-Z]+\d+\]\s*/g," ").trim(), men=mentionsIn(txt), me=normN(EMAIL);
+  const c={t:txt,by:who(),em:EMAIL||"",date:RD(),step:b.step,at:new Date().toISOString()}; if(refs.length){ c.refs=refs; c.ref=refs[0]; } if(files&&files.length) c.files=files; if(men.length) c.men=men.map(u=>u.email);
+  (b.cm=b.cm||[]).push(c); BQX.prefs=[]; if(el) el.value="";
   const to=men.filter(u=>normN(u.email)!==me); if(to.length&&BQ){ const pid=BQ.pid, title=b.title;
-    setTimeout(async()=>{ try{ await syncNow(); await api("mention",{emails:to.map(u=>u.email),text:txt+(ref?" ["+ref+"]":""),where:LL("Purchase order ","ใบสั่งซื้อ ")+title+" · "+pname(pid),link:location.origin+location.pathname+"#project/"+pid+"/prpo"});
+    setTimeout(async()=>{ try{ await syncNow(); await api("mention",{emails:to.map(u=>u.email),text:txt+(refs.length?" ["+refs.join(", ")+"]":""),where:LL("Purchase order ","ใบสั่งซื้อ ")+title+" · "+pname(pid),link:location.origin+location.pathname+"#project/"+pid+"/prpo"});
       toast(LL("Email sent to ","ส่งอีเมลแจ้ง ")+to.map(u=>u.name).join(", "),5000); }catch(e){ toast(LL("Could not send the email: ","ส่งอีเมลแจ้งไม่สำเร็จ: ")+(e.message==="unknown_action"?LL("deploy the new Code.gs","ต้อง Deploy Code.gs ใหม่"):e.message),7000); } },300); } }
-function bxComment(){ const b=boqOf(); if(!b) return; const el=document.getElementById("bq-cm"); if(!el||!el.value.trim()){ if(el) el.focus(); return; } bxNote(b); BQX.draft=""; render(); }
+function bxComment(){ const b=boqOf(); if(!b) return; const el=document.getElementById("bq-cm"); if(!el||(!el.value.trim()&&!(BQX.prefs||[]).length)){ if(el) el.focus(); return; } bxNote(b); BQX.draft=""; bxChatRender(); }
+/* re-draw and keep the chat scrolled to the newest message */
+function bxChatRender(){ render(); setTimeout(()=>{ const m=document.querySelector(".ch1-msgs"); if(m) m.scrollTop=m.scrollHeight; const el=document.getElementById("bq-cm"); if(el) el.focus(); },20); }
+/* ▦ add the selected cell of the Excel file as a reference chip */
+function bxAddRef(){ const x=bxX(); if(!x||!BQX.sel){ toast(LL("Click a cell in the Excel file first, then press ▦","คลิกเซลล์ในไฟล์ Excel ก่อน แล้วกด ▦"),4000); return; } const ref=x.sheets[BQX.sel.sh].name+"!"+xlCol(BQX.sel.c)+(BQX.sel.r+1);
+  BQX.prefs=BQX.prefs||[]; if(!BQX.prefs.includes(ref)) BQX.prefs.push(ref); const el=document.getElementById("bq-cm"); if(el) BQX.draft=el.value; bxChatRender(); }
+function bxDropRef(i){ (BQX.prefs||[]).splice(i,1); const el=document.getElementById("bq-cm"); if(el) BQX.draft=el.value; bxChatRender(); }
+/* 📎 files in the chat are kept apart from the Final Cost file (key boqc:…) */
+async function bxChatFile(inp){ const b=boqOf(); if(!b||!inp.files||!inp.files.length) return; const fs=[...inp.files]; inp.value=""; const k="boqc:"+BQ.pid+":"+b.id, before=new Set((ATT[k]||[]).map(a=>a.id));
+  const el=document.getElementById("bq-cm"); if(el) BQX.draft=el.value; await attAdd(k,fs); const add=(ATT[k]||[]).filter(a=>!before.has(a.id)).map(a=>({id:a.id,name:a.name}));
+  if(!add.length) return; const el2=document.getElementById("bq-cm"); if(el2) el2.value=BQX.draft||""; bxNote(b,"",add); BQX.draft=""; bxChatRender(); }
+function bxChatKey(e){ if(MN.q!=null&&MN.L.length){ mnKey(e); return; } if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); bxComment(); } }
 const xlCol = i => { let t=""; i++; while(i){ const m=(i-1)%26; t=String.fromCharCode(65+m)+t; i=(i-m-1)/26|0; } return t; };
 function bxPick(r,c){ const b=boqOf(), a=b&&bxFile(b), x=a&&XLC[a.id]; if(!x||x.st!=="ok") return; const ref=x.sheets[BQX.sh].name+"!"+xlCol(c)+(r+1);
-  BQX.sel={sh:BQX.sh,r,c}; const el=document.getElementById("bq-cm"); if(el){ if(!el.value.includes("["+ref+"]")) el.value=(el.value?el.value.replace(/\s*$/," "):"")+"["+ref+"] "; BQX.draft=el.value; }
-  document.querySelectorAll(".bx-g td.sel").forEach(t=>t.classList.remove("sel")); const td=document.querySelector(`.bx-g td[data-rc="${r}:${c}"]`); if(td) td.classList.add("sel"); if(el) el.focus(); }
+  BQX.sel={sh:BQX.sh,r,c}; void ref;
+  document.querySelectorAll(".bx-g td.sel").forEach(t=>t.classList.remove("sel")); const td=document.querySelector(`.bx-g td[data-rc="${r}:${c}"]`); if(td) td.classList.add("sel"); }
 function bxGo(ref){ const b=boqOf(), a=b&&bxFile(b), x=a&&XLC[a.id]; const m=String(ref).match(/^(.+)!([A-Z]+)(\d+)$/); if(!x||x.st!=="ok"||!m) return;
   const sh=x.sheets.findIndex(t=>t.name===m[1]); if(sh<0) return; let c=0; for(const ch of m[2]) c=c*26+ch.charCodeAt(0)-64; BQX.sh=sh; BQX.sel={sh,r:+m[3]-1,c:c-1}; BQX.all=1; render();
   setTimeout(()=>{ const t=document.querySelector(".bx-g td.sel"); if(t) t.scrollIntoView({block:"center",inline:"center"}); },40); }
@@ -2627,12 +2650,12 @@ function xlApply(x){ const RW=JSON.parse(x.base); x.sheets.forEach((t,si)=>{ t.r
   if(Object.keys(BQX.edits||{}).length){ const V=xlEvalBook(x.sheets); x.sheets.forEach((t,si)=>t.rows.forEach((row,r)=>row.forEach((cl,c)=>{ if(cl&&cl[4]){ const v=V(si,r,c); if(v!==cl[0]) cl[0]=v==null?"":v; } }))); }
   x.sum=xlSum(x.sheets); }
 let EJSP=null; function loadExcelJS(){ return EJSP||(EJSP=new Promise((res,rej)=>{ const sc=document.createElement("script"); sc.src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"; sc.onload=()=>res(window.ExcelJS); sc.onerror=()=>{ EJSP=null; rej(new Error("exceljs")); }; document.head.appendChild(sc); })); }
+function bxChatBottom(){ const m=document.querySelector(".ch1-msgs"); if(m&&!m.dataset.s){ m.scrollTop=m.scrollHeight; m.dataset.s=1; } }
 function bxKeepScroll(f){ const g=document.querySelector(".bx-g"), st=g?[g.scrollTop,g.scrollLeft]:null; f(); if(st) setTimeout(()=>{ const h=document.querySelector(".bx-g"); if(h){ h.scrollTop=st[0]; h.scrollLeft=st[1]; } },0); }
 const bxX = () => { const b=boqOf(), a=b&&bxFile(b), x=a&&XLC[a.id]; return x&&x.st==="ok"?x:null; };
 function bxCanEdit(){ const b=boqOf(); if(!b) return false; const s=Math.min(b.step,5), x=bxX(); return !!x&&x.xls&&((s===0&&can("boqPE"))||(s===1&&can("boqPU"))||(s===2&&can("boqPE"))); }
 function bxRevert(){ ask(LL("Drop the changes you have not saved?","ทิ้งการแก้ไขที่ยังไม่บันทึก?"),{danger:1}).then(ok=>{ if(!ok) return; BQX.edits={}; const x=bxX(); if(x) xlApply(x); bxKeepScroll(render); }); }
-function bxRefSel(){ const x=bxX(); if(!x||!BQX.sel) return; const ref=x.sheets[BQX.sel.sh].name+"!"+xlCol(BQX.sel.c)+(BQX.sel.r+1), el=document.getElementById("bq-cm"); if(!el) return;
-  if(!el.value.includes("["+ref+"]")) el.value=(el.value?el.value.replace(/\s*$/," "):"")+"["+ref+"] "; BQX.draft=el.value; el.scrollIntoView({block:"center",behavior:"smooth"}); el.focus(); }
+function bxRefSel(){ bxAddRef(); setTimeout(()=>{ const el=document.getElementById("bq-cm"); if(el) el.scrollIntoView({block:"center",behavior:"smooth"}); },40); }
 function bxSel(r,c){ const x=bxX(); if(!x) return; r=Math.max(0,r); c=Math.max(0,c); BQX.sel={sh:BQX.sh,r,c}; bxEnd(false);
   document.querySelectorAll(".bx-g td.sel").forEach(t=>t.classList.remove("sel")); const td=document.querySelector(`.bx-g td[data-rc="${r}:${c}"]`); if(td){ td.classList.add("sel"); td.scrollIntoView({block:"nearest",inline:"nearest"}); }
   const fx=document.getElementById("bx-fx"), lb=document.getElementById("bx-fxl"); if(fx) fx.value=xlRaw(x,BQX.sh,r,c); if(lb) lb.textContent=x.sheets[BQX.sh].name+"!"+xlCol(c)+(r+1);
@@ -2765,13 +2788,24 @@ function mnKey(e){ if(MN.q==null||!MN.L.length) { if(e.key==="Enter"&&(e.ctrlKey
   if(e.key==="ArrowDown"){ e.preventDefault(); MN.i=(MN.i+1)%MN.L.length; mnDraw(); } else if(e.key==="ArrowUp"){ e.preventDefault(); MN.i=(MN.i-1+MN.L.length)%MN.L.length; mnDraw(); }
   else if(e.key==="Enter"||e.key==="Tab"){ e.preventDefault(); mnPick(MN.i); } else if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); mnClose(); } }
 function mnHtml(t){ let h=esc(t); mentionables().forEach(u=>{ const k="@"+esc(u.name); if(h.includes(k)) h=h.split(k).join(`<span class="mn-tag">${k}</span>`); }); return h; }
-function bxDiscuss(b,s){ const cms=b.cm||[], L=(en,th)=>LANG==="th"?th:en;
-  return `<div class="bx-disc"><h3 style="font-size:15px;margin:0 0 8px">💬 ${L("Discussion","การพูดคุย")} <span class="small">(${cms.length})</span></h3>
-   ${cms.map(c=>`<div class="bx-cm2"><span class="ar-av" style="width:30px;height:30px;font-size:11.5px;background:#64748B">${esc(arIni(String(c.by||"?").replace(/\s*\(.*$/,"")))}</span><div style="flex:1;min-width:0"><div class="small"><b class="notr" style="color:var(--ink)">${esc(c.by)}</b> · ${fds(c.date)}${c.at?" "+new Date(c.at).toTimeString().slice(0,5):""}${c.step!=null&&BOQ_STEPS[c.step]?` · <span>${BOQ_STEPS[c.step][0]}</span>`:""}${c.men&&c.men.length?` · ✉ ${L("emailed","ส่งอีเมลแล้ว")}`:""}</div>
-     <div style="margin-top:2px;white-space:pre-wrap">${c.ref?`<button class="bx-ref notr" onclick="bxGo('${esc(c.ref)}')">${esc(c.ref)}</button> `:""}<span class="notr">${mnHtml(c.t)}</span></div></div></div>`).join("")||`<div class="small" style="margin-bottom:6px">${L("No messages yet","ยังไม่มีข้อความ")}</div>`}
-   <div style="position:relative;margin-top:8px"><textarea id="bq-cm" class="notr" rows="3" style="width:100%" placeholder="${L("Write a message · type @ to tag someone (they get an email) · click a cell in the Excel file to point to it","พิมพ์ข้อความ · พิมพ์ @ เพื่อแท็กคน (ส่งอีเมลแจ้ง) · คลิกเซลล์ในไฟล์ Excel เพื่ออ้างอิง")}" oninput="mnInput(this)" onkeydown="mnKey(event)" onblur="setTimeout(mnClose,150)">${esc(BQX.draft||"")}</textarea>
-    <div id="mn-pop" class="mn-pop" hidden></div></div>
-   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;flex-wrap:wrap"><span class="small">${s===1||s===2?L("When returning, the reason is taken from this box","ตอนส่งกลับแก้ไข ระบบใช้ข้อความในช่องนี้เป็นเหตุผล"):L("Ctrl + Enter to send","กด Ctrl + Enter เพื่อส่ง")}</span><button class="btn sm pri" onclick="bxComment()">${L("Send","ส่งข้อความ")}</button></div></div>`; }
+function bxDiscuss(b,s){ const cms=b.cm||[], L=(en,th)=>LANG==="th"?th:en, ck="boqc:"+BQ.pid+":"+b.id, me=normN(EMAIL), today=RD(); let last="";
+  const mine=c=>c.em?normN(c.em)===me:c.by===who(), nm=c=>String(c.by||"?").replace(/\s*\(.*$/,"");
+  const msgs=cms.map(c=>{ const day=c.date!==last?`<div class="ch1-day">${c.date===today?L("Today","วันนี้"):fd(c.date)}</div>`:""; last=c.date; const own=mine(c), refs=c.refs||(c.ref?[c.ref]:[]);
+    const tm=c.at?new Date(c.at).toTimeString().slice(0,5):"";
+    return day+`<div class="ch1-m${own?" own":""}">${own?"":`<span class="ar-av ch1-av" style="background:${AR_COL[(((SET.users||[]).find(u=>normN(u.email)===normN(c.em))||{}).level)]||"#64748B"}">${esc(arIni(nm(c)))}</span>`}
+      <div class="ch1-col">${own?"":`<div class="ch1-nm notr">${esc(nm(c))}</div>`}<div class="ch1-bb">${c.t?`<div class="notr ch1-tx">${mnHtml(c.t)}</div>`:""}
+        ${refs.length?`<div class="ch1-refs">${refs.map(r=>`<button class="ch1-ref notr" onclick="bxGo('${esc(r)}')">▦ ${esc(r)}</button>`).join("")}</div>`:""}
+        ${(c.files||[]).length?`<div class="ch1-refs">${c.files.map(f=>{ const a=(ATT[ck]||[]).find(x=>x.id===f.id); return `<button class="ch1-file notr" ${a?`onclick="attOpen('${ck}','${f.id}')"`:"disabled"}>${fileIcon({name:f.name})}<span>${esc(f.name)}</span></button>`; }).join("")}</div>`:""}</div>
+        <div class="ch1-meta">${tm}${c.step!=null&&BOQ_STEPS[c.step]?` · <span>${BOQ_STEPS[c.step][0]}</span>`:""}${c.men&&c.men.length?" · ✉ "+L("emailed","ส่งอีเมลแล้ว"):""}</div></div></div>`; }).join("");
+  const pr=(BQX.prefs||[]);
+  return `<div class="bx-disc ch1"><h3 style="font-size:15px;margin:0 0 8px">💬 ${L("Discussion","การพูดคุย")} <span class="small">(${cms.length})</span></h3>
+   <div class="ch1-msgs">${msgs||`<div class="small" style="text-align:center;padding:18px 0">${L("No messages yet — say hello","ยังไม่มีข้อความ — เริ่มพูดคุยได้เลย")}</div>`}</div>
+   ${pr.length?`<div class="ch1-pend">${pr.map((r,i)=>`<span class="ch1-chip notr">▦ ${esc(r)}<button aria-label="Remove" onclick="bxDropRef(${i})">✕</button></span>`).join("")}</div>`:""}
+   <div class="ch1-comp"><label class="ch1-ib" title="${L("Attach a file","แนบไฟล์")}">📎<input type="file" multiple hidden onchange="bxChatFile(this)"></label>
+    <button class="ch1-ib" title="${L("Refer to the selected cell in the Excel file","อ้างอิงเซลล์ที่เลือกในไฟล์ Excel")}" onclick="bxAddRef()">▦</button>
+    <div style="position:relative;flex:1;min-width:0"><textarea id="bq-cm" class="notr" rows="1" placeholder="${L("Message · @ to tag (emails them)","พิมพ์ข้อความ · @ เพื่อแท็ก (ส่งอีเมลแจ้ง)")}" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,140)+'px';mnInput(this)" onkeydown="bxChatKey(event)" onblur="setTimeout(mnClose,150)">${esc(BQX.draft||"")}</textarea><div id="mn-pop" class="mn-pop" style="top:auto;bottom:100%;margin:0 0 6px" hidden></div></div>
+    <button class="ch1-send" aria-label="${L("Send","ส่ง")}" onclick="bxComment()">➤</button></div>
+   <div class="small" style="margin-top:6px">${s===1||s===2?L("Returning for revision uses the text in this box as the reason · ","ตอนส่งกลับแก้ไข ระบบใช้ข้อความในช่องนี้เป็นเหตุผล · "):""}${L("Enter to send · Shift + Enter for a new line","Enter เพื่อส่ง · Shift + Enter ขึ้นบรรทัดใหม่")}</div></div>`; }
 function bxPay(b,ro){ const L=(en,th)=>LANG==="th"?th:en; return `<div class="bqf" style="margin-top:12px"><div class="small" style="font-weight:600;margin-bottom:4px">${L("Payment (used on the PO)","การชำระเงิน (ใช้ในใบ PO)")}</div>
   <div class="bqr"><span class="bql">${L("Payment","วิธีการชำระเงิน")}</span><div class="bqpay">
    <label><input type="radio" name="bqpay" ${(b.pay||"cash")==="cash"?"checked":""} ${ro} onchange="boqF('pay','cash',1)"> ${L("Cash","เงินสด")}</label>
@@ -3202,7 +3236,7 @@ function render(){ syncLevel();
   renderShell();
   translate(document.body);
   applyScale();
-  snapToday(); saveDB(); setSync(SAVE_ERR?"err":(BOOTED?"ok":"")); bellPaint();
+  snapToday(); saveDB(); setSync(SAVE_ERR?"err":(BOOTED?"ok":"")); bellPaint(); if(BQ) setTimeout(bxChatBottom,0);
 }
 document.addEventListener("click",e=>{ const i=e.target.closest&&e.target.closest('input[type="date"]'); if(i&&!i.readOnly&&!i.disabled&&i.showPicker){ try{i.showPicker();}catch(_){} } });
 let lastHash="";
