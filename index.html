@@ -601,6 +601,16 @@ table.hm tr.sel td.hmn{font-weight:700}
 .skl{border-radius:6px;background:linear-gradient(90deg,#E6EAF0 0,#F4F6F9 40%,#E6EAF0 80%);background-size:300% 100%;animation:skl 1.3s infinite linear}
 @keyframes skl{0%{background-position:100% 0}100%{background-position:-50% 0}}@media (prefers-reduced-motion:reduce){.skl{animation:none}}
 .mcurve{display:block;margin-top:4px;overflow:visible}
+.st{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px;align-items:start}
+.st-nav{position:sticky;top:76px;display:flex;flex-direction:column;gap:2px}
+.st-nav button{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border:0;border-radius:8px;background:none;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.st-nav button:hover{background:#EEF2F8}.st-nav button.on{background:#E8EEFC;color:var(--pri);font-weight:600}
+.st-n{background:#B42318;color:#fff;border-radius:10px;padding:0 7px;font-size:11px}
+.st-me{display:flex;gap:10px;align-items:center;padding:4px 10px 14px}
+.st-main{display:flex;flex-direction:column;gap:14px;min-width:0}
+.st-acc{display:flex;gap:26px;align-items:center;flex-wrap:wrap;padding:24px}.st-nm{font-size:22px;font-weight:700}
+.st-row{display:flex;align-items:center;gap:10px;font-size:14px}.st-row .r{margin-left:auto}
+@media (max-width:900px){.st{grid-template-columns:1fr}.st-nav{position:static;flex-direction:row;overflow-x:auto}.st-me{display:none}.st-nav button{white-space:nowrap}}
 .acc-ph{image-rendering:auto;display:inline-grid;place-items:center;width:112px;height:112px;border-radius:50%;color:#fff;font-weight:700;font-size:38px;box-shadow:0 0 0 4px #fff,0 0 0 5px var(--line)}
 .lor{display:flex;align-items:center;gap:10px;width:100%;color:var(--mut);font-size:12px;margin:2px 0}.lor:before,.lor:after{content:"";height:1px;background:var(--line);flex:1}
 #gG{display:flex;justify-content:center;min-height:44px;width:100%}
@@ -2111,47 +2121,42 @@ function vUsers(){ const dev=LEVEL==="Developer", L=arList(), me=curUser(), tot=
     ${dev?`<button class="btn pri" style="width:100%;margin-top:10px;justify-content:center" onclick="userForm()">✉ ${LL("Invite a user","เชิญผู้ใช้ใหม่")}</button>`:""}</div><div>${det}</div></div></div>`; }
 function vSettings(){
   const cs=can("settings"), ro=cs?"":"disabled";
-  const ca=can("access"); if(!ca&&SETTAB==="perms") SETTAB="general";   /* the Access rights tab shows only to levels ticked for "View access rights" */
-  const stab=`<div class="tabs" role="tablist" style="margin-bottom:14px">${[["general",LL("General","ทั่วไป")]].concat(ca?[["perms",LL("Access rights","สิทธิ์การเข้าถึง")]]:[]).map(([k,l])=>`<button class="${SETTAB===k?"on":""}" role="tab" aria-selected="${SETTAB===k}" onclick="SETTAB='${k}';render()">${l}</button>`).join("")}</div>`;
-  if(SETTAB==="perms") return `<div class="page"><div class="ph"><div><h1>Settings</h1></div></div>${stab}${vUsers()}</div>`;
+  const ca=can("access");   /* Access rights shows only to levels ticked for "View access rights" */
+  if(SETTAB==="general") SETTAB="account"; if(SETTAB==="perms") SETTAB="team";
   const inp=(k,l,t)=>k==="reportDate"?`<label class="f">${l}<input class="mono" type="date" value="${SET[k]}" onchange="SET.reportDate=this.value||localISO(new Date());RD_AUTO=SET.reportDate===localISO(new Date());render()"></label>`:`<label class="f">${l}<input class="mono" type="${t||"number"}" value="${SET[k]}" ${ro} onchange="SET['${k}']=${t?"this.value":"+this.value"};render()"></label>`;
-  return `<div class="page"><div class="ph"><div><h1>Settings</h1></div></div>${stab}
-  <div class="g c11"><div class="card"><h3>Language</h3>
-    <div class="seg"><button class="${LANG==="en"?"on":""}" onclick="setLang('en')">English</button><button class="${LANG==="th"?"on":""}" onclick="setLang('th')">ภาษาไทย</button></div></div>
-   <div class="card"><h3>Screen size</h3>
-    <div class="seg">${[["auto","Auto"],["0.9","90%"],["1","100%"],["1.1","110%"],["1.25","125%"]].map(([v,l])=>`<button class="${SET.uiScale===v?"on":""}" onclick="SET.uiScale='${v}';try{localStorage.setItem('pcc-scale','${v}')}catch(e){};render()">${l}</button>`).join("")}</div></div>
-   ${!CONFIG.LOGIN?`<div class="card"><h3>Your name</h3>
+  /* Settings: categories on the left, the chosen one on the right */
+  const C={lang:`<div class="card"><h3>Language</h3>
+    <div class="seg"><button class="${LANG==="en"?"on":""}" onclick="setLang('en')">English</button><button class="${LANG==="th"?"on":""}" onclick="setLang('th')">ภาษาไทย</button></div></div>`,screen:`<div class="card"><h3>Screen size</h3>
+    <div class="seg">${[["auto","Auto"],["0.9","90%"],["1","100%"],["1.1","110%"],["1.25","125%"]].map(([v,l])=>`<button class="${SET.uiScale===v?"on":""}" onclick="SET.uiScale='${v}';try{localStorage.setItem('pcc-scale','${v}')}catch(e){};render()">${l}</button>`).join("")}</div></div>`,account:`${!CONFIG.LOGIN?`<div class="card"><h3>Your name</h3>
     <div style="display:flex;gap:8px"><label class="f" style="flex:1;margin:0"><input id="myName" class="notr" value="${esc(USER)}" placeholder="Name, e.g. Somchai K." onkeydown="if(event.key==='Enter')saveMe()"></label><button class="btn pri" onclick="saveMe()">Save</button></div>
-    <label class="f" style="margin-top:10px">${LANG==="th"?"ระดับ":"Level"}<select onchange="setRole(this.value)">${Object.keys(LEVELS).map(r=>`<option value="${r}" ${r===LEVEL?"selected":""}>${esc(LEVELS[r])}</option>`).join("")}</select></label></div>`:`<div class="card"><h3>Account</h3>
-    <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><dl class="kv" style="flex:1;min-width:240px;margin:0"><dt>Name</dt><dd class="notr">${esc(USER)}</dd><dt>Email</dt><dd class="notr">${esc(EMAIL)}</dd><dt>${LL("Level","ระดับ")}</dt><dd>${esc(LEVEL)}</dd></dl>
-    <div style="text-align:center;margin:0 auto"><span class="acc-ph${phCls(EMAIL)}" style="background:${pColor(USER)}">${esc(String(USER||"").split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase())}</span></div></div>
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${(SET.users||[]).some(x=>normN(x.email)===normN(EMAIL))?`<button class="btn" onclick="myNameForm()">✎ ${LL("Edit my name","แก้ไขชื่อของฉัน")}</button>`:""}${PWMODE?`<button class="btn" onclick="pwChangeForm()">🔑 ${LL("Change password","เปลี่ยนรหัสผ่าน")}</button>`:""}<button class="btn" onclick="signOut()">Sign out</button></div></div>`}
-   <div class="card"><h3>Team (project managers)</h3>
-    <ul class="list">${people().map(u=>`<li>${avatar(u.id,26)}<span class="notr">${esc(u.name)}</span><span class="r small notr">${esc(u.email)}</span></li>`).join("")||`<li class="small">${LL("No people yet","ยังไม่มีรายชื่อ")}</li>`}</ul>
-    ${can("access")?`<button class="btn" style="margin-top:10px" onclick="SETTAB='perms';render()">👥 ${LL("Open Access rights","ไปที่ สิทธิ์การเข้าถึง")}</button>`:""}</div>
-   <div class="card"><h3>Data</h3>
+    <label class="f" style="margin-top:10px">${LANG==="th"?"ระดับ":"Level"}<select onchange="setRole(this.value)">${Object.keys(LEVELS).map(r=>`<option value="${r}" ${r===LEVEL?"selected":""}>${esc(LEVELS[r])}</option>`).join("")}</select></label></div>`:`<div class="card st-acc"><span class="acc-ph${phCls(EMAIL)}" style="background:${pColor(USER)}">${esc(String(USER||"").split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase())}</span>
+     <div style="flex:1;min-width:220px"><div class="st-nm notr">${esc(USER)}</div><div class="small notr" style="margin:2px 0 10px">${esc(EMAIL)}</div><span class="ar-lv" style="background:${AR_COL[LEVEL]||"#64748B"}">${esc(lvName(LEVEL))}</span>
+      <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">${(SET.users||[]).some(x=>normN(x.email)===normN(EMAIL))?`<button class="btn" onclick="myNameForm()">✎ ${LL("Edit my name","แก้ไขชื่อของฉัน")}</button>`:""}${PWMODE?`<button class="btn" onclick="pwChangeForm()">🔑 ${LL("Change password","เปลี่ยนรหัสผ่าน")}</button>`:""}<button class="btn" onclick="signOut()">${LL("Sign out","ออกจากระบบ")}</button></div></div></div>
+    <div class="card"><h3>${LL("Connected account","บัญชีเชื่อมต่อ")}</h3>${(()=>{ let v=""; try{ v=localStorage.getItem("pcc-via")||""; }catch(x){}
+      return v==="microsoft"?`<div class="st-row"><img src="ms-logo.svg" width="18" height="18" alt="">Microsoft 365 · <span class="notr">${esc(EMAIL)}</span><span class="r" style="color:var(--g-tx)">${LL("Connected","เชื่อมแล้ว")} ✓</span></div>`
+        :`<div class="st-row">🔑 ${LL("Email and password (backup sign-in)","อีเมลและรหัสผ่าน (บัญชีสำรอง)")}<span class="r small">${LL("Sign in with Microsoft to link your account","เข้าด้วย Microsoft เพื่อเชื่อมบัญชี")}</span></div>`; })()}</div>`}`,team:`<div class="card"><h3>Team (project managers)</h3>
+    <ul class="list">${people().map(u=>`<li>${avatar(u.id,26)}<span class="notr">${esc(u.name)}</span><span class="r small notr">${esc(u.email)}</span></li>`).join("")||`<li class="small">${LL("No people yet","ยังไม่มีรายชื่อ")}</li>`}</ul></div>`,data:`<div class="card"><h3>Data</h3>
     <p class="small">${PROJECTS.length} projects · ${Object.values(DOCS).reduce((s,l)=>s+l.length,0)} documents · ${Object.values(BUCKETS).reduce((s,l)=>s+l.reduce((a,b)=>a+b.pk.length,0),0)} PR/PO packages${LAST_SAVE?" · saved "+LAST_SAVE.toLocaleTimeString():""}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" onclick="exportDB()">⬇ Export backup (.json)</button>${can("settings")?`<label class="btn" style="cursor:pointer">⬆ Import backup<input type="file" accept=".json,application/json" hidden onchange="importDB(this)"></label><button class="btn" style="color:var(--r-tx)" onclick="clearDB()">Clear all data</button>`:""}</div>
     
-    <p class="small mono" style="margin-top:8px">McEnergy PCC v${APP_VERSION}</p></div>
-   ${LEVEL==="Developer"&&CONFIG.MS_CLIENT_ID?`<div class="card"><h3>Microsoft 365 · SharePoint</h3>
+    <p class="small mono" style="margin-top:8px">McEnergy PCC v${APP_VERSION}</p></div>`,ms:`${LEVEL==="Developer"&&CONFIG.MS_CLIENT_ID?`<div class="card"><h3>Microsoft 365 · SharePoint</h3>
     <p class="small">${LL("Data and files are kept in this SharePoint site. Link it once with a Microsoft 365 admin account — the server can then use this site only.","ข้อมูลและไฟล์เก็บใน SharePoint site นี้ · ผูกครั้งเดียวด้วยบัญชี Admin ของ Microsoft 365 — เซิร์ฟเวอร์จะเข้าได้เฉพาะ site นี้เท่านั้น")}</p>
     <p class="small mono notr" style="margin:6px 0">${esc(CONFIG.SP_SITE||LL("(site not set in CONFIG.SP_SITE)","(ยังไม่ได้ใส่ CONFIG.SP_SITE)"))}</p>
-    <button class="btn" ${CONFIG.SP_SITE?"":"disabled"} onclick="msLogin('grant')">🔗 ${LL("Link app to SharePoint site","ผูกแอปกับ SharePoint site")}</button></div>`:""}
-   <div class="card"><h3>Schedule status (SPI)</h3><div class="f2"><label class="f">On track: SPI at least<input class="mono" type="number" step="0.01" value="${SET.spiGreen}" ${ro} onchange="SET.spiGreen=+this.value||0.95;render()"></label><label class="f">At risk: SPI at least<input class="mono" type="number" step="0.01" value="${SET.spiAmber}" ${ro} onchange="SET.spiAmber=+this.value||0.85;render()"></label></div></div>
-   <div class="card"><h3>${LL("Company & purchase order","ข้อมูลบริษัทและใบสั่งซื้อ")}</h3>
+    <button class="btn" ${CONFIG.SP_SITE?"":"disabled"} onclick="msLogin('grant')">🔗 ${LL("Link app to SharePoint site","ผูกแอปกับ SharePoint site")}</button></div>`:""}`,spi:`<div class="card"><h3>Schedule status (SPI)</h3><div class="f2"><label class="f">On track: SPI at least<input class="mono" type="number" step="0.01" value="${SET.spiGreen}" ${ro} onchange="SET.spiGreen=+this.value||0.95;render()"></label><label class="f">At risk: SPI at least<input class="mono" type="number" step="0.01" value="${SET.spiAmber}" ${ro} onchange="SET.spiAmber=+this.value||0.85;render()"></label></div></div>`,company:`<div class="card"><h3>${LL("Company & purchase order","ข้อมูลบริษัทและใบสั่งซื้อ")}</h3>
     <div class="f2">${[["name",LL("Company name","ชื่อบริษัท")],["tax",LL("Tax ID","เลขประจำตัวผู้เสียภาษี")],["addr",LL("Address","ที่อยู่")],["phone",LL("Phone","โทรศัพท์")],["fax",LL("Fax","โทรสาร")],["email",LL("E-mail","อีเมล")]].map(([k,l])=>`<label class="f"${k==="addr"?' style="grid-column:1/-1"':""}>${l}<input class="notr" value="${esc(company()[k])}" ${cs?"":"disabled"} onchange="SET.company=Object.assign({},SET.company||{},{${k}:this.value});render()"></label>`).join("")}
-     <label class="f">${LL("PO prefix","คำนำหน้าเลข PO")}<input class="mono" value="${esc(poPrefix())}" ${cs?"":"disabled"} onchange="SET.poPrefix=this.value.trim().toUpperCase()||'POMCE';render()"></label><label class="f">${LL("Next PO no.","เลข PO ถัดไป")}<input class="mono" readonly value="${esc(nextPONo())}"></label></div></div>
-   <div class="card"><h3>BOQ approvers</h3>
+     <label class="f">${LL("PO prefix","คำนำหน้าเลข PO")}<input class="mono" value="${esc(poPrefix())}" ${cs?"":"disabled"} onchange="SET.poPrefix=this.value.trim().toUpperCase()||'POMCE';render()"></label><label class="f">${LL("Next PO no.","เลข PO ถัดไป")}<input class="mono" readonly value="${esc(nextPONo())}"></label></div></div>`,approvers:`<div class="card"><h3>BOQ approvers</h3>
     <label class="f"><input class="notr" value="${esc(SET.approvers||"")}" ${can("settings")?"":"readonly"} onchange="SET.approvers=this.value;render();toast('Saved')"></label>
-    </div>
-   <div class="card"><h3>Report & countdown</h3><div class="f2">${inp("reportDate","Report date","date")}<span></span>${inp("bandGreen","Green band: more than (days)")}${inp("bandAmber","Red band: up to (days)")}</div></div>
-   <div class="card"><h3>Escalation</h3><div class="f2">${inp("dueSoonDays","Owner reminder: due within (days)")}${inp("gmAfterDays","Escalate to GM: overdue more than (days)")}</div></div>
-   <div class="card"><h3>Daily rhythm</h3><ul class="list">${SET.rhythm.map(r=>`<li><span class="mono" style="width:48px">${r[0]}</span>${r[1]}</li>`).join("")}</ul></div>
-   <div class="card"><h3>Progress weight method</h3><label class="f"><select ${ro} onchange="SET.weights=this.value;render()">${["Fixed PM-approved weights","Cost-weighted","Man-hour-weighted"].map(x=>`<option ${SET.weights===x?"selected":""}>${x}</option>`).join("")}</select></label>
-    </div></div></div>`;
+    </div>`,report:`<div class="card"><h3>Report & countdown</h3><div class="f2">${inp("reportDate","Report date","date")}<span></span>${inp("bandGreen","Green band: more than (days)")}${inp("bandAmber","Red band: up to (days)")}</div></div>`,escal:`<div class="card"><h3>Escalation</h3><div class="f2">${inp("dueSoonDays","Owner reminder: due within (days)")}${inp("gmAfterDays","Escalate to GM: overdue more than (days)")}</div></div>`,rhythm:`<div class="card"><h3>Daily rhythm</h3><ul class="list">${SET.rhythm.map(r=>`<li><span class="mono" style="width:48px">${r[0]}</span>${r[1]}</li>`).join("")}</ul></div>`,weight:`<div class="card"><h3>Progress weight method</h3><label class="f"><select ${ro} onchange="SET.weights=this.value;render()">${["Fixed PM-approved weights","Cost-weighted","Man-hour-weighted"].map(x=>`<option ${SET.weights===x?"selected":""}>${x}</option>`).join("")}</select></label>
+    </div>`};
+  const pend=LEVEL==="Developer"?(SET.users||[]).filter(u=>u.level==="Pending"&&!u.denied).length:0;
+  const SECS=[["account","👤",LL("My account","บัญชีของฉัน")],["display","🌐",LL("Display","การแสดงผล")],["team","👥",LL("Team & access","ทีมและสิทธิ์"),pend],["tracking","⏱",LL("Tracking rules","เกณฑ์ติดตามงาน")],["po","🧾",LL("Purchase order / BOQ","ใบสั่งซื้อ / BOQ")],["system","☁️",LL("Data · Microsoft 365","ข้อมูล · Microsoft 365")]];
+  if(!SECS.some(x=>x[0]===SETTAB)) SETTAB="account";
+  const main={account:C.account,display:`<div class="g c11">${C.lang}${C.screen}</div>`,team:C.team+(ca?vUsers():""),tracking:`<div class="g c11">${C.report}${C.escal}${C.spi}${C.weight}${C.rhythm}</div>`,po:`<div class="g c11">${C.company}${C.approvers}</div>`,system:`<div class="g c11">${C.data}${C.ms}</div>`}[SETTAB];
+  const me=CONFIG.LOGIN?`<div class="st-me"><span class="av2${phCls(EMAIL)}" style="background:${pColor(USER)};width:40px;height:40px">${esc(String(USER||"").split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase())}</span><div style="min-width:0"><b class="notr" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(USER)}</b><span class="small">${esc(lvName(LEVEL))}</span></div></div>`:"";
+  return `<div class="page"><div class="ph"><div><h1>Settings</h1></div></div>
+  <div class="st"><nav class="st-nav" aria-label="${LL("Settings sections","หมวดการตั้งค่า")}">${me}${SECS.map(([k,ic,l,n])=>`<button class="${SETTAB===k?"on":""}" aria-current="${SETTAB===k?"page":"false"}" onclick="SETTAB='${k}';render();scrollTo(0,0)"><span aria-hidden="true">${ic}</span><span style="flex:1">${l}</span>${n?`<b class="st-n">${n}</b>`:""}</button>`).join("")}</nav>
+   <div class="st-main">${main}</div></div></div>`;
 }
-
 const OWN_COL=["#6C5CE7","#00A3A3","#E17055","#0984E3","#D63384","#2E9E5B","#F08C00","#5B6B7F"];
 /* the signed-in person changes their own name (shown as PM, responsible person, in @tags and notifications) */
 function myNameForm(){ openForm({title:LL("Edit my name","แก้ไขชื่อของฉัน"),fields:[["name",LL("Name shown to the team (e.g. Somchai Jaidee)","ชื่อที่ทีมเห็น (เช่น Somchai Jaidee)"),"text",USER,{req:1,full:1}]],
