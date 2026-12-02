@@ -1915,17 +1915,27 @@ function vReports(costOnly){
 let SETTAB="general";
 function userForm(id){ if(LEVEL!=="Developer"){ toast(LL("Only the Developer level can add or change users — switch the level at the top bar to Developer","เฉพาะระดับ Developer เท่านั้นที่เพิ่ม/แก้ไขผู้ใช้ได้ — เปลี่ยนระดับที่แถบด้านบนเป็น Developer"),6000); return; }
   const L=SET.users||[], u=L.find(x=>x.id===id)||{name:"",email:"",level:"Engineer",ov:{}};
-  openForm({title:id?LL("Edit user","แก้ไขผู้ใช้"):LL("Add user","เพิ่มผู้ใช้"),fields:[["name","Name","text",u.name,{req:1}],["email","Email","email",u.email,{}],
+  openForm({title:id?LL("Edit user","แก้ไขผู้ใช้"):LL("Invite a user","เชิญผู้ใช้ใหม่"),fields:[["name","Name","text",u.name,{req:1}],["email","Email","email",u.email,{}],
     ...(PWMODE?[["newpw",LL("Password (optional)","รหัสผ่าน (ไม่บังคับ)"),"text","",{full:1}]]:[]),
-    ["level",LL("Level","ระดับ"),"select",u.level,{full:1,opts:Object.keys(LEVELS)}]],
-   save:v=>{ const nm=normN(v.name); if(L.some(x=>x.id!==u.id&&normN(x.name)===nm)) return LL("This name is already in the list","มีชื่อนี้ในรายชื่อแล้ว");
+    ["level",LL("Level","ระดับ"),"select",u.level,{full:1,opts:Object.keys(LEVELS).filter(l=>l!=="Pending"||u.level==="Pending").map(l=>[l,lvName(l)])}],
+    ...(id?[]:[["inv","","html",`<label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;color:var(--ink);font-size:14px"><input type="checkbox" id="fm-inv" checked style="margin-top:4px;width:16px;height:16px">
+      <span><b>${LL("Send an invitation email","ส่งเมลเชิญ")}</b><br><span class="small">${LL("They sign in with Google straight away — no approval needed","ผู้ได้รับเชิญเข้าด้วย Google ได้ทันที ไม่ต้องรอ Developer ยืนยัน")}</span></span></label>`]])],
+   save:v=>{ const nm=normN(v.name), inv=!id&&!!(document.getElementById("fm-inv")||{}).checked;
+     if(inv&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email||"")) return LL("Type an email to send the invitation to","ใส่อีเมลเพื่อส่งเมลเชิญ"); if(L.some(x=>x.id!==u.id&&normN(x.name)===nm)) return LL("This name is already in the list","มีชื่อนี้ในรายชื่อแล้ว");
      if(PWMODE&&!v.email) return LL("Email is needed to sign in","ต้องใส่อีเมลเพื่อใช้เข้าสู่ระบบ");
      if(PWMODE&&L.some(x=>x.id!==u.id&&normN(x.email)===normN(v.email))) return LL("This email is already in the list","มีอีเมลนี้ในรายชื่อแล้ว");
      if(PWMODE&&v.newpw&&v.newpw.length<8) return loginErr("weak_password");
      if(PWMODE&&v.newpw){ const em=v.email, pw=v.newpw; setTimeout(async()=>{ try{ await syncNow(); await api("setUserPw",{email:em,password:pw}); toast(LL("Password set for ","ตั้งรหัสผ่านให้ ")+em); }catch(e){ toast(loginErr(e.message),6000); } },300); }
      const n={name:v.name.trim(),email:(v.email||"").trim(),level:v.level,ov:v.level===u.level?(u.ov||{}):{}}; if(v.level!==u.level) delete u.denied;
-     if(id) Object.assign(u,n); else { const nid=uid(); (SET.users=L).push(Object.assign({id:nid},n)); AR_SEL=nid; } SET.users=L.slice(); },
+     if(!id){ if(inv) n.inv=localISO(new Date()); else if(n.email) n.noInvite=true; }
+     if(id) Object.assign(u,n); else { const nid=uid(); (SET.users=L).push(Object.assign({id:nid},n)); AR_SEL=nid; } SET.users=L.slice();
+     if(inv) setTimeout(()=>toast(LL("Invitation email sent to ","ส่งเมลเชิญไปที่ ")+n.email,6000),400); },
    del:id?()=>{ SET.users=L.filter(x=>x.id!==id); AR_SEL=null; }:null}); }
+/* Developer: send the invitation email again */
+async function arInvite(id){ const u=(SET.users||[]).find(x=>x.id===id); if(!u||!u.email||LEVEL!=="Developer") return;
+  if(!await ask(LL("Send the invitation email to ","ส่งเมลเชิญไปที่ ")+u.email+"?",{title:LL("Invitation email","ส่งเมลเชิญ")})) return;
+  try{ await syncNow(); await api("invite",{email:u.email}); arEdit(id,x=>{ x.inv=localISO(new Date()); delete x.noInvite; }); toast(LL("Invitation email sent to ","ส่งเมลเชิญไปที่ ")+u.email,6000); }
+  catch(e){ toast(e.message==="mail_failed"?LL("The email could not be sent — in Apps Script run authorize() once to allow sending mail","ส่งเมลไม่สำเร็จ — ใน Apps Script ให้กด Run ฟังก์ชัน authorize() หนึ่งครั้งเพื่ออนุญาตการส่งเมล"):loginErr(e.message),8000); } }
 function pwChangeForm(){ openForm({title:LL("Change password","เปลี่ยนรหัสผ่าน"),fields:[["old",LL("Current password","รหัสผ่านปัจจุบัน"),"password","",{req:1,full:1}],["pw",LL("New password (8+ characters)","รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)"),"password","",{req:1}],["pw2",LL("New password again","ยืนยันรหัสผ่านใหม่"),"password","",{req:1}]],
   save:v=>{ if(v.pw.length<8) return loginErr("weak_password"); if(v.pw!==v.pw2) return LL("The new passwords do not match","รหัสผ่านใหม่ไม่ตรงกัน");
     api("changePw",{old:v.old,password:v.pw}).then(()=>toast(LL("Password changed","เปลี่ยนรหัสผ่านแล้ว"))).catch(e=>toast(loginErr(e.message),6000)); }}); }
@@ -1958,16 +1968,17 @@ function vUsers(){ const dev=LEVEL==="Developer", L=arList(), me=curUser(), tot=
   const list=L.map(x=>`<button class="ar-u${x._k===AR_SEL?" on":""}" data-n="${esc(x.name+" "+(x.email||""))}" onclick="AR_SEL='${esc(x._k)}';render()"><span class="ar-av" style="background:${AR_COL[x.level]||"#64748B"}">${esc(arIni(x.name))}</span>
     <span class="nm"><b class="notr">${esc(x.name)}</b><span class="small">${me&&me.id===x._k?LL("you · ","คุณ · "):""}${n(x)}/${tot} ${LL("rights","สิทธิ์")}</span></span><span class="ar-lv" style="background:${x.level==="Pending"&&x.denied?"#B42318":AR_COL[x.level]||"#64748B"}">${x.level==="Pending"&&x.denied?LL("Refused","ไม่อนุมัติ"):lvName(x.level)}</span></button>`).join("");
   const det=!u?`<div class="empty">${LL("No users yet — add the people who use the app","ยังไม่มีรายชื่อ — เพิ่มคนที่ใช้งานแอป")}</div>`:`
-   <div class="ar-top"><span class="ar-av" style="background:${AR_COL[u.level]||"#64748B"}">${esc(arIni(u.name))}</span><div style="flex:1;min-width:160px"><b class="notr" style="font-size:17px">${esc(u.name)}</b><div class="small notr">${esc(u.email)||"—"}</div></div>
+   <div class="ar-top"><span class="ar-av" style="background:${AR_COL[u.level]||"#64748B"}">${esc(arIni(u.name))}</span><div style="flex:1;min-width:160px"><b class="notr" style="font-size:17px">${esc(u.name)}</b><div class="small notr">${esc(u.email)||"—"}</div>${u.inv?`<div class="small" style="color:var(--g-tx)">✉ ${LL("Invitation sent","ส่งเมลเชิญแล้ว")} · ${fd(u.inv)}</div>`:""}</div>
     <label class="small">${LL("Level","ระดับ")}&nbsp;<select onchange="arLevel('${esc(u._k)}',this.value)" ${!dev||u._fixed?"disabled":""}>${Object.keys(LEVELS).map(l=>`<option value="${l}" ${l===u.level?"selected":""}>${lvName(l)}</option>`).join("")}</select></label>
     ${dev&&nadj&&!u._fixed?`<button class="btn sm" onclick="arReset('${esc(u._k)}')">↺ ${LL("Back to level rights","คืนค่าตามระดับ")} (${nadj})</button>`:""}
+    ${dev&&!u._fixed&&u.email&&u.level!=="Pending"?`<button class="btn sm" onclick="arInvite('${esc(u._k)}')">✉ ${u.inv?LL("Send invitation again","ส่งเมลเชิญอีกครั้ง"):LL("Send invitation","ส่งเมลเชิญ")}</button>`:""}
     ${dev&&!u._fixed?`<button class="btn sm" onclick="userForm('${esc(u._k)}')">✎ ${LL("Edit","แก้ไข")}</button>`:""}${dev&&u._bk?`<button class="btn sm" onclick="backupPwForm()">🔐 ${LL("Set password","ตั้งรหัสผ่าน")}</button>`:""}</div>
    <div class="ar-sum"><span class="ar-bar"><i style="width:${n(u)/tot*100}%"></i></span><b>${n(u)}/${tot}</b><span class="small">${u.level==="Developer"?LL("Developer always has every right","Developer มีทุกสิทธิ์เสมอ"):!dev?LL("Only the Developer level can change rights","เฉพาะระดับ Developer เท่านั้นที่แก้ไขสิทธิ์ได้"):LL("Tap a right to switch it on or off","กดที่สิทธิ์เพื่อเปิด/ปิด")}</span></div>
    <div class="ar-p">${PGROUPS.flatMap(g=>g[2]).map(k=>PERMS.find(x=>x[0]===k)).filter(Boolean).map(([k,en,th])=>{ const on=uHas(u,k);
      return `<button class="ar-r" role="switch" aria-checked="${on}" ${lock?"disabled":`onclick="arTog('${esc(u._k)}','${k}')"`}><span class="t">${LANG==="th"?th:en}${u.ov&&k in u.ov&&u.level!=="Developer"?`<span class="ar-adj">${LL("this person only","ปรับเฉพาะคน")}</span>`:""}</span><span class="tg"><input type="checkbox" tabindex="-1" aria-hidden="true" ${on?"checked":""} ${lock?"disabled":""}><i></i></span></button>`; }).join("")}</div>`;
   return `<div class="card"><div class="ch"><div><h3>${LL("Access rights","สิทธิ์การเข้าถึง")}</h3><div class="sub">${LL("Pick a name, choose the level, then switch rights on or off","เลือกชื่อ → เลือกระดับ → เปิด/ปิดสิทธิ์")}</div></div></div>
    <div class="ar"><div><input class="ar-q" placeholder="${LL("Search name…","ค้นหาชื่อ…")}" oninput="arFind(this.value)"><div class="ar-ul">${list}</div>
-    ${dev?`<button class="btn pri" style="width:100%;margin-top:10px;justify-content:center" onclick="userForm()">+ ${LL("Add user","เพิ่มผู้ใช้")}</button>`:""}</div><div>${det}</div></div></div>`; }
+    ${dev?`<button class="btn pri" style="width:100%;margin-top:10px;justify-content:center" onclick="userForm()">✉ ${LL("Invite a user","เชิญผู้ใช้ใหม่")}</button>`:""}</div><div>${det}</div></div></div>`; }
 function vSettings(){
   const cs=can("settings"), ro=cs?"":"disabled";
   const ca=can("access"); if(!ca&&SETTAB==="perms") SETTAB="general";   /* the Access rights tab shows only to levels ticked for "View access rights" */

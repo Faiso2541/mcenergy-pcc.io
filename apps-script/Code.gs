@@ -98,6 +98,7 @@ function doPost(e) {
       case "logout":   return out(logout_(req.token));
       case "changePw": return out(changePw_(u, req.old, req.password));
       case "setUserPw":return out(setUserPw_(u, req.email, req.password));
+      case "invite":   return out(invite_(u, req.email));
       default:         return out({ error: "unknown_action" });
     }
   } catch (x) {
@@ -334,25 +335,35 @@ function save(u, ops) {
 /* run once from the editor after pasting this version: allows sending invitation emails */
 function authorize() { Logger.log("Emails left today: " + MailApp.getRemainingDailyQuota()); }
 /* a person added in Settings › Access rights with a new email gets an invitation (sent from the Gmail that owns this script) */
+/* invitation email — a person added with an email (Settings › Access rights) gets one and can sign in straight away:
+   their level is already set, so they do not wait for the Developer's approval */
+const LV_TH = { Developer: "Developer", Admin: "Admin", CEO: "CEO", GM: "GM", PM: "PM", Engineer: "วิศวกร", Procurement: "จัดซื้อ", Viewer: "Viewer" };
+function sendInvite_(e, name, lv, by) {
+  const how = LOGIN_MODE === "none"
+    ? "ไปที่ ตั้งค่า › ชื่อของคุณ แล้วกรอกชื่อ: " + name + "\nGo to Settings › Your name and type: " + name
+    : "กดปุ่ม \"ลงชื่อเข้าใช้ด้วย Google\" แล้วเลือกบัญชี " + e + " (ใช้รหัสผ่านบัญชี Google ของคุณ) — เข้าใช้งานได้ทันที ไม่ต้องรออนุมัติ\n" +
+      "Click \"Sign in with Google\" and choose " + e + " (your own Google password) — you can start right away.";
+  MailApp.sendEmail({ to: e, subject: "เชิญเข้าใช้งาน McEnergy PCC / Invitation to McEnergy PCC", name: "McEnergy PCC",
+    body: "สวัสดีคุณ " + (name || e) + "\n\nคุณได้รับเชิญเข้าใช้งาน McEnergy Project Control Center ระดับ " + (LV_TH[lv] || lv) +
+          "\nYou are invited to McEnergy PCC (level " + lv + ").\n\nเปิดแอป / Open the app: " + APP_URL + "\n" + how + "\n\nเชิญโดย / Invited by: " + by });
+}
 function inviteNew_(oldL, newL, u, log, now) {
   const had = {}; (oldL || []).forEach(x => { const e = String(x.email || "").trim().toLowerCase(); if (e) had[e] = 1; });
   (newL || []).forEach(x => { const e = String(x.email || "").trim().toLowerCase();
-    if (!e || had[e] || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return;
-    const name = String(x.name || "").trim(), lv = String(x.level || "");
-    const google = !!PropertiesService.getScriptProperties().getProperty("CLIENT_ID");
-    const how = LOGIN_MODE === "password"
-      ? (google ? "กดปุ่ม \"ลงชื่อเข้าใช้ด้วย Google\" แล้วเลือกบัญชี " + e + " (ใช้รหัสผ่านบัญชี Google ของคุณ) หรือใช้อีเมลและรหัสผ่านที่ Developer แจ้งให้\nClick \"Sign in with Google\" and choose " + e + ", or use the password the Developer gives you."
-                : "เข้าสู่ระบบด้วยอีเมล " + e + " และรหัสผ่านที่ Developer แจ้งให้ (เปลี่ยนรหัสได้ที่ ตั้งค่า)\nSign in with " + e + " and the password the Developer gives you.")
-      : LOGIN_MODE === "google"
-      ? "เข้าสู่ระบบด้วยบัญชี Google: " + e + "\nSign in with the Google account: " + e
-      : "ไปที่ ตั้งค่า › ชื่อของคุณ แล้วกรอกชื่อ: " + name + "\nGo to Settings › Your name and type: " + name;
-    try {
-      MailApp.sendEmail({ to: e, subject: "เชิญเข้าใช้งาน McEnergy PCC / Invitation to McEnergy PCC", name: "McEnergy PCC",
-        body: "สวัสดีคุณ " + (name || e) + "\n\nคุณได้รับสิทธิ์เข้าใช้งาน McEnergy Project Control Center ระดับ " + lv + "\nYou have been given access to McEnergy PCC (level " + lv + ").\n\n" +
-              "เปิดแอป / Open the app: " + APP_URL + "\n" + how + "\n\nเพิ่มโดย / Added by: " + u.name });
-      log.push([new Date(now), u.email, "invite", e]);
-    } catch (err) { log.push([new Date(now), u.email, "invite failed: " + String(err && err.message || err).slice(0, 120), e]); }
+    if (!e || had[e] || x.noInvite || x.level === "Pending" || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return;
+    try { sendInvite_(e, String(x.name || "").trim(), String(x.level || ""), u.name); log.push([new Date(now), u.email, "invite", e]); }
+    catch (err) { log.push([new Date(now), u.email, "invite failed: " + String(err && err.message || err).slice(0, 120), e]); }
   });
+}
+/* Developer: send the invitation again */
+function invite_(u, email) {
+  if (u.level !== "Developer") return { error: "forbidden" };
+  const e = String(email || "").trim().toLowerCase(), x = users_()[e];
+  if (!x || x.level === "Pending") return { error: "not_registered" };
+  try { sendInvite_(e, x.name, x.level, u.name); }
+  catch (err) { return { error: "mail_failed", detail: String(err && err.message || err).slice(0, 200) }; }
+  try { SpreadsheetApp.getActive().getSheetByName("Log").appendRow([new Date(), u.email, "invite (sent again)", e]); } catch (x2) {}
+  return { ok: true };
 }
 
 /* readable copy of the projects for people who open the spreadsheet */
