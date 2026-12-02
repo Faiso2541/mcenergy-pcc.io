@@ -285,7 +285,13 @@ function load(u, since) {
   return { ok: true, user: u, now: now - 5000, rows: rows, keys: keys, folders: projectFolders_() };
 }
 
+/* save, then (when issues or a schedule changed) email GM about anything newly escalated */
 function save(u, ops) {
+  const r = save0_(u, ops);
+  if (r && r.ok && (ops || []).some(op => /^(G:EXC|SCHED:)/.test(String(op.key)))) { try { gmScan_(); } catch (x) { try { SpreadsheetApp.getActive().getSheetByName("Log").appendRow([new Date(), "(system)", "GM email failed: " + String(x && x.message || x).slice(0, 120), ""]); } catch (y) {} } }
+  return r;
+}
+function save0_(u, ops) {
   const lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
     const sh = dataSheet(), v = sh.getDataRange().getValues(), idx = {}, res = [], now = Date.now(), log = [];
@@ -330,6 +336,50 @@ function save(u, ops) {
     if (log.length) { const lg = SpreadsheetApp.getActive().getSheetByName("Log"); lg.getRange(lg.getLastRow() + 1, 1, log.length, 4).setValues(log); }
     return { ok: true, results: res };
   } finally { lock.releaseLock(); }
+}
+
+/* ---------- email to GM-level users ----------
+   Action Center issue that is Critical, or overdue more than "gmAfterDays" (Settings › Escalation), and
+   schedule task updates with an issue / blocker or status Delay. Each item is emailed once (kept in Script property GM_SENT). */
+const GM_LEVELS = ["GM"];
+function todayTH_() { return Utilities.formatDate(new Date(), "Asia/Bangkok", "yyyy-MM-dd"); }
+function dnum_(s) { return Math.floor(Date.parse(String(s).slice(0, 10) + "T00:00:00Z") / 864e5); }
+function gmScan_() {
+  const v = dataSheet().getDataRange().getValues(), td = todayTH_(), today = dnum_(td), proj = {}, sched = {};
+  let set = {}, exc = [];
+  for (let i = 1; i < v.length; i++) { const k = String(v[i][0]); let o = null;
+    if (k === "G:SET" || k === "G:EXC" || k.indexOf("P:") === 0 || k.indexOf("SCHED:") === 0) { try { o = JSON.parse(rowJson(v[i])); } catch (x) { continue; } } else continue;
+    if (k === "G:SET") set = o || {}; else if (k === "G:EXC") exc = o || []; else if (k.indexOf("P:") === 0) proj[k.slice(2)] = o || {}; else sched[k.slice(6)] = o || []; }
+  const gmAfter = set.gmAfterDays != null && set.gmAfterDays !== "" ? +set.gmAfterDays : 3;
+  const props = PropertiesService.getScriptProperties(); let sent = {}; try { sent = JSON.parse(props.getProperty("GM_SENT") || "{}"); } catch (x) {}
+  const items = [];
+  exc.forEach(e => { if (!e || e.status === "Closed") return; const od = e.due ? today - dnum_(e.due) : 0;
+    const crit = e.sev === "Critical"; if (!crit && !(od > gmAfter)) return;
+    const key = "x:" + e.id; if (sent[key]) return; const p = proj[e.p] || {};
+    items.push({ key, line: "• [" + (crit ? "Critical" : "เลยกำหนด " + od + " วัน") + "] " + e.title + "\n   โครงการ: " + (p.name || "—") + " · ผู้รับผิดชอบ: " + (e.owner || "—") + " · กำหนด: " + (e.due || "—") + (od > 0 ? " (เลยมา " + od + " วัน)" : "") + (e.impact ? "\n   ผลกระทบ: " + e.impact : "") }); });
+  Object.keys(sched).forEach(pid => { const p = proj[pid]; if (!p || p.status === "Done") return;
+    (sched[pid] || []).forEach(t => { const L = (t && t.log) || []; if (!L.length || (+t.pct || 0) >= 100) return;
+      const g = L.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).pop();
+      if (!g || today - dnum_(g.date) > 14 || g.status === "Complete") return; const bl = String(g.blocker || "").trim(); if (!bl && g.status !== "Delay") return;
+      const key = "s:" + pid + ":" + t.id + ":" + g.date + ":" + (bl ? "b" : "d"); if (sent[key]) return;
+      items.push({ key, line: "• [แผนงาน · " + (bl ? "มีปัญหา" : "ล่าช้า (Delay)") + "] " + t.name + "\n   โครงการ: " + p.name + " · อัปเดตวันที่ " + g.date + (g.by ? " · โดย " + g.by : "") + (bl ? "\n   ปัญหา: " + bl : "") }); }); });
+  if (!items.length) return 0;
+  const U = users_(), to = Object.keys(U).map(k => U[k]).filter(x => GM_LEVELS.indexOf(x.level) >= 0 && /@/.test(x.email || "")).map(x => x.email);
+  if (!to.length) return 0;                       // nobody at GM level yet — they are emailed once someone is
+  MailApp.sendEmail({ to: to.join(","), name: "McEnergy PCC", subject: "[McEnergy PCC] แจ้ง GM: " + items.length + " เรื่องต้องติดตาม",
+    body: "เรื่องที่ส่งถึง GM\n\n" + items.map(x => x.line).join("\n\n") + "\n\nเปิดศูนย์ติดตามงาน: " + APP_URL + "#actions\n\n— McEnergy PCC (อีเมลอัตโนมัติ)" });
+  items.forEach(x => { sent[x.key] = td; });
+  Object.keys(sent).forEach(k => { if (today - dnum_(sent[k]) > 60) delete sent[k]; });   // keep the list short
+  props.setProperty("GM_SENT", JSON.stringify(sent));
+  SpreadsheetApp.getActive().getSheetByName("Log").appendRow([new Date(), "(system)", "GM email: " + items.length + " item(s)", to.join(", ")]);
+  return items.length;
+}
+/* daily check at 08:00 (issues that become overdue with nobody saving anything) — run installDailyGM() once from the editor */
+function gmDaily() { gmScan_(); }
+function installDailyGM() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "gmDaily").forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger("gmDaily").timeBased().everyDays(1).atHour(8).inTimezone("Asia/Bangkok").create();
+  Logger.log("Daily GM check installed (08:00 Bangkok)");
 }
 
 /* run once from the editor after pasting this version: allows sending invitation emails */
