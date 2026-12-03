@@ -2772,7 +2772,8 @@ async function boqSendCEO(){ const b=boqOf(); if(!b||b.step!==4||!b.gmHold||!apD
 async function boqSendPU(){ const b=boqOf(); if(!b||b.step!==4||boqStage(b)!==5||!apDone(b,"ceo")) return; const me=normN(EMAIL||USER);
   if(b.apLast&&b.apLast!==me&&LEVEL!=="Developer"){ toast(LANG==="th"?"ผู้อนุมัติคนสุดท้ายเป็นผู้ส่ง":"The last approver sends it"); return; }
   if(!await ask(LANG==="th"?"ส่งให้จัดซื้อออกเอกสาร (PR / PO)?":"Send to Purchase to issue the documents (PR / PO)?")) return;
-  b.step=5; b.ret=false; b.hist.push(["Approved — sent to Purchase to issue the documents",RD(),who()]); render(); toast(LANG==="th"?"ส่งให้จัดซื้อแล้ว":"Sent to Purchase"); }
+  b.step=5; b.ret=false; b.puSentAt=new Date().toISOString(); b.hist.push(["Approved — sent to Purchase to issue the documents",RD(),who()]); render(); toast(LANG==="th"?"ส่งให้จัดซื้อแล้ว":"Sent to Purchase");
+  apMail(BQ.pid,b.id,"pu"); }
 function rejectAsk(nm){ return new Promise(res=>{ const L=(en,th)=>LANG==="th"?th:en, d=document.createElement("div"); d.className="mdl ask";
   const to=[[3,L("Purchase — Final Cost (step 4)","จัดซื้อ — Final Cost (ขั้นที่ 4)")],[1,L("Purchase — check prices (step 2)","จัดซื้อ — ตรวจราคา (ขั้นที่ 2)")],[0,L("Project Engineer — Final Cost file (step 1)","Project Engineer — ไฟล์ Final Cost (ขั้นที่ 1)")]];
   d.innerHTML=`<div class="mdlc" role="alertdialog" aria-modal="true" style="width:min(480px,100%)"><h3 style="font-size:18px;margin:0 0 10px">↩ ${L("Reject","ตีกลับ")} · <span class="notr">${esc(nm)}</span></h3>
@@ -3664,6 +3665,11 @@ function myApprovals(){ const me=normN(EMAIL); if(!me) return []; const out=[];
     const a=boqAp(b); if(apDid(a,lv,me)) return; const R=apReq(b,lv); if(R?!R.includes(me):!can(lv==="gm"?"boqGM":"boqCEO")) return;
     const H=(b.hist||[]).slice().reverse().find(h=>lv==="gm"?/^Final Cost THB .* sent .*for approval/.test(h[0]):/^Sent to CEO for approval/.test(h[0]));
     out.push({pid,b,lv,by:H?String(H[2]||"").replace(/\s*\(.*$/,""):"",at:lv==="gm"?b.fcSentAt:b.gmSentAt,need:apNeed(b,lv),got:a[lv].length}); }));
+  /* approved and sent on by the CEO: Purchase issues the documents (PR / PO) */
+  const cu=curUser(); Object.keys(BOQS).forEach(pid=>(BOQS[pid]||[]).forEach(b=>{ if(!b||b.step!==5||b.bucket||!b.puSentAt) return;
+    const tst=boqApl(b).ceo.filter(isDevEmail); if(tst.length?!tst.includes(me):!(can("po")&&cu&&(cu.ov&&"po" in cu.ov?cu.ov.po:LEVEL==="Procurement"))) return;
+    const H=(b.hist||[]).slice().reverse().find(h=>/^Approved — sent to Purchase/.test(h[0]));
+    out.push({pid,b,lv:"pu",by:H?String(H[2]||"").replace(/\s*\(.*$/,""):"",at:b.puSentAt,need:0,got:0}); }));
   return out; }
 function apNums(b){ const m=boqMan(b), sell=b.fc&&b.fc.poIn!=null?+b.fc.poIn:m.sell, cost=b.final&&b.final.total!=null?+b.final.total:m.cost, pr=sell!=null&&cost!=null?sell-cost:null; return {sell,cost,pr,pc:pr!=null&&sell?(pr/sell*100).toFixed(1)+"%":"—"}; }
 function apOpen(pid,bid){ const d=document.getElementById("ap-pop"); if(d) d.remove(); BQ={pid,id:bid}; go("project/"+pid+"/prpo"); }
@@ -3671,11 +3677,11 @@ function apOpen(pid,bid){ const d=document.getElementById("ap-pop"); if(d) d.rem
 let APPOP=false;
 function apPopup(){ if(APPOP||!BOOTED||document.getElementById("ap-pop")) return; APPOP=true; const L=myApprovals(); if(!L.length) return; const T=(en,th)=>LANG==="th"?th:en;
   const d=document.createElement("div"); d.className="mdl"; d.id="ap-pop";
-  d.innerHTML=`<div class="mdlc ap-pop" role="dialog" aria-label="${T("Waiting for your approval","รอคุณอนุมัติ")}"><div class="ap-ph"><div class="ap-ic">📝</div><div><h3>${T("Final Cost waiting for your approval","มี Final Cost รอคุณอนุมัติ")} ${L.length} ${T("item(s)","รายการ")}</h3><div class="small">${T("Hello","สวัสดี")} <span class="notr">${esc(USER||EMAIL)}</span></div></div></div>
+  d.innerHTML=`<div class="mdlc ap-pop" role="dialog" aria-label="${T("Waiting for your approval","รอคุณอนุมัติ")}"><div class="ap-ph"><div class="ap-ic">📝</div><div><h3>${L.every(x=>x.lv==="pu")?T("BOQ approved — documents to issue","มี BOQ อนุมัติแล้ว รอคุณออกเอกสาร"):L.some(x=>x.lv==="pu")?T("Waiting for you","มีงานรอคุณดำเนินการ"):T("Final Cost waiting for your approval","มี Final Cost รอคุณอนุมัติ")} ${L.length} ${T("item(s)","รายการ")}</h3><div class="small">${T("Hello","สวัสดี")} <span class="notr">${esc(USER||EMAIL)}</span></div></div></div>
    ${L.map(x=>{ const n=apNums(x.b), fr=fcRev(x.b); return `<div class="ap-it"><div class="ap-t"><span class="notr">${esc(x.b.title)}</span>${boqChip(x.b)}</div><div class="small notr">${esc(pname(x.pid))}${fr?" · Rev."+fr.n:""}</div>
      <div class="ap-n"><div><span>${T("Selling price (PO In)","ราคาขาย (PO In)")}</span><b>${n.sell!=null?thb(n.sell):"—"}</b></div><div><span>${T("Cost (PO Out)","ต้นทุน (PO Out)")}</span><b>${n.cost!=null?thb(n.cost):"—"}</b></div><div class="g"><span>${T("Profit","กำไร")}</span><b>${n.pr!=null?thb(n.pr):"—"}</b></div><div class="g"><span>${T("Profit %","กำไร %")}</span><b>${n.pc}</b></div></div>
-     <div class="ap-by"><span class="small">${x.by?T("Sent by ","ส่งโดย ")+`<span class="notr">${esc(x.by)}</span> · `:""}${x.at?(d=>fds(new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10))+" "+d.toTimeString().slice(0,5))(new Date(x.at))+" · ":""}${T("approved","อนุมัติแล้ว")} ${x.got}/${x.need}</span><button class="btn pri sm" onclick="apOpen('${x.pid}','${x.b.id}')">${T("Open and approve ›","เปิดดูและอนุมัติ ›")}</button></div></div>`; }).join("")}
-   <div class="ap-ft"><span class="small">${T("Shown each time you open the app until you approve or reject","แสดงทุกครั้งที่เปิดแอป จนกว่าจะอนุมัติหรือตีกลับ")}</span><button class="btn" onclick="document.getElementById('ap-pop').remove()">${T("Later","ไว้ทีหลัง")}</button></div></div>`;
+     <div class="ap-by"><span class="small">${x.by?T("Sent by ","ส่งโดย ")+`<span class="notr">${esc(x.by)}</span> · `:""}${x.at?(d=>fds(new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10))+" "+d.toTimeString().slice(0,5))(new Date(x.at))+" · ":""}${x.lv==="pu"?T("approved by GM and CEO","อนุมัติครบแล้ว"):T("approved","อนุมัติแล้ว")+" "+x.got+"/"+x.need}</span><button class="btn pri sm" onclick="apOpen('${x.pid}','${x.b.id}')">${x.lv==="pu"?T("Open and issue the documents ›","เปิดดูและออกเอกสาร ›"):T("Open and approve ›","เปิดดูและอนุมัติ ›")}</button></div></div>`; }).join("")}
+   <div class="ap-ft"><span class="small">${T("Shown each time you open the app until it is done","แสดงทุกครั้งที่เปิดแอป จนกว่าจะดำเนินการเสร็จ")}</span><button class="btn" onclick="document.getElementById('ap-pop').remove()">${T("Later","ไว้ทีหลัง")}</button></div></div>`;
   d.onclick=e=>{ if(e.target===d) d.remove(); }; document.body.appendChild(d); }
 function myNotifs(){ if(!BOOTED&&CONFIG.LOGIN) return []; const me=curUser(), nm=normN((me&&me.name)||USER||""), gm=NGM(LEVEL), out=[];
   const isPM=p=>!!(p&&nm&&normN(ownerOf(p.owner,p.pm)[1])===nm);
@@ -3689,7 +3695,9 @@ function myNotifs(){ if(!BOOTED&&CONFIG.LOGIN) return []; const me=curUser(), nm
   const mye=normN(EMAIL), lim=dn(RD())-14; let seen={}; try{ seen=JSON.parse(localStorage.getItem("pcc-seen")||"{}"); }catch(e){}
   if(mye) Object.keys(BOQS).forEach(pid=>(BOQS[pid]||[]).forEach(b=>(b.cm||[]).forEach((c,ci)=>{ if(!c.men||!c.men.some(e=>normN(e)===mye)||dn(c.date)<lim) return; const key="m:"+b.id+":"+ci; if(seen[key]) return;
     out.push({ic:"💬",t:String(c.by||"").replace(/\s*\(.*$/,"")+LL(" tagged you"," แท็กคุณ"),tag:"@",w:-2,s:b.title+" · "+pname(pid)+" — "+String(c.t).slice(0,80),go:`bellSeen('${key}');BQ={pid:'${pid}',id:'${b.id}'};go('project/${pid}/prpo')`}); })));
-  myApprovals().forEach(x=>{ const n=apNums(x.b); out.push({ic:"📝",t:x.lv==="gm"?LL("Final Cost waiting for your approval","Final Cost รอคุณอนุมัติ"):LL("Final Cost waiting for CEO approval","Final Cost รอ CEO อนุมัติ (คุณ)"),tag:LL("Approve","อนุมัติ"),w:-3,
+  myApprovals().forEach(x=>{ const n=apNums(x.b); if(x.lv==="pu") return out.push({ic:"📄",t:LL("BOQ approved — issue the documents (PR / PO)","BOQ อนุมัติแล้ว — รอออกเอกสาร (PR / PO)"),tag:LL("Purchase","จัดซื้อ"),w:-3,
+    s:x.b.title+" · "+pname(x.pid)+" — PO Out "+(n.cost!=null?thb(n.cost):"—")+(x.by?" · "+LL("sent by ","ส่งโดย ")+x.by:""),go:`apOpen('${x.pid}','${x.b.id}')`});
+    out.push({ic:"📝",t:x.lv==="gm"?LL("Final Cost waiting for your approval","Final Cost รอคุณอนุมัติ"):LL("Final Cost waiting for CEO approval","Final Cost รอ CEO อนุมัติ (คุณ)"),tag:LL("Approve","อนุมัติ"),w:-3,
     s:x.b.title+" · "+pname(x.pid)+" — PO Out "+(n.cost!=null?thb(n.cost):"—")+" · "+LL("profit ","กำไร ")+n.pc+(x.by?" · "+LL("sent by ","ส่งโดย ")+x.by:""),go:`apOpen('${x.pid}','${x.b.id}')`}); });
   if(LEVEL==="Developer") (SET.users||[]).filter(u=>u.level==="Pending"&&!u.denied).forEach(u=>out.push({ic:"👤",t:LL("New user waiting: ","ผู้ใช้ใหม่รออนุมัติ: ")+u.name,tag:"Dev",w:-1,s:u.email||"",go:`SETTAB='perms';AR_SEL='${u.id}';go('settings')`}));
   return out.sort((a,b)=>a.w-b.w); }
