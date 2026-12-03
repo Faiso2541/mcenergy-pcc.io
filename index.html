@@ -2677,7 +2677,7 @@ const boqAp = b => { const a=b.ap||{}; return {gm:a.gm||[],ceo:a.ceo||[]}; };
 /* who approves (Settings › Purchase order / BOQ › BOQ approval rights): gm = the listed people, all of them; ceo = the 2 chosen CEOs.
    The list is copied onto the BOQ when it is sent for approval (b.apl). An empty list falls back to any 2 people with the permission. */
 let APSIGNS={};
-const apList = () => ({ gm:[...new Set((SET.apGM||[]).map(normN).filter(Boolean))], ceo:(SET.apCEO||[]).map(normN).filter(Boolean).slice(0,2) });
+const apList = () => ({ gm:[...new Set((SET.apGM||[]).map(normN).filter(Boolean))].slice(0,2), ceo:(SET.apCEO||[]).map(normN).filter(Boolean).slice(0,2) });
 const boqApl = b => { const c=apList(); return b.apl?{gm:b.apl.gm||[],ceo:b.apl.ceo||[]}:c; };
 const apHas = (list,e) => list.some(x=>normN(x.email||"")===e);
 const apDone = (b,lv) => { const L=boqApl(b)[lv], a=boqAp(b)[lv]; return L.length>=(lv==="ceo"?2:1)?L.every(e=>apHas(a,e)):a.length>=AP_NEED; };
@@ -3232,7 +3232,7 @@ function apSettings(){ const ed=can("settings"), L=(en,th)=>LANG==="th"?th:en, A
   return `<div class="card"><h3>${L("BOQ approval rights","สิทธิ์การอนุมัติ BOQ")}</h3>
    <div class="aps"><div class="aps-h"><b>1</b> ${L("Final Cost approval","อนุมัติ Final Cost")}</div>
     ${A.gm.length?A.gm.map(e=>`<div class="aps-r">${who(e)}<span style="flex:1"></span>${ed?`<button class="btn sm" style="color:var(--r-tx)" onclick="apDel('${esc(e)}')">✕ ${L("Remove","ลบ")}</button>`:""}</div>`).join(""):`<div class="small" style="color:var(--mut);padding:6px 0">${L("No one yet — any 2 people with the approval permission can approve","ยังไม่มีรายชื่อ — ใช้ผู้มีสิทธิ์อนุมัติ 2 คนแทน")}</div>`}
-    ${ed?`<div class="aps-add"><select id="ap-add"><option value="">${L("— Choose a person —","— เลือกผู้ใช้ —")}</option>${opt(free,"")}</select><button class="btn pri sm" onclick="apAdd()">+ ${L("Add","เพิ่ม")}</button></div>`:""}</div>
+    ${ed&&A.gm.length>=2?`<div class="small" style="color:var(--mut);margin-top:6px">${L("2 approvers — the most allowed","ครบ 2 คนแล้ว (สูงสุด 2 คน)")}</div>`:""}${ed&&A.gm.length<2?`<div class="aps-add"><select id="ap-add"><option value="">${L("— Choose a person —","— เลือกผู้ใช้ —")}</option>${opt(free,"")}</select><button class="btn pri sm" onclick="apAdd()">+ ${L("Add","เพิ่ม")}</button></div>`:""}</div>
    <div class="aps"><div class="aps-h"><b>2</b> ${L("CEO approval (step 6) — 2 CEOs only","CEO อนุมัติ (ขั้นที่ 6) — CEO 2 คนเท่านั้น")}</div>
     ${[0,1].map(i=>{ const e=(SET.apCEO||[])[i]?normN(SET.apCEO[i]):""; return `<div class="aps-r aps-c"><span class="aps-n">CEO ${i+1}</span>
       <div style="flex:1;min-width:0">${ed?`<select onchange="apCeo(${i},this.value)"><option value="">${L("— Choose a CEO —","— เลือก CEO —")}</option>${opt(ceos.filter(u=>normN(u.email)===e||!A.ceo.includes(normN(u.email))),e)}</select>`:e?`<div style="display:flex;gap:8px;align-items:center">${who(e)}</div>`:"—"}</div>
@@ -3243,7 +3243,7 @@ function apSettings(){ const ed=can("settings"), L=(en,th)=>LANG==="th"?th:en, A
       return (P.length?P.map(u=>`<div class="aps-r">${who(normN(u.email))}<span style="flex:1"></span>${dv?`<button class="btn sm" style="color:var(--r-tx)" onclick="secSet('${esc(u.id)}',0)">✕ ${L("Remove","ลบ")}</button>`:""}</div>`).join(""):`<div class="small" style="color:var(--mut);padding:6px 0">${L("No one yet","ยังไม่มีรายชื่อ")}</div>`)
        +(dv?`<div class="aps-add"><select id="sec-add"><option value="">${L("— Choose a person —","— เลือกผู้ใช้ —")}</option>${rest.map(u=>`<option value="${esc(u.id)}">${esc(u.name||u.email)} · ${esc(u.email)}</option>`).join("")}</select><button class="btn pri sm" onclick="secSet((document.getElementById('sec-add')||{}).value,1)">+ ${L("Add","เพิ่ม")}</button></div>`:""); })()}</div></div>`; }
 function secSet(id,on){ if(!id) return toast(LL("Choose a person first","เลือกผู้ใช้ก่อน")); arEdit(id,u=>{ const d=permOf("boqSecret").includes(u.level); u.ov=Object.assign({},u.ov||{}); if(!!on===d) delete u.ov.boqSecret; else u.ov.boqSecret=!!on; }); }
-function apAdd(){ const v=(document.getElementById("ap-add")||{}).value; if(!v) return toast(LL("Choose a person first","เลือกผู้ใช้ก่อน")); SET.apGM=apList().gm.concat([v]); render(); toast(LL("Added","เพิ่มแล้ว")); }
+function apAdd(){ const v=(document.getElementById("ap-add")||{}).value; if(!v) return toast(LL("Choose a person first","เลือกผู้ใช้ก่อน")); if(apList().gm.length>=2) return toast(LL("At most 2 approvers","ใส่ได้สูงสุด 2 คน")); SET.apGM=apList().gm.concat([v]); render(); toast(LL("Added","เพิ่มแล้ว")); }
 function apDel(e){ SET.apGM=apList().gm.filter(x=>x!==e); render(); }
 async function apCeo(i,v){ const c=(SET.apCEO||[]).slice(0,2); while(c.length<2) c.push(""); c[i]=v; SET.apCEO=c; render(); try{ await syncNow(); await pull(true); }catch(x){} }
 function apBlock(b,s){ const a=boqAp(b), A=boqApl(b), L=(en,th)=>LANG==="th"?th:en, me=normN(EMAIL||USER), done=apHas(a.gm,me)||apHas(a.ceo,me);
