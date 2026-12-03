@@ -2680,6 +2680,8 @@ let APSIGNS={};
 const apList = () => ({ gm:[...new Set((SET.apGM||[]).map(normN).filter(Boolean))].slice(0,2), ceo:(SET.apCEO||[]).map(normN).filter(Boolean).slice(0,2) });
 const boqApl = b => { const c=apList(); return b.apl?{gm:b.apl.gm||[],ceo:b.apl.ceo||[]}:c; };
 const apHas = (list,e) => list.some(x=>normN(x.email||"")===e);
+/* already approved at this level — or at the other one (one person approves once per BOQ; a Developer testing may approve both) */
+const apDid = (a,lv,e) => apHas(a[lv],e)||(!isDevEmail(e)&&(apHas(a.gm,e)||apHas(a.ceo,e)));
 /* who must approve a level: the listed people (GM 1–2; CEO 2). A Developer chosen as CEO = test mode: that one approval is enough. null = anyone with the right (AP_NEED of them) */
 const apReq = (b,lv) => { const L=boqApl(b)[lv], d=L.filter(isDevEmail); if(d.length) return d.slice(0,1); if(lv==="ceo") return L.length>=2?L:null; return L.length?L:null; };
 const apDone = (b,lv) => { const R=apReq(b,lv), a=boqAp(b)[lv]; return R?R.every(e=>apHas(a,e)):a.length>=AP_NEED; };
@@ -2750,7 +2752,7 @@ async function boqSign(lv,ok){ const b=boqOf(); if(!b||b.step!==4) return; const
   if(listed?!L.includes(me):!can(perm)){ toast(LANG==="th"?"คุณไม่ได้อยู่ในรายชื่อผู้อนุมัติขั้นนี้":"You are not an approver for this step"); return; }
   const a=boqAp(b);
   if(ok&&apDone(b,lv)) return;   /* complete — only Reject or Send now */
-  if(ok&&(apHas(a.gm,me)||apHas(a.ceo,me))){ toast(LANG==="th"?"คุณอนุมัติ BOQ นี้แล้ว":"You have already approved this BOQ",5000); return; }
+  if(ok&&apDid(a,lv,me)){ toast(LANG==="th"?"คุณอนุมัติ BOQ นี้แล้ว":"You have already approved this BOQ",5000); return; }
   if(!ok){ const r=await rejectAsk(nm); if(!r) return;
     b.hist.push(["Rejected by "+(USER||EMAIL)+" ("+nm+") · "+r.note+" — back to "+BOQ_STEPS[r.to][0],RD(),who()]); b.ap={gm:[],ceo:[]}; b.sign={}; delete b.apLast; delete b.gmHold; delete b.gmLast; b.step=r.to; b.ret=true; render(); toast(LANG==="th"?"ตีกลับแล้ว":"Rejected"); return; }
   if(!await ask((LANG==="th"?"อนุมัติในฐานะ ":"Approve as ")+nm+" · THB "+thb(b.final.total)+"?")) return;
@@ -3254,8 +3256,8 @@ function secSet(id,on){ if(!id) return toast(LL("Choose a person first","เล�
 function apAdd(){ const v=(document.getElementById("ap-add")||{}).value; if(!v) return toast(LL("Choose a person first","เลือกผู้ใช้ก่อน")); if(apList().gm.length>=2) return toast(LL("At most 2 approvers","ใส่ได้สูงสุด 2 คน")); SET.apGM=apList().gm.concat([v]); render(); toast(LL("Added","เพิ่มแล้ว")); }
 function apDel(e){ SET.apGM=apList().gm.filter(x=>x!==e); render(); }
 async function apCeo(i,v){ const c=(SET.apCEO||[]).slice(0,2); while(c.length<2) c.push(""); c[i]=v; SET.apCEO=c; render(); try{ await syncNow(); await pull(true); }catch(x){} }
-function apBlock(b,s){ const a=boqAp(b), A=boqApl(b), L=(en,th)=>LANG==="th"?th:en, me=normN(EMAIL||USER), done=apHas(a.gm,me)||apHas(a.ceo,me);
-  const grp=(lv,nm,act,perm)=>{ const list=a[lv], E=apReq(b,lv)||[], listed=!!apReq(b,lv), need=apNeed(b,lv), ok=apDone(b,lv);
+function apBlock(b,s){ const a=boqAp(b), A=boqApl(b), L=(en,th)=>LANG==="th"?th:en, me=normN(EMAIL||USER);
+  const grp=(lv,nm,act,perm)=>{ const done=apDid(a,lv,me), list=a[lv], E=apReq(b,lv)||[], listed=!!apReq(b,lv), need=apNeed(b,lv), ok=apDone(b,lv);
     const slots=listed?E.map(e=>({lab:apName(e),g:list.find(x=>normN(x.email||"")===e),e})):Array.from({length:AP_NEED},(_,i)=>({lab:nm+" "+(i+1),g:list[i]}));
     const mayI=listed?E.includes(me):can(perm);
     return `<div class="stat ap-g"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b>${nm}</b><span class="small">${list.length}/${need}</span>${listed&&E.some(isDevEmail)?`<span class="chip c-a nod" title="${L("A Developer is set as CEO — one approval is enough","ตั้ง Developer เป็น CEO — อนุมัติคนเดียวพอ")}">${L("Test mode","โหมดทดสอบ")}</span>`:""}<span style="flex:1"></span>${ok?chip("Approved","c-g"):act?chip(L("Waiting","รออนุมัติ"),"c-a"):""}</div>
@@ -3659,7 +3661,7 @@ function schedAlerts(){ const out=[], lim=dn(RD())-14;
 /* BOQs waiting for this person's approval (Final Cost step or CEO step) */
 function myApprovals(){ const me=normN(EMAIL); if(!me) return []; const out=[];
   Object.keys(BOQS).forEach(pid=>(BOQS[pid]||[]).forEach(b=>{ if(!b||b.step!==4) return; const g=boqStage(b), lv=g===4?"gm":g===5?"ceo":null; if(!lv||apDone(b,lv)) return;
-    const a=boqAp(b); if(apHas(a.gm,me)||apHas(a.ceo,me)) return; const R=apReq(b,lv); if(R?!R.includes(me):!can(lv==="gm"?"boqGM":"boqCEO")) return;
+    const a=boqAp(b); if(apDid(a,lv,me)) return; const R=apReq(b,lv); if(R?!R.includes(me):!can(lv==="gm"?"boqGM":"boqCEO")) return;
     const H=(b.hist||[]).slice().reverse().find(h=>lv==="gm"?/^Final Cost THB .* sent .*for approval/.test(h[0]):/^Sent to CEO for approval/.test(h[0]));
     out.push({pid,b,lv,by:H?String(H[2]||"").replace(/\s*\(.*$/,""):"",at:lv==="gm"?b.fcSentAt:b.gmSentAt,need:apNeed(b,lv),got:a[lv].length}); }));
   return out; }
