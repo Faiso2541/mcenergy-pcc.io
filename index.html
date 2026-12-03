@@ -3079,7 +3079,7 @@ function fcPdf(){ const b=boqOf(); if(!b) return; const F=b.fc||{lines:[],poIn:n
    tr.o td{background:#FDE3D6}tr.i td{background:#E2EFDC}tr.p td{background:#DCE8F5}tr.q td{background:#BDD7EE}tr.sum td{font-family:"IBM Plex Mono",monospace;font-weight:600}tr.sum td.lb{font-family:"IBM Plex Sans","IBM Plex Sans Thai",sans-serif}.sm{font-weight:400;font-size:8pt}
    .note{margin-top:2.6mm;font-size:8.3pt}.note b{color:#5B6472;font-weight:500}
    .sig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4.2mm;margin-top:5.8mm}.sig .box{border:1px solid #A9B8CC;border-radius:1mm;padding:2.1mm 2.6mm;height:25.4mm;display:flex;flex-direction:column;font-size:8pt}
-   .sig .r{color:#5B6472}.sig .ok{color:#13734A;font-weight:600;margin-left:2mm}.sig .sgi{display:block;max-height:11mm;max-width:90%;margin:1mm auto 0;object-fit:contain}.sig .ln{margin-top:auto;border-top:1px dashed #A9B8CC;padding-top:1mm;text-align:center;font-size:8.3pt;line-height:1.6}
+   .sig .r{color:#5B6472}.sig .ok{color:#13734A;font-weight:600;margin-left:2mm}.sig .sgi{display:block;max-height:6.2mm;max-width:90%;margin:.3mm auto 0;object-fit:contain}.sig .ln{margin-top:auto;border-top:1px dashed #A9B8CC;padding-top:.8mm;text-align:center;font-size:8.3pt;line-height:1.45}
    .sp{flex:1}.ft{display:flex;justify-content:space-between;border-top:1px solid #A9B8CC;padding-top:1.6mm;font-size:7.2pt;color:#5B6472}`;
   const title=("FinalCost_"+(p.name||"")+"_"+(b.title||"")).replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g,"_").slice(0,120);
   let fr=document.getElementById("fc-pdf"); if(fr) fr.remove();
@@ -3089,13 +3089,14 @@ function fcPdf(){ const b=boqOf(); if(!b) return; const F=b.fc||{lines:[],poIn:n
   toast(LANG==="th"?"กำลังเตรียม PDF…":"Preparing the PDF…",2500);
   const go=async()=>{ try{ await Promise.race([d.fonts.ready,new Promise(r=>setTimeout(r,2500))]); }catch(x){}
     const img=d.createElement("img"); img.src=FC_LOGO; try{ await img.decode(); }catch(x){}
-    const fits=html=>{ d.body.innerHTML=html; const g=d.body.firstElementChild; return g.scrollHeight<=g.clientHeight-10; };  /* small safety margin for print rounding */
+    const fits=html=>{ d.body.innerHTML=html; const g=d.body.firstElementChild, H=g.clientHeight; g.style.height="auto"; const h=g.scrollHeight; return h<=H-10; };   /* the page stretches to A4 on its own, so measure it at its natural height */  /* small safety margin for print rounding */
     const P2=[]; let i=0;
     while(true){ const first=!P2.length;
       if(fits(page(first,i,L.length,true,1,1))){ P2.push([first,i,L.length,true]); break; }
       let z=i; while(z<L.length-1&&fits(page(first,i,z+1,false,1,1))) z++;
       if(z===i) z=i+1;               /* a row taller than a page still moves on */
       if(z>=L.length) z=L.length-1;  /* keep at least one row with the totals */
+      if(z<=i||P2.length>200){ P2.push([first,i,L.length,true]); break; }   /* no way forward (one row + totals is taller than a page): stop instead of looping */
       P2.push([first,i,z,false]); i=z; }
     d.body.innerHTML=P2.map((q,n)=>page(q[0],q[1],q[2],q[3],n+1,P2.length)).join("");
     const t0=document.title; document.title=title;
