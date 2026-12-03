@@ -3671,7 +3671,14 @@ function skelView(){ const b=(w,h,m)=>`<div class="skl" style="width:${w};height
    <div class="kbar">${[0,1,2,3].map(()=>`<div>${b("55%",9,"0 0 10px")}${b("38%",20,"0 0 8px")}${b("70%",8)}</div>`).join("")}</div>
    <div class="g c21 mt"><div class="card">${b("30%",13,"0 0 16px")}${[96,88,92,74,85,90,68].map(w=>b(w+"%",11,"0 0 13px")).join("")}</div>
     <div class="card">${b("45%",13,"0 0 16px")}${[90,70,84,60,78].map(w=>b(w+"%",11,"0 0 13px")).join("")}</div></div></div>`; }
-function render(){ syncLevel(); SCM={};
+/* redraws keep the place inside an open BOQ window (window scroll, Excel grids, chat), so clicking a button does not jump back to the top */
+let RMK=null;
+function render(){ const mk=BQ&&!FM?"bq:"+BQ.pid+"|"+BQ.id:null, md=mk&&mk===RMK?document.querySelector(".mdlc"):null;
+  const ch0=md&&document.querySelector(".bx-disc .ch1-msgs"), st=md?{md:md.scrollTop,g:[...document.querySelectorAll(".bx-g")].map(e=>[e.scrollTop,e.scrollLeft]),ch:ch0?[ch0.scrollTop,ch0.scrollHeight-ch0.scrollTop-ch0.clientHeight<30]:null}:null;
+  render0(); RMK=mk;
+  if(st){ const m2=document.querySelector(".mdlc"); if(m2) m2.scrollTop=st.md; document.querySelectorAll(".bx-g").forEach((e,i)=>{ const v=st.g[i]; if(v){ e.scrollTop=v[0]; e.scrollLeft=v[1]; } });
+    const c=document.querySelector(".bx-disc .ch1-msgs"); if(c&&st.ch) c.scrollTop=st.ch[1]?c.scrollHeight:st.ch[0]; } }
+function render0(){ syncLevel(); SCM={};
   if(dashOnly()&&location.hash&&location.hash!=="#dashboard") history.replaceState(null,"","#dashboard");
   const parts=(dashOnly()?"dashboard":(location.hash.slice(1)||"dashboard")).split("/"), r=parts[0];
   const map={dashboard:vDashboard,tasks:()=>vActions(true),projects:vProjects,calendar:vCalendarPage,pipeline:()=>vPipeline(parts[1]),documents:vDocuments,procurement:vProcurement,engineering:vEngineering,site:vSite,actions:()=>vActions(false),cost:()=>vCost(parts[1]),reports:()=>vReports(false),settings:vSettings};
