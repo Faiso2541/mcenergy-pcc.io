@@ -900,10 +900,19 @@ function applyLoad(r,full){ if(r&&r.photos) setPhotos(r.photos); if(r&&r.apSigns
   REMOTE_SINCE=r.now||0; if(r.user) setUser(r.user);
   if(r.folders){ const was=JSON.stringify(PFOLD); PFOLD=r.folders; if(!changed&&was!==JSON.stringify(PFOLD)) render(); }
   if(!changed) return false;
-  loadDB(assemble(REMOTE)); rebase(vers); render(); askPending(); return true; }
+  loadDB(assemble(REMOTE)); rebase(vers); keepView(render); askPending(); return true; }
+/* redraw without losing the place: window / window-in-window / Excel / chat scroll, chat drafts; a chat already at the bottom follows new messages */
+function keepView(f){ const q=x=>document.querySelector(x), md=q(".mdlc"), g=q(".bx-g"), ch=q(".bx-disc .ch1-msgs"), cm=q("#bq-cm"), sc=q("#bq-sec");
+  const st={y:window.scrollY,md:md?md.scrollTop:null,g:g?[g.scrollTop,g.scrollLeft]:null,ch:ch?ch.scrollTop:null,chEnd:ch?ch.scrollHeight-ch.scrollTop-ch.clientHeight<30:false,cm:cm?cm.value:null,sc:sc?sc.value:null}, ae=document.activeElement, fo=ae&&/^bq-(cm|sec)$/.test(ae.id)?[ae.id,ae.selectionStart,ae.selectionEnd]:null;
+  f();
+  const md2=q(".mdlc"), g2=q(".bx-g"), ch2=q(".bx-disc .ch1-msgs"), cm2=q("#bq-cm"), sc2=q("#bq-sec");
+  if(md2&&st.md!=null) md2.scrollTop=st.md; if(g2&&st.g){ g2.scrollTop=st.g[0]; g2.scrollLeft=st.g[1]; }
+  if(ch2&&st.ch!=null){ ch2.dataset.s=1; ch2.scrollTop=st.chEnd?ch2.scrollHeight:st.ch; }
+  if(cm2&&st.cm!=null) cm2.value=st.cm; if(sc2&&st.sc!=null) sc2.value=st.sc; window.scrollTo(0,st.y);
+  if(fo){ const e=document.getElementById(fo[0]); if(e){ e.focus({preventScroll:true}); try{ e.setSelectionRange(fo[1],fo[2]); }catch(x){} } } }
 async function pull(force){
   if(!TOKEN||!BOOTED||SYNC_BUSY||UPLOADING) return;
-  if(!force){ if(pendingOps().length||FM||EDIT||BQ||IMP||POD||POV) return; const a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; }
+  if(!force){ if(pendingOps().length||FM||EDIT||IMP||POD||POV) return; const a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/^bq-(cm|sec)$/.test(a.id)) return; }
   try{ applyLoad(await api("load",{since:force?0:REMOTE_SINCE}),force); }catch(e){ if(e.message!=="auth") setSync("err"); } }
 
 /* ---------- sign-in with Google ---------- */
@@ -1066,7 +1075,7 @@ async function boot(){
   BOOTED=true; SKEL=false; applyLoad(r,true); if(PWMODE) loginDone(); else hideLogin(); askPending();
   try{ const n=sessionStorage.getItem("pcc-note"); if(n){ sessionStorage.removeItem("pcc-note"); setTimeout(()=>toast(n,8000),900); } }catch(x){}
   if(!(r.keys||[]).length) await migrateLocal();
-  setInterval(()=>{ if(document.visibilityState==="visible") pull(false); },45000);
+  let lastPull=Date.now(); setInterval(()=>{ if(document.visibilityState!=="visible") return; if(Date.now()-lastPull<(BQ?10000:30000)) return; lastPull=Date.now(); pull(false); },2000);
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") pull(false); else syncNow(); });
   setSync("ok"); }
 /* first sign-in on an empty database: GM can move the v1.0.9 data kept in this browser */
