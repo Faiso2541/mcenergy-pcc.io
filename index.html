@@ -2680,8 +2680,10 @@ let APSIGNS={};
 const apList = () => ({ gm:[...new Set((SET.apGM||[]).map(normN).filter(Boolean))].slice(0,2), ceo:(SET.apCEO||[]).map(normN).filter(Boolean).slice(0,2) });
 const boqApl = b => { const c=apList(); return b.apl?{gm:b.apl.gm||[],ceo:b.apl.ceo||[]}:c; };
 const apHas = (list,e) => list.some(x=>normN(x.email||"")===e);
-const apDone = (b,lv) => { const L=boqApl(b)[lv], a=boqAp(b)[lv]; return L.length>=(lv==="ceo"?2:1)?L.every(e=>apHas(a,e)):a.length>=AP_NEED; };
-const apNeed = (b,lv) => { const L=boqApl(b)[lv]; return L.length>=(lv==="ceo"?2:1)?L.length:AP_NEED; };
+/* who must approve a level: the listed people (GM 1–2; CEO 2). A Developer chosen as CEO = test mode: that one approval is enough. null = anyone with the right (AP_NEED of them) */
+const apReq = (b,lv) => { const L=boqApl(b)[lv]; if(lv==="ceo"){ const d=L.filter(isDevEmail); if(d.length) return d.slice(0,1); return L.length>=2?L:null; } return L.length?L:null; };
+const apDone = (b,lv) => { const R=apReq(b,lv), a=boqAp(b)[lv]; return R?R.every(e=>apHas(a,e)):a.length>=AP_NEED; };
+const apNeed = (b,lv) => { const R=apReq(b,lv); return R?R.length:AP_NEED; };
 const apName = e => { const u=(SET.users||[]).find(x=>normN(x.email)===normN(e)); return u&&u.name?u.name:normN(e)===normN(EMAIL)&&USER?USER:e; };
 const boqStage = b => b.step<4?b.step:b.step===4?(apDone(b,"gm")&&!b.gmHold?5:4):6;
 const approvers = () => { const a=String(SET.approvers||"").split(",").map(s=>s.trim()).filter(Boolean).slice(0,4); return a.length?a:["Approver"]; };
@@ -2740,7 +2742,7 @@ function boqFinal(){ const b=boqOf(); if(!b||!can("boqPU")) return; const F=fcOf
   const total=Math.round(fcCalc(F).out*100)/100, nt=document.getElementById("fc-note");
   b.final={total,note:nt?nt.value.trim():(F.note||"")}; b.sign={}; b.ap={gm:[],ceo:[]}; delete b.gmHold; delete b.gmLast; b.apl=apList(); boqLog(b,"Final Cost THB "+thb(total)+" — sent for approval"); b.step=4; b.ret=false; render(); toast("Sent for approval"); }
 async function boqSign(lv,ok){ const b=boqOf(); if(!b||b.step!==4) return; const g=boqStage(b), want=lv==="gm"?4:5, perm=lv==="gm"?"boqGM":"boqCEO", nm=lv==="gm"?LL("Final Cost approver","ผู้อนุมัติ Final Cost"):"CEO";
-  if(g!==want) return; const me=normN(EMAIL||USER), L=boqApl(b)[lv], listed=L.length>=(lv==="ceo"?2:1);
+  if(g!==want) return; const me=normN(EMAIL||USER), L=apReq(b,lv)||[], listed=!!apReq(b,lv);
   if(listed?!L.includes(me):!can(perm)){ toast(LANG==="th"?"คุณไม่ได้อยู่ในรายชื่อผู้อนุมัติขั้นนี้":"You are not an approver for this step"); return; }
   const a=boqAp(b);
   if(ok&&apDone(b,lv)) return;   /* complete — only Reject or Send now */
@@ -3238,7 +3240,7 @@ function apSettings(){ const ed=can("settings"), L=(en,th)=>LANG==="th"?th:en, A
    <div class="aps"><div class="aps-h"><b>2</b> ${L("CEO approval (step 6) — 2 CEOs only","CEO อนุมัติ (ขั้นที่ 6) — CEO 2 คนเท่านั้น")}</div>
     ${[0,1].map(i=>{ const e=(SET.apCEO||[])[i]?normN(SET.apCEO[i]):""; return `<div class="aps-r aps-c"><span class="aps-n">CEO ${i+1}</span>
       <div style="flex:1;min-width:0">${ed?`<select onchange="apCeo(${i},this.value)"><option value="">${L("— Choose a CEO —","— เลือก CEO —")}</option>${opt(ceos.filter(u=>normN(u.email)===e||!A.ceo.includes(normN(u.email))),e)}</select>`:e?`<div style="display:flex;gap:8px;align-items:center">${who(e)}</div>`:"—"}</div>
-      <div class="aps-sig">${e?(APSIGNS[e]?`<img src="${APSIGNS[e]}" alt="">`:`<span class="small" style="color:var(--r-tx)">${L("No signature yet","ยังไม่มีลายเซ็น")}</span>`):""}</div></div>`; }).join("")}
+      ${e&&isDevEmail(e)?`<span class="chip c-a nod" title="${L("Test mode — the Developer alone approves the CEO step","โหมดทดสอบ — Developer อนุมัติขั้น CEO คนเดียวพอ")}">${L("Test","ทดสอบ")}</span>`:""}<div class="aps-sig">${e?(APSIGNS[e]?`<img src="${APSIGNS[e]}" alt="">`:`<span class="small" style="color:var(--r-tx)">${L("No signature yet","ยังไม่มีลายเซ็น")}</span>`):""}</div></div>`; }).join("")}
     </div>
    <div class="aps"><div class="aps-h"><b class="k">3</b> 🔒 ${L("Secret chat (from step 6)","แชตลับ (ตั้งแต่ขั้นที่ 6)")}</div><div class="small" style="margin-bottom:4px">${L("The people with the \"secret chat\" tick in Access rights — adding or removing here switches the same tick","คือคนที่เปิดตัวติ๊ก \"แชตลับ\" ในสิทธิ์การเข้าถึง — กดเพิ่ม/ลบตรงนี้ก็คือเปิด/ปิดตัวติ๊กเดียวกัน")}</div>
     ${(()=>{ const P=secPeople(), dv=LEVEL==="Developer", rest=U.filter(u=>!P.includes(u)&&u.level!=="Developer");
@@ -3249,10 +3251,10 @@ function apAdd(){ const v=(document.getElementById("ap-add")||{}).value; if(!v) 
 function apDel(e){ SET.apGM=apList().gm.filter(x=>x!==e); render(); }
 async function apCeo(i,v){ const c=(SET.apCEO||[]).slice(0,2); while(c.length<2) c.push(""); c[i]=v; SET.apCEO=c; render(); try{ await syncNow(); await pull(true); }catch(x){} }
 function apBlock(b,s){ const a=boqAp(b), A=boqApl(b), L=(en,th)=>LANG==="th"?th:en, me=normN(EMAIL||USER), done=apHas(a.gm,me)||apHas(a.ceo,me);
-  const grp=(lv,nm,act,perm)=>{ const list=a[lv], E=A[lv], listed=E.length>=(lv==="ceo"?2:1), need=apNeed(b,lv), ok=apDone(b,lv);
+  const grp=(lv,nm,act,perm)=>{ const list=a[lv], E=apReq(b,lv)||[], listed=!!apReq(b,lv), need=apNeed(b,lv), ok=apDone(b,lv);
     const slots=listed?E.map(e=>({lab:apName(e),g:list.find(x=>normN(x.email||"")===e),e})):Array.from({length:AP_NEED},(_,i)=>({lab:nm+" "+(i+1),g:list[i]}));
     const mayI=listed?E.includes(me):can(perm);
-    return `<div class="stat ap-g"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b>${nm}</b><span class="small">${list.length}/${need}</span><span style="flex:1"></span>${ok?chip("Approved","c-g"):act?chip(L("Waiting","รออนุมัติ"),"c-a"):""}</div>
+    return `<div class="stat ap-g"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b>${nm}</b><span class="small">${list.length}/${need}</span>${lv==="ceo"&&listed&&E.some(isDevEmail)?`<span class="chip c-a nod" title="${L("A Developer is set as CEO — one approval is enough","ตั้ง Developer เป็น CEO — อนุมัติคนเดียวพอ")}">${L("Test mode","โหมดทดสอบ")}</span>`:""}<span style="flex:1"></span>${ok?chip("Approved","c-g"):act?chip(L("Waiting","รออนุมัติ"),"c-a"):""}</div>
     ${slots.map(x=>`<div class="ap-s"><span class="notr">${esc(x.lab)}</span>${x.g?`<span class="notr">${lv==="ceo"&&x.e&&APSIGNS[x.e]?`<img class="ap-sg" src="${APSIGNS[x.e]}" alt="">`:""}<b style="color:var(--g-tx)">✓</b> ${listed?"":esc(x.g.by)+" · "}<span class="small">${fds(x.g.date)}</span></span>`:`<span class="small" style="color:var(--mut)">${act?L("waiting","รอ"):"—"}</span>`}</div>`).join("")}
     ${act&&mayI?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${!done&&!ok?`<button class="btn pri sm" onclick="boqSign('${lv}',1)">✓ ${L("Approve","อนุมัติ")}</button>`:""}<button class="btn sm" style="color:var(--r-tx)" onclick="boqSign('${lv}',0)">↩ ${L("Reject","ตีกลับ")}</button>${lv==="gm"&&ok&&b.gmHold&&(b.gmLast===me||LEVEL==="Developer")?`<span style="flex:1"></span><button class="btn pri sm" style="background:#4CAF6A;border-color:#4CAF6A" onclick="boqSendCEO()">${L("Send to CEO for approval ›","ส่งให้ CEO อนุมัติ ›")}</button>`:""}${lv==="ceo"&&ok&&(b.apLast===me||LEVEL==="Developer")?`<span style="flex:1"></span><button class="btn pri sm" style="background:#4CAF6A;border-color:#4CAF6A" onclick="boqSendPU()">${L("Send to Purchase to issue documents ›","ส่งให้จัดซื้อออกเอกสาร ›")}</button>`:""}</div>`:""}</div>`; };
   return `<div class="g k2" style="margin-top:10px">${grp("gm",L("Final Cost approval","อนุมัติ Final Cost"),s===4,"boqGM")}${grp("ceo",L("CEO approval","CEO อนุมัติ"),s===5,"boqCEO")}</div>`; }
