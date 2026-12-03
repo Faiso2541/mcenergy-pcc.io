@@ -3688,27 +3688,32 @@ function myNotifs(){ if(!BOOTED&&CONFIG.LOGIN) return []; const me=curUser(), nm
   openExc().forEach(e=>{ const l=escLevel(e), p=P(e.p), mine=!!(nm&&normN(e.owner)===nm); if(l.t==="—") return;
     const toGM=l.t==="Owner + PM + GM", toPM=l.t!=="Owner", tag=gm&&toGM?"GM":toPM&&isPM(p)?"PM":mine?LL("Yours","ของคุณ"):""; if(!tag) return;
     const od=dn(RD())-dn(e.due);
-    out.push({ic:e.sev==="Critical"?"🔴":"⚠️",t:e.title,tag,w:(e.sev==="Critical"?0:1),
+    out.push({k:"x:"+e.id+":"+l.t+":"+e.sev,ic:e.sev==="Critical"?"🔴":"⚠️",t:e.title,tag,w:(e.sev==="Critical"?0:1),
       s:pname(e.p)+" · "+(e.owner||"—")+" · "+(od>0?LL("overdue "+od+" d","เลยกำหนด "+od+" วัน"):LL("due ","กำหนด ")+fds(e.due)),go:`AC_VIEW='required';go('actions')`}); });
   schedAlerts().forEach(({p,t,g})=>{ if(!(gm||isPM(p))) return;
-    out.push({ic:"📅",t:t.name,tag:gm?"GM":"PM",w:2,s:p.name+" · "+(String(g.blocker||"").trim()?LL("Issue: ","ปัญหา: ")+g.blocker:"Delay")+" · "+fds(g.date)+(g.by?" · "+g.by:""),go:`go('project/${p.id}/schedule')`}); });
+    out.push({k:"s:"+p.id+":"+(t.id||t.name)+":"+g.date,ic:"📅",t:t.name,tag:gm?"GM":"PM",w:2,s:p.name+" · "+(String(g.blocker||"").trim()?LL("Issue: ","ปัญหา: ")+g.blocker:"Delay")+" · "+fds(g.date)+(g.by?" · "+g.by:""),go:`go('project/${p.id}/schedule')`}); });
   const mye=normN(EMAIL), lim=dn(RD())-14; let seen={}; try{ seen=JSON.parse(localStorage.getItem("pcc-seen")||"{}"); }catch(e){}
   if(mye) Object.keys(BOQS).forEach(pid=>(BOQS[pid]||[]).forEach(b=>(b.cm||[]).forEach((c,ci)=>{ if(!c.men||!c.men.some(e=>normN(e)===mye)||dn(c.date)<lim) return; const key="m:"+b.id+":"+ci; if(seen[key]) return;
-    out.push({ic:"💬",t:String(c.by||"").replace(/\s*\(.*$/,"")+LL(" tagged you"," แท็กคุณ"),tag:"@",w:-2,s:b.title+" · "+pname(pid)+" — "+String(c.t).slice(0,80),go:`bellSeen('${key}');BQ={pid:'${pid}',id:'${b.id}'};go('project/${pid}/prpo')`}); })));
-  myApprovals().forEach(x=>{ const n=apNums(x.b); if(x.lv==="pu") return out.push({ic:"📄",t:LL("BOQ approved — issue the documents (PR / PO)","BOQ อนุมัติแล้ว — รอออกเอกสาร (PR / PO)"),tag:LL("Purchase","จัดซื้อ"),w:-3,
+    out.push({k:key,ic:"💬",t:String(c.by||"").replace(/\s*\(.*$/,"")+LL(" tagged you"," แท็กคุณ"),tag:"@",w:-2,s:b.title+" · "+pname(pid)+" — "+String(c.t).slice(0,80),go:`bellSeen('${key}');BQ={pid:'${pid}',id:'${b.id}'};go('project/${pid}/prpo')`}); })));
+  myApprovals().forEach(x=>{ const n=apNums(x.b); const ak="a:"+x.b.id+":"+x.lv+":"+(x.at||""); if(x.lv==="pu") return out.push({k:ak,ic:"📄",t:LL("BOQ approved — issue the documents (PR / PO)","BOQ อนุมัติแล้ว — รอออกเอกสาร (PR / PO)"),tag:LL("Purchase","จัดซื้อ"),w:-3,
     s:x.b.title+" · "+pname(x.pid)+" — PO Out "+(n.cost!=null?thb(n.cost):"—")+(x.by?" · "+LL("sent by ","ส่งโดย ")+x.by:""),go:`apOpen('${x.pid}','${x.b.id}')`});
-    out.push({ic:"📝",t:x.lv==="gm"?LL("Final Cost waiting for your approval","Final Cost รอคุณอนุมัติ"):LL("Final Cost waiting for CEO approval","Final Cost รอ CEO อนุมัติ (คุณ)"),tag:LL("Approve","อนุมัติ"),w:-3,
+    out.push({k:ak,ic:"📝",t:x.lv==="gm"?LL("Final Cost waiting for your approval","Final Cost รอคุณอนุมัติ"):LL("Final Cost waiting for CEO approval","Final Cost รอ CEO อนุมัติ (คุณ)"),tag:LL("Approve","อนุมัติ"),w:-3,
     s:x.b.title+" · "+pname(x.pid)+" — PO Out "+(n.cost!=null?thb(n.cost):"—")+" · "+LL("profit ","กำไร ")+n.pc+(x.by?" · "+LL("sent by ","ส่งโดย ")+x.by:""),go:`apOpen('${x.pid}','${x.b.id}')`}); });
-  if(LEVEL==="Developer") (SET.users||[]).filter(u=>u.level==="Pending"&&!u.denied).forEach(u=>out.push({ic:"👤",t:LL("New user waiting: ","ผู้ใช้ใหม่รออนุมัติ: ")+u.name,tag:"Dev",w:-1,s:u.email||"",go:`SETTAB='perms';AR_SEL='${u.id}';go('settings')`}));
+  if(LEVEL==="Developer") (SET.users||[]).filter(u=>u.level==="Pending"&&!u.denied).forEach(u=>out.push({k:"u:"+u.id,ic:"👤",t:LL("New user waiting: ","ผู้ใช้ใหม่รออนุมัติ: ")+u.name,tag:"Dev",w:-1,s:u.email||"",go:`SETTAB='perms';AR_SEL='${u.id}';go('settings')`}));
   return out.sort((a,b)=>a.w-b.w); }
 function bellSeen(k){ try{ const o=JSON.parse(localStorage.getItem("pcc-seen")||"{}"); o[k]=1; localStorage.setItem("pcc-seen",JSON.stringify(o)); }catch(e){} }
-function bellPaint(){ const i=document.querySelector(".bell i"); if(!i) return; const n=myNotifs().length; i.hidden=!n; i.textContent=n>9?"9+":String(n||"");
+/* read state: opening the bell marks what it shows as read; the badge counts only unread items */
+const bellRK = () => "pcc-bread:"+normN(EMAIL||USER||"");
+function bellRead(){ try{ return JSON.parse(localStorage.getItem(bellRK())||"{}"); }catch(e){ return {}; } }
+function bellMark(L){ const o=bellRead(), keep={}; L.forEach(x=>{ if(x.k) keep[x.k]=1; }); try{ localStorage.setItem(bellRK(),JSON.stringify(keep)); }catch(e){} }
+function bellPaint(){ const i=document.querySelector(".bell i"); if(!i) return; const r=bellRead(), n=myNotifs().filter(x=>!x.k||!r[x.k]).length; i.hidden=!n; i.textContent=n>9?"9+":String(n||"");
   const P_=document.getElementById("bellP"); if(P_) bellFill(P_); }
 function bellFill(el){ const L=myNotifs();
   el.innerHTML=`<div class="bh">${LL("Notifications","การแจ้งเตือน")} <span class="small" style="margin-left:6px">${L.length}</span><a href="#actions" onclick="bellClose()">${LL("Action Center","ศูนย์ติดตามงาน")} →</a></div>`+
    (L.length?L.map((x,k)=>`<div class="bi" data-k="${k}"><span class="ic">${x.ic}</span><div style="min-width:0;flex:1"><b><span class="notr">${esc(x.t)}</span><span class="tg2">${esc(x.tag)}</span></b><div class="small notr">${esc(x.s)}</div></div></div>`).join("")
      :`<div class="empty" style="padding:22px 10px">${LL("Nothing needs your attention","ไม่มีเรื่องที่ต้องดำเนินการ")}</div>`);
-  el.querySelectorAll(".bi").forEach(b=>b.onclick=()=>{ const x=L[+b.dataset.k]; bellClose(); if(x) (new Function(x.go))(); }); }
+  el.querySelectorAll(".bi").forEach(b=>b.onclick=()=>{ const x=L[+b.dataset.k]; bellClose(); if(x) (new Function(x.go))(); });
+  bellMark(L); const i=document.querySelector(".bell i"); if(i){ i.hidden=true; i.textContent=""; } }
 function bellToggle(ev){ ev&&ev.stopPropagation(); let el=document.getElementById("bellP"); if(el){ bellClose(); return; }
   el=document.createElement("div"); el.id="bellP"; el.setAttribute("role","dialog"); el.setAttribute("aria-label","Notifications"); el.onclick=e=>e.stopPropagation(); document.body.appendChild(el); bellFill(el);
   setTimeout(()=>document.addEventListener("click",bellClose,{once:true}),0); }
