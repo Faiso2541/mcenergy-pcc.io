@@ -780,6 +780,7 @@ const PERMS=[["fin","View contract value, cost and margin","ดูมูลค�
  ["boqSecret","Purchase order: 🔒 secret chat (from step 6)","ใบสั่งซื้อ: 🔒 แชตลับ (ตั้งแต่ขั้นที่ 6)",["CEO"]],
  ["po","Procurement: PO buckets, PR/PO, issue PO","จัดซื้อ: กลุ่มงบ, PR/PO, ออก PO",["Admin","GM","PM","Procurement"]],
  ["sched","Schedule (plan) and master files","แผนงานและไฟล์แผนหลัก",["Admin","GM","PM"]],
+ ["schedEdit","Edit the plan in the table (Scheduled plan)","แก้ไขแผนงาน (Scheduled plan)",["Admin","GM","PM"]],
  ["wbs","WBS and weights","WBS และน้ำหนักงาน",["Admin","GM","PM"]],
  ["daily","Submit daily report","ส่งรายงานประจำวัน",["Admin","GM","PM","Engineer"]],
  ["verify","Verify daily report / close issues","ยืนยันรายงานประจำวัน / ปิดเรื่อง",["Admin","GM","PM"]],
@@ -1759,7 +1760,7 @@ function schedTone(t){ const dur=+t.dur||0; if((+t.pct||0)>=100) return {k:"done
 function schedSpans(){ const out=[]; Object.keys(SCHED).forEach(pid=>{ if(!P(pid)) return; schedRows(pid).forEach(t=>{ if(t.lvl===1&&t.dur>1) out.push({p:pid,s:t.start,e:t.finish,t:t.name,risk:schedLate(t)}); }); }); return out; }
 function vScheduleBody(p){
   const pid=p.id, R=schedRows(pid), ed=can("sched");
-  const tools=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri sm" ${dis("sched")} onclick="schedForm('${pid}')">+ Add task</button><button class="btn sm" ${dis("sched")} onclick="document.getElementById('impFile').click()">📥 Import PDF / MS Project</button><input type="file" id="impFile" hidden accept=".pdf,.xml,.csv,.mpp" onchange="schedImportFile('${pid}',this)"><button class="btn sm" ${dis("sched")} onclick="schedPaste('${pid}')">📋 Paste from Excel</button>${R.length?`<button class="btn sm" onclick="schedCSV('${pid}')">Export CSV</button>`:""}${R.length&&ed?(SC.edit[pid]?`<button class="btn sm se-on" onclick="schedEdit('${pid}',0)">✓ ${LL("Done editing","เสร็จสิ้นการแก้ไข")}</button><button class="btn sm" onclick="schedEdit('${pid}',-1)">↺ ${LL("Cancel changes","ยกเลิกการแก้ไข")}</button>`:`<button class="btn sm" onclick="schedEdit('${pid}',1)">✎ ${LL("Edit plan (Scheduled plan)","แก้ไขแผนงาน (Scheduled plan)")}</button>`):""}</div>${SC.edit[pid]?`<div class="se-bar">✎ ${LL("Editing the plan — change name, duration, start or finish in the table. Start moves the finish (duration kept); duration or finish changes the length. Summary rows follow their sub-tasks.","กำลังแก้ไขแผนงาน — แก้ชื่องาน ระยะ เริ่มงาน หรือเสร็จ ได้ในตาราง · เปลี่ยนวันเริ่ม = เลื่อนทั้งงาน (ระยะเท่าเดิม) · เปลี่ยนระยะหรือวันเสร็จ = ยืด/หดงาน · แถวสรุปคำนวณจากงานย่อย")}</div>`:""}`;
+  const tools=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri sm" ${dis("sched")} onclick="schedForm('${pid}')">+ Add task</button><button class="btn sm" ${dis("sched")} onclick="document.getElementById('impFile').click()">📥 Import PDF / MS Project</button><input type="file" id="impFile" hidden accept=".pdf,.xml,.csv,.mpp" onchange="schedImportFile('${pid}',this)"><button class="btn sm" ${dis("sched")} onclick="schedPaste('${pid}')">📋 Paste from Excel</button>${R.length?`<button class="btn sm" onclick="schedCSV('${pid}')">Export CSV</button>`:""}${R.length&&can("schedEdit")?(SC.edit[pid]?`<button class="btn sm se-on" onclick="schedEdit('${pid}',0)">✓ ${LL("Done editing","เสร็จสิ้นการแก้ไข")}</button><button class="btn sm" onclick="schedEdit('${pid}',-1)">↺ ${LL("Cancel changes","ยกเลิกการแก้ไข")}</button>`:`<button class="btn sm" onclick="schedEdit('${pid}',1)">✎ ${LL("Edit plan (Scheduled plan)","แก้ไขแผนงาน (Scheduled plan)")}</button>`):""}</div>${SC.edit[pid]&&can("schedEdit")?`<div class="se-bar">✎ ${LL("Editing the plan — change name, duration, start or finish in the table. Start moves the finish (duration kept); duration or finish changes the length. Summary rows follow their sub-tasks.","กำลังแก้ไขแผนงาน — แก้ชื่องาน ระยะ เริ่มงาน หรือเสร็จ ได้ในตาราง · เปลี่ยนวันเริ่ม = เลื่อนทั้งงาน (ระยะเท่าเดิม) · เปลี่ยนระยะหรือวันเสร็จ = ยืด/หดงาน · แถวสรุปคำนวณจากงานย่อย")}</div>`:""}`;
   if(!R.length) return `<div class="card"><div class="ch"><div><h3>Project scheduled plan</h3></div></div>${tools}<div class="empty">No schedule yet — import a PDF or MS Project file (.xml / .csv), add tasks, or paste rows from Excel</div></div>`;
   const c=schedCalc(pid), rd=dn(RD()), zt=R.find(t=>t.id===SC.zoom[pid]&&t.start), win=SC.win[pid], sel=R.find(t=>t.id===SC.sel[pid]);
   const p0=dn(R.reduce((m,t)=>t.start&&t.start<m?t.start:m,"9999-12-31")), p1=dn(R.reduce((m,t)=>t.finish&&t.finish>m?t.finish:m,"0000-01-01"));
@@ -1772,7 +1773,7 @@ function vScheduleBody(p){
   const vis=[]; let hide=99; R.forEach(t=>{ if(t.lvl>hide) return; hide=99; vis.push(t); if(t.sum&&SC.col[t.id]) hide=t.lvl; });
   const kids=t=>{ let n=0; for(let j=t.i+1;j<R.length&&R[j].lvl>t.lvl;j++) n++; return n; };
   const lateN=R.filter(schedLate).length;
-  const SE=!!SC.edit[pid]&&ed;
+  const SE=!!SC.edit[pid]&&can("schedEdit");
   const rows=vis.map(t=>{ const late=schedLate(t), tn=schedTone(t), a=Math.max(r0,dn(t.start||"9999-12-31")), b=Math.min(r1,dn(t.finish||"0000-01-01")), w=(b-a+1)/span*100;
     const bar=b>=a?(t.sum?`<span class="gb sum" style="left:${pos(a)}%;width:${w}%"></span>`:`<span class="gb t-${tn.k}" style="left:${pos(a)}%;width:${w}%" title="${esc(t.name+" · "+fd(t.start)+" – "+fd(t.finish)+" · "+Math.round(+t.pct||0)+"%"+(tn.d?" · "+LL("day ","วันที่ ")+tn.d+"/"+tn.dur:""))}"><i style="width:${Math.min(100,+t.pct||0)}%"></i></span>`):"";
     if(SE) return `<tr class="${t.sum?"gsum":""} se-row"><td class="mono small">${t.num}</td>
@@ -1830,12 +1831,12 @@ async function schedApply(pid){ const p=P(pid), c=schedCalc(pid); if(!p||!c) ret
 /* index just after the last sub-task of row i (where new children of i are inserted) */
 function schedEnd(L,i){ let j=i+1; while(j<L.length&&L[j].lvl>L[i].lvl) j++; return j; }
 /* ✎ edit the plan in the table: on = keep a copy to undo; -1 = put the copy back */
-function schedEdit(pid,on){ if(!can("sched")) return toast("No permission");
+function schedEdit(pid,on){ if(!can("schedEdit")) return toast("No permission");
   if(on===1){ SC.snap[pid]=JSON.stringify(SCHED[pid]||[]); SC.edit[pid]=true; SC.sel[pid]=null; }
   else if(on===-1){ if(SC.snap[pid]!=null) SCHED[pid]=JSON.parse(SC.snap[pid]); SC.edit[pid]=false; delete SC.snap[pid]; toast(LL("Changes cancelled","ยกเลิกการแก้ไขแล้ว")); }
   else { SC.edit[pid]=false; delete SC.snap[pid]; toast(LL("Plan saved","บันทึกแผนงานแล้ว")); }
   render(); }
-function schedCell(pid,i,f,v){ const L=SCHED[pid]; if(!L||!L[i]||!can("sched")) return; const t=L[i];
+function schedCell(pid,i,f,v){ const L=SCHED[pid]; if(!L||!L[i]||!can("schedEdit")) return; const t=L[i];
   const dur=()=>t.start&&t.finish?dn(t.finish)-dn(t.start)+1:1;
   if(f==="name"){ v=String(v||"").trim(); if(!v) return render(); t.name=v.slice(0,300); }
   else if(f==="start"){ if(!v) return render(); const d=dur(); t.start=v; t.finish=isoOf(dn(v)+d-1); }
@@ -2140,7 +2141,7 @@ function backupPwForm(){ if(LEVEL!=="Developer") return;
 let AR_SEL=null;
 const AR_COL={Developer:"#3B3F8F",Admin:"#1550E6",CEO:"#7C3AED",GM:"#0E7490",PM:"#C2410C",Engineer:"#0F766E",Procurement:"#B45309",Viewer:"#64748B",Pending:"#A0A8B5"};
 const PGROUPS=[["Money","การเงิน",["fin"]],["Projects","โครงการ",["project","kick","gate","eot"]],["Documents","เอกสาร",["doc","docApprove"]],
-  ["Purchase orders & procurement","ใบสั่งซื้อและจัดซื้อ",["boqPE","boqPU","boqGM","boqCEO","boqSecret","po"]],["Schedule & reports","แผนงานและรายงาน",["sched","wbs","daily","verify","task"]],["System","ระบบ",["access","settings"]]];
+  ["Purchase orders & procurement","ใบสั่งซื้อและจัดซื้อ",["boqPE","boqPU","boqGM","boqCEO","boqSecret","po"]],["Schedule & reports","แผนงานและรายงาน",["sched","schedEdit","wbs","daily","verify","task"]],["System","ระบบ",["access","settings"]]];
 const lvName = l => LANG==="th"?({Engineer:"วิศวกร",Procurement:"จัดซื้อ",Pending:"รออนุมัติ"}[l]||l):(l==="Pending"?"Waiting for approval":l);
 const uHas = (u,k) => u.level==="Developer"||(u.ov&&k in u.ov?!!u.ov[k]:permOf(k).includes(u.level));
 const arIni = n => String(n||"?").trim().split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase();
