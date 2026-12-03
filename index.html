@@ -2682,7 +2682,7 @@ const boqApl = b => { const c=apList(); return b.apl?{gm:b.apl.gm||[],ceo:b.apl.
 const apHas = (list,e) => list.some(x=>normN(x.email||"")===e);
 const apDone = (b,lv) => { const L=boqApl(b)[lv], a=boqAp(b)[lv]; return L.length>=(lv==="ceo"?2:1)?L.every(e=>apHas(a,e)):a.length>=AP_NEED; };
 const apNeed = (b,lv) => { const L=boqApl(b)[lv]; return L.length>=(lv==="ceo"?2:1)?L.length:AP_NEED; };
-const apName = e => { const u=(SET.users||[]).find(x=>normN(x.email)===normN(e)); return u&&u.name?u.name:e; };
+const apName = e => { const u=(SET.users||[]).find(x=>normN(x.email)===normN(e)); return u&&u.name?u.name:normN(e)===normN(EMAIL)&&USER?USER:e; };
 const boqStage = b => b.step<4?b.step:b.step===4?(apDone(b,"gm")&&!b.gmHold?5:4):6;
 const approvers = () => { const a=String(SET.approvers||"").split(",").map(s=>s.trim()).filter(Boolean).slice(0,4); return a.length?a:["Approver"]; };
 /* BOQ money: line = qty × unit price − line discount (amount or %) · special discount (amount or %) · VAT 7% separate (ex) or included (in) */
@@ -3226,8 +3226,10 @@ function bxPay(b,ro){ const L=(en,th)=>LANG==="th"?th:en; return `<div class="bq
   <div class="bqr"><span class="bql">${L("Payment terms","เงื่อนไขการชำระ")}</span><textarea class="notr" rows="2" ${ro} oninput="boqF('terms',this.value)">${esc(b.terms||"")}</textarea></div>
   <div class="bqr"><span class="bql">${L("Remarks","หมายเหตุ")}</span><textarea class="notr" rows="2" ${ro} oninput="boqF('remark',this.value)">${esc(b.remark||"")}</textarea></div></div>`; }
 function apSettings(){ const ed=can("settings"), L=(en,th)=>LANG==="th"?th:en, A=apList(), U=(SET.users||[]).filter(u=>u.email&&u.level!=="Pending"&&!u.denied);
-  const opt=(list,cur)=>list.map(u=>`<option value="${esc(normN(u.email))}" ${normN(u.email)===cur?"selected":""}>${esc(u.name||u.email)} · ${esc(u.email)}</option>`).join("");
-  const free=U.filter(u=>!A.gm.includes(normN(u.email))), ceos=U.filter(u=>u.level==="CEO");
+  const opt=(list,cur)=>list.map(u=>`<option value="${esc(normN(u.email))}" ${normN(u.email)===cur?"selected":""}>${esc(u.name||u.email)} · ${esc(u.email)}${u.level==="Developer"?" · Developer ("+L("test","ทดสอบ")+")":""}</option>`).join("");
+  const free=U.filter(u=>!A.gm.includes(normN(u.email)));
+  /* Developer accounts can be chosen as CEO too, to test the approval flow */
+  const ceos=U.filter(u=>u.level==="CEO"||u.level==="Developer"); if(LEVEL==="Developer"&&EMAIL&&!ceos.some(u=>normN(u.email)===normN(EMAIL))) ceos.push({email:EMAIL,name:USER||EMAIL,level:"Developer"});
   const who=e=>{ const u=U.find(x=>normN(x.email)===e); return `<span class="av${phCls(e)}" style="width:26px;height:26px;font-size:10px">${esc(String(u&&u.name||e).split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase())}</span><span style="min-width:0"><b class="notr">${esc(u&&u.name||e)}</b><div class="small notr">${esc(e)}${u?" · "+esc(u.level):""}</div></span>`; };
   return `<div class="card"><h3>${L("BOQ approval rights","สิทธิ์การอนุมัติ BOQ")}</h3>
    <div class="aps"><div class="aps-h"><b>1</b> ${L("Final Cost approval","อนุมัติ Final Cost")}</div>
