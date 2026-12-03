@@ -3277,7 +3277,7 @@ function boqModal(){ const b=boqOf(); if(!b){ BQ=null; return ""; }
     </div>
    </div>`}
    ${s>=3?`<div class="card" style="margin-top:12px;background:var(--gray-bg)"><h3 style="font-size:14px">Final Cost</h3>
-     ${s===3||b.fc?`<div class="fc-two"><div class="fc-l">${fcSection(b,s,mine)}</div>${fcSide(b)}</div>`:(s===3?`<div class="f2" style="margin-top:8px"><label class="f">${L("Final Cost (THB) — default = grand total","Final Cost (บาท) — ค่าเริ่มต้น = จำนวนเงินรวมทั้งสิ้น")}<input id="bq-ft" type="number" step="any" class="mono" value="${b.final?b.final.total:tot}" ${mine?"":"readonly"}></label><label class="f">Note<input id="bq-fn" class="notr" value="${esc(b.final?b.final.note:"")}" ${mine?"":"readonly"}></label></div>`
+     ${s===3||b.fc?(s===3?`<div class="fc-two"><div class="fc-l">${fcSection(b,s,mine)}</div>${fcSide(b)}</div>`:fcSection(b,s,mine)):(s===3?`<div class="f2" style="margin-top:8px"><label class="f">${L("Final Cost (THB) — default = grand total","Final Cost (บาท) — ค่าเริ่มต้น = จำนวนเงินรวมทั้งสิ้น")}<input id="bq-ft" type="number" step="any" class="mono" value="${b.final?b.final.total:tot}" ${mine?"":"readonly"}></label><label class="f">Note<input id="bq-fn" class="notr" value="${esc(b.final?b.final.note:"")}" ${mine?"":"readonly"}></label></div>`
       :`<p style="margin:6px 0"><b class="mono" style="font-size:20px">THB ${thb(b.final.total)}</b>${b.final.note?` · <span class="notr">${esc(b.final.note)}</span>`:""}</p>`)}
      ${s>=4?apBlock(b,s):""}</div>`:""}
 
