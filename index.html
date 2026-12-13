@@ -2736,8 +2736,8 @@ function bxDif(b){ const bm=b.man||{}, m=boqMan(b), L=(en,th)=>LANG==="th"?th:en
 /* profit % of Final Cost (PO) against Sale BOQ: green ▲ / red ▼, in points */
 function bxPcChip(b){ const bm=b.man||{}, m=boqMan(b), n=v=>v==null||v===""?null:+v, ss=n(bm.ssell), sc=n(bm.scost), fs=n(m.sell), fc=n(m.cost);
   if(ss==null||sc==null||!ss||fs==null||fc==null||!fs) return ""; const d=(fs-fc)/fs*100-(ss-sc)/ss*100, L=(en,th)=>LANG==="th"?th:en;
-  if(Math.abs(d)<0.05) return `<i class="kc eq">± 0 ${L("pt","จุด")}</i>`;
-  return `<i class="kc ${d>0?"up":"dn"}" title="${L("Against Sale BOQ","เทียบ Sale BOQ")} ${((ss-sc)/ss*100).toFixed(1)}%">${d>0?"▲":"▼"} ${Math.abs(d).toFixed(1)} ${L("pt","จุด")}</i>`; }
+  if(Math.abs(d)<0.05) return `<i class="kc eq">± 0%</i>`;
+  return `<i class="kc ${d>0?"up":"dn"}" title="${L("Against Sale BOQ","เทียบ Sale BOQ")} ${((ss-sc)/ss*100).toFixed(1)}%">${d>0?"▲":"▼"} ${Math.abs(d).toFixed(1)}%</i>`; }
 function bxKpUpd(b){ const kd=document.getElementById("kp-dif"); if(kd) kd.innerHTML=bxPcChip(b); const bm=b.man||{}, ss=bm.ssell!=null?+bm.ssell:null, sc=bm.scost!=null?+bm.scost:null, spr=ss!=null&&sc!=null?ss-sc:null, sa=document.getElementById("sp-pr"), sb=document.getElementById("sp-pc");
   if(sa){ sa.textContent=spr!=null?thb(spr):"—"; sa.style.color=spr!=null&&spr<0?"var(--r-tx)":""; } if(sb){ sb.textContent=spr!=null&&ss?(spr/ss*100).toFixed(1)+"%":"—"; sb.style.color=spr!=null&&spr<0?"var(--r-tx)":""; }
   const m=boqMan(b), pr=m.sell!=null&&m.cost!=null?m.sell-m.cost:null, a=document.getElementById("kp-pr"), c=document.getElementById("kp-pc");
