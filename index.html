@@ -52,7 +52,7 @@ main{flex:1;min-width:0}
 .top{height:56px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 24px;position:sticky;top:0;z-index:10}
 .crumb{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .search{margin-left:auto;width:260px;border:1px solid var(--line);border-radius:8px;padding:7px 11px;background:#FAFBFC}
-.asof{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;white-space:nowrap}
+.devtag{background:#D93025;color:#fff;font-weight:700;font-size:12px;letter-spacing:.3px;border-radius:8px;padding:6px 10px;white-space:nowrap;box-shadow:0 0 0 3px rgba(217,48,37,.18)}.asof{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;white-space:nowrap}
 .ex{font-size:10.5px;font-weight:600;letter-spacing:.06em;background:var(--a-bg);color:var(--a-tx);padding:3px 7px;border-radius:5px;white-space:nowrap}
 .role{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff}
 .bell{position:relative;width:34px;height:34px;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center}
@@ -653,6 +653,7 @@ table.hm tr.sel td.hmn{font-weight:700}
     <header class="top">
       <span class="crumb" id="crumb"></span>
       <input class="search" id="search" placeholder="Search project, document, PO…" aria-label="Search">
+      <span class="devtag" id="devtag" hidden>Developer Test</span>
       <span class="asof" id="asof"></span>
       <div class="seg lang" role="group" aria-label="Language"><button id="lang-en" onclick="setLang('en')">EN</button><button id="lang-th" onclick="setLang('th')">TH</button></div>
       <button class="bell" aria-label="Notifications" title="Notifications" onclick="bellToggle(event)"><span aria-hidden="true">🔔</span><i hidden></i></button>
@@ -3118,7 +3119,7 @@ function fcSection(b,s,mine){ const ed=(s===3&&mine&&can("boqPU"))||(boqEA(b)&&(
   gmOk=b.step>4||(b.step===4&&apDone(b,"gm")&&!b.gmHold), edPO=!!b.fc&&!b.cancel&&(((gmOk||b.step===3)&&(can("boqPU")||can("po")||boqEA(b)))||devAll()), /* temporarily also open in step 4 (Final Cost) */ F=ed?fcOf(b):(b.fc||{lines:[],poIn:null}), C=fcCalc(F), L=(en,th)=>LANG==="th"?th:en, pn=pname(BQ.pid);
   const pdfB=`<button class="btn sm" onclick="fcPdf()">📄 ${L("Save as PDF","บันทึกเป็น PDF")}</button>`;
   const cell=(i,k,num)=>`<input id="fc-${k[0]}-${i}" class="notr${num?" mono":""}" ${num?'inputmode="decimal" style="text-align:right" onblur="numFmt(this)"':""} value="${esc(F.lines[i][k]==null?"":num?thb(+F.lines[i][k]):F.lines[i][k])}" oninput="${num?"numLive(this);":""}fcSet(${i},'${k}',this.value)">`;
-  return `<div class="fc"><table><thead><tr><th colspan="${ed?7:6}" class="fc-t notr">Final Cost - ${esc(String(pn).trim())}</th></tr><tr><th style="width:36px">#</th><th>Vendor</th><th>${L("Item","สินค้า")}</th><th class="num" style="width:140px">COST</th><th style="width:175px">PO No.</th><th style="width:105px">Lead time</th>${ed?'<th style="width:44px"></th>':""}</tr></thead><tbody>
+  return `<div class="fc"><table><thead><tr><th colspan="${ed?7:6}" class="fc-t notr">Final Cost - ${esc(String(pn).trim())}</th></tr><tr><th style="width:36px">#</th><th>Vendor</th><th>${L("Item","สินค้า")}</th><th style="width:140px;text-align:center">COST</th><th style="width:175px">PO No.</th><th style="width:105px">Lead time</th>${ed?'<th style="width:44px"></th>':""}</tr></thead><tbody>
    ${F.lines.map((x,i)=>`<tr><td class="mono small">${i+1}</td>${ed?`<td>${cell(i,"vendor")}</td><td>${cell(i,"item")}</td><td>${cell(i,"cost",1)}</td>${edPO?`<td>${cell(i,"po")}</td><td>${cell(i,"lead")}</td>`:`<td class="notr mono">${esc(x.po||"")}</td><td class="notr">${esc(x.lead||"")}</td>`}<td><button class="btn sm" aria-label="Delete row" onclick="fcDel(${i})">🗑</button></td>`
      :`<td class="notr">${esc(x.vendor)}</td><td class="notr">${esc(x.item)}</td><td class="num mono">฿ ${thb(+x.cost||0)}</td>${edPO?`<td>${cell(i,"po")}</td><td>${cell(i,"lead")}</td>`:`<td class="notr mono">${esc(x.po||"")}</td><td class="notr">${esc(x.lead||"")}</td>`}`}</tr>`).join("")||`<tr><td colspan="6" class="empty">${L("No lines","ยังไม่มีรายการ")}</td></tr>`}
    <tr class="fc-out"><td></td><td colspan="2"><b>PO Out</b></td><td class="num mono"><b id="fc-out">${thb(C.out)}</b></td><td colspan="2"></td>${ed?"<td></td>":""}</tr>
@@ -3818,7 +3819,7 @@ function render0(){ syncLevel(); SCM={};
   renderNav(navKey);
   const label=r==="project"&&P(parts[1])?`Projects / ${P(parts[1]).name} / ${(PTABS.find(t=>t[0]===(parts[2]||"overview"))||["",""])[1]}`:(navKey==="pipeline"?"CRM"+(parts[1]!=null&&CRM[+parts[1]]?" / "+CRM[+parts[1]][0]:""):(NAV.find(n=>n[0]===navKey)||["","Dashboard"])[1]);
   document.getElementById("crumb").textContent=label;
-  document.getElementById("asof").innerHTML=`As of <b>${fd(RD())}</b>`;
+  document.getElementById("asof").innerHTML=`As of <b>${fd(RD())}</b>`; { const t=document.getElementById("devtag"); if(t) t.hidden=!devAll(); }
   renderShell();
   translate(document.body);
   applyScale();
