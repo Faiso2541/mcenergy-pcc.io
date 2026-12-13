@@ -802,6 +802,8 @@ const isDevEmail = e => CONFIG.DEV_EMAILS.map(normN).includes(normN(e));
 /* test mode (Settings › Purchase order / BOQ, Developer only): a Developer listed as approver/CEO approves alone, and may approve both steps */
 const devTest = () => SET.devTest!==false;
 const apDev = e => devTest()&&isDevEmail(e);
+/* test mode: the Developer signed in can do everything — step locks do not apply */
+const devAll = () => devTest()&&(LEVEL==="Developer"||isDevEmail(EMAIL));
 const curUser = () => { if(CONFIG.LOGIN){ const e=normN(EMAIL); if(!e) return null; const u=(SET.users||[]).find(x=>normN(x.email)===e);
     return isDevEmail(e)?Object.assign({},u||{id:"dev",name:USER,email:EMAIL},{level:"Developer",ov:{}}):u||null; }
   return normN(USER)?(SET.users||[]).find(u=>normN(u.name)===normN(USER)):null; };
@@ -3066,7 +3068,7 @@ function bxBody(b,pid,s,mine){ const k="boq:"+pid+":"+b.id, a=bxFile(b), x=a&&XL
   const kin=(k,v)=>kEd?`<input class="bx-kin mono notr" inputmode="decimal" placeholder="0.00" value="${v!=null?thb(v):""}" oninput="numLive(this);bxMan('${k}',this.value)" onblur="numFmt(this)">`:`<b>${v!=null?thb(v):"—"}</b>`;
   /* Sale BOQ — the price and cost when Sales sold the job (typed), profit worked out the same way as the PO row below */
   const ss=bm.ssell!=null?+bm.ssell:null, sc=bm.scost!=null?+bm.scost:null, spr=ss!=null&&sc!=null?ss-sc:null, sneg=spr!=null&&spr<0?' style="color:var(--r-tx)"':"";
-  const sEd=s===0&&can("boqPE")&&!b.cancel, skin=(k,v)=>sEd?`<input class="bx-kin mono notr" inputmode="decimal" placeholder="0.00" value="${v!=null?thb(v):""}" oninput="numLive(this);bxMan('${k}',this.value)" onblur="numFmt(this)">`:`<b>${v!=null?thb(v):"—"}</b>`;
+  const sEd=!b.cancel&&((s===0&&can("boqPE"))||devAll()), skin=(k,v)=>sEd?`<input class="bx-kin mono notr" inputmode="decimal" placeholder="0.00" value="${v!=null?thb(v):""}" oninput="numLive(this);bxMan('${k}',this.value)" onblur="numFmt(this)">`:`<b>${v!=null?thb(v):"—"}</b>`;
   const sale=`<div class="bx-kh"><i class="bx-dot"></i>Sale BOQ${sEd?"":" 🔒"}</div><div class="bx-sale2${sEd?" ed":""}"><div><span>${L("Selling price","ราคาขาย")}</span>${skin("ssell",ss)}</div><div><span>${L("Cost","ต้นทุน")}</span>${skin("scost",sc)}</div>
      <div class="sg"><span>${L("Profit","กำไร")}</span><b id="sp-pr"${sneg}>${spr!=null?thb(spr):"—"}</b></div><div class="sg"><span>${L("Profit %","กำไร %")}</span><b id="sp-pc"${sneg}>${spr!=null&&ss?(spr/ss*100).toFixed(1)+"%":"—"}</b></div></div><div class="bx-kh">Final Cost (PO)</div>`;
   const kp=sale+`<div class="bx-kp"><div${kEd?' class="ed"':""}><span>${L("Selling price (PO In)","ราคาขาย (PO In)")}${kEd?' <i style="color:var(--r-tx);font-style:normal">*</i>':""}</span>${kin("sell",mm.sell)}</div><div${kEd?' class="ed"':""}><span>${L("Cost (PO Out)","ต้นทุน (PO Out)")}${kEd?' <i style="color:var(--r-tx);font-style:normal">*</i>':""}</span>${kin("cost",mm.cost)}</div>
@@ -3113,7 +3115,7 @@ function fcSide(b){ const a=bxFile(b), x=a&&XLC[a.id], L=(en,th)=>LANG==="th"?th
   return `<div class="fc-side"><div class="small" style="margin-bottom:4px">📊 BOQ · <span class="notr">${esc(a.name)}</span> · ${L("for comparison","เปิดดูเทียบ")}</div>${!x||x.st==="loading"?`<div class="bx-wait">${L("Opening the Excel file…","กำลังเปิดไฟล์ Excel…")}</div>`:x.st==="err"?`<div class="bx-wait">${L("Could not read this file in the browser","อ่านไฟล์นี้ในเบราว์เซอร์ไม่ได้")}</div>`:bxGrid(b,a,x,false)}</div>`; }
 function fcSection(b,s,mine){ const ed=(s===3&&mine&&can("boqPU"))||(boqEA(b)&&(s===3||!!b.fc)),
   /* PO no. / Lead time: filled in only after the Final Cost approval (GM) — by Purchase / PO issuers */
-  gmOk=b.step>4||(b.step===4&&apDone(b,"gm")&&!b.gmHold), edPO=!!b.fc&&gmOk&&!b.cancel&&(can("boqPU")||can("po")||boqEA(b)), F=ed?fcOf(b):(b.fc||{lines:[],poIn:null}), C=fcCalc(F), L=(en,th)=>LANG==="th"?th:en, pn=pname(BQ.pid);
+  gmOk=b.step>4||(b.step===4&&apDone(b,"gm")&&!b.gmHold), edPO=!!b.fc&&!b.cancel&&(((gmOk||b.step===3)&&(can("boqPU")||can("po")||boqEA(b)))||devAll()), /* temporarily also open in step 4 (Final Cost) */ F=ed?fcOf(b):(b.fc||{lines:[],poIn:null}), C=fcCalc(F), L=(en,th)=>LANG==="th"?th:en, pn=pname(BQ.pid);
   const pdfB=`<button class="btn sm" onclick="fcPdf()">📄 ${L("Save as PDF","บันทึกเป็น PDF")}</button>`;
   const cell=(i,k,num)=>`<input id="fc-${k[0]}-${i}" class="notr${num?" mono":""}" ${num?'inputmode="decimal" style="text-align:right" onblur="numFmt(this)"':""} value="${esc(F.lines[i][k]==null?"":num?thb(+F.lines[i][k]):F.lines[i][k])}" oninput="${num?"numLive(this);":""}fcSet(${i},'${k}',this.value)">`;
   return `<div class="fc"><table><thead><tr><th colspan="${ed?7:6}" class="fc-t notr">Final Cost · ${esc(String(pn).trim())}</th></tr><tr><th style="width:36px">#</th><th>Vendor</th><th>${L("Item","สินค้า")}</th><th class="num" style="width:140px">COST</th><th style="width:175px">${L("PO No.","เลข PO")}</th><th style="width:105px">Lead time</th>${ed?'<th style="width:44px"></th>':""}</tr></thead><tbody>
