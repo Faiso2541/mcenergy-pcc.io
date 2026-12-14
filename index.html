@@ -1156,7 +1156,7 @@ function formModal(){ if(!FM) return "";
   return `<div class="mdl" onclick="closeForm()"><div class="mdlc" onclick="event.stopPropagation()" role="dialog" aria-label="${esc(FM.title)}">
    <div class="ch" style="margin-bottom:14px"><div><h3 style="font-size:19px">${esc(FM.title)}</h3>${FM.sub?`<div class="sub notr" style="margin:2px 0 0">${esc(FM.sub)}</div>`:""}</div><button class="btn sm r" aria-label="Close" onclick="closeForm()">✕</button></div>
    <div class="f2">${FM.fields.map(fld).join("")}</div>
-   <div style="display:flex;gap:8px;margin-top:18px">${FM.del?`<button class="btn" style="color:var(--r-tx)" onclick="formDel()">🗑 Delete</button>`:""}<span style="flex:1"></span><button class="btn${FM.cancelLabel?" notr":""}" onclick="${FM.onCancel?"formCancel()":"closeForm()"}">${FM.cancelLabel||"Cancel"}</button><button class="btn pri${FM.okLabel?" notr":""}" onclick="formSave()">${FM.okLabel||"Save"}</button></div>${FM.extra||""}</div></div>`; }
+   <div style="display:flex;gap:8px;margin-top:18px">${FM.del?`<button class="btn" style="color:var(--r-tx)" onclick="formDel()">🗑 Delete</button>`:""}${FM.leftBtn||""}<span style="flex:1"></span><button class="btn${FM.cancelLabel?" notr":""}" onclick="${FM.onCancel?"formCancel()":"closeForm()"}">${FM.cancelLabel||"Cancel"}</button><button class="btn pri${FM.okLabel?" notr":""}" onclick="formSave()">${FM.okLabel||"Save"}</button></div>${FM.extra||""}</div></div>`; }
 function formCancel(){ const f=FM&&FM.onCancel; FM=null; render(); if(f) f(); }
 function formVals(){ const r={}; FM.fields.forEach(([k,,t])=>{ const el=document.getElementById("fm-"+k); if(!el) return; if(t==="file"){ r[k]=[...(el.files||[])]; return; } let v=el.value.trim(); if(t==="number") v=v===""?null:+v; r[k]=v; }); return r; }
 async function formSave(){ const v=formVals();
@@ -2050,12 +2050,12 @@ function myTasksList(){
 }
 /* schedule daily updates that are Delay or have an issue / blocker: shown in Action Required until the next update is back on track or the task is 100% */
 function saRow({p,t,g}){ const r=schedRows(p.id).find(x=>x.id===t.id)||t, bl=String(g.blocker||"").trim();
-  return `<tr class="ck" onclick="SC.sel['${p.id}']='${t.id}';go('project/${p.id}/schedule');setTimeout(()=>schedLogForm('${p.id}','${t.id}','${g.date}'),80)">
+  return `<tr class="ck" onclick="schedLogForm('${p.id}','${t.id}','${g.date}',1)">
    <td><b class="notr">${esc(t.name)}</b> <span class="chip c-x nod">📅 ${LL("Schedule","แผนงาน")}</span><div class="small notr">${esc(p.name)}</div></td>
    <td class="small" style="max-width:220px">${g.status==="Delay"?chip("Delay","c-r")+" ":""}${bl?`<span class="notr">${LL("Issue: ","ปัญหา: ")}${esc(bl)}</span>`:""}<div class="small">${LL("Updated ","อัปเดต ")}${fds(g.date)} · ${Math.round(+(g.pct!=null?g.pct:t.pct)||0)}%</div></td>
    <td class="notr">${esc(String(g.by||"—").replace(/\s*\(.*$/,""))}</td><td class="mono">${r.finish?fds(r.finish):"—"}</td>
    <td>${chip("PM + GM","c-od")}</td><td class="small"><span class="notr">${esc(g.tomorrow||g.today||"")||"—"}</span></td>
-   <td onclick="event.stopPropagation()"><button class="btn sm" onclick="SC.sel['${p.id}']='${t.id}';go('project/${p.id}/schedule');setTimeout(()=>schedLogForm('${p.id}','${t.id}'),80)">${LL("Update","อัปเดต")}</button></td></tr>`; }
+   <td onclick="event.stopPropagation()"><button class="btn sm" onclick="schedLogForm('${p.id}','${t.id}','',1)">${LL("Update","อัปเดต")}</button></td></tr>`; }
 function vActions(forceTasks){
   const view=forceTasks?"tasks":AC_VIEW, my=MYTASKS.filter(t=>!t.done).length, SA=schedAlerts(1).sort((a,b)=>a.g.date<b.g.date?1:-1);
   return `<div class="page"><div class="ph"><div><h1>${forceTasks?"My Tasks":"Action Center"}</h1></div>
@@ -2620,19 +2620,20 @@ function attDrop(pid){ Object.keys(ATT).forEach(k=>{ if(k.split(":")[1]===pid){ 
 const LOG_ST = ["In progress","Complete","Delay"];
 const LOG_C = {"In progress":"c-b","Complete":"c-g","Delay":"c-r"};
 const canLog = () => can("daily")||can("sched");
-function schedLogForm(pid,tid,date){
+function schedLogForm(pid,tid,date,ac){
   const L=SCHED[pid]||[], t=L.find(x=>x.id===tid); if(!t) return;
   const row=schedRows(pid).find(x=>x.id===tid)||t, isSum=!!row.sum, d=date||RD();
   t.log=t.log||[];
   const e=t.log.find(x=>x.date===d)||{date:d,status:(+row.pct||0)>=100?"Complete":schedLate(row)?"Delay":"In progress",pct:Math.round(+row.pct||0),today:"",tomorrow:"",blocker:"",photos:""};
   const hist=t.log.slice().sort((a,b)=>a.date<b.date?1:-1);
-  const fields=[["date","Date","date",d,{req:1,on:`schedLogForm('${pid}','${tid}',this.value)`}],["status","Status","select",e.status,{opts:LOG_ST}]];
+  const fields=[["date","Date","date",d,{req:1,on:`schedLogForm('${pid}','${tid}',this.value${ac?",1":""})`}],["status","Status","select",e.status,{opts:LOG_ST}]];
   if(!isSum) fields.push(["pct","% complete","number",e.pct]);
   fields.push(["today","Today work","textarea",e.today,{ph:"[Work completed today]"}],["tomorrow","Tomorrow plan","textarea",e.tomorrow,{ph:"[Planned work for tomorrow]"}],
     ["blocker","Issue / blocker","text",e.blocker,{full:1,ph:"[None]"}],["photos","Site photos link (album / folder URL)","url",e.photos,{full:1,ph:"https://…"}]);
   const extra=`<h3 style="font-size:14px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)">Progress history</h3>
    <ul class="list">${hist.map(h=>`<li class="ck" onclick="schedLogForm('${pid}','${tid}','${h.date}')"><span class="mono small" style="width:56px;flex:none">${fds(h.date)}</span><span style="flex:1;min-width:0"><span class="notr">${esc(h.today||"—")}</span>${h.blocker?`<div class="small notr" style="color:var(--r-tx)">⚠ ${esc(h.blocker)}</div>`:""}<div class="small notr">${esc(h.by||"")}</div></span><span class="r" style="display:flex;gap:6px;align-items:center">${h.pct!=null?`<span class="mono small">${h.pct}%</span>`:""}${chip(h.status,LOG_C[h.status])}</span></li>`).join("")||`<li class="small">No updates yet</li>`}</ul>`;
   openForm({title:"Update daily progress",sub:t.name+" · "+fd(row.start)+" – "+fd(row.finish)+(row.dur?" · "+row.dur+" d":""),fields,extra,
+   leftBtn:ac?`<button class="btn" onclick="closeForm();SC.sel['${pid}']='${tid}';go('project/${pid}/schedule')">📅 ${LL("Go to Schedule plan","ไปที่แผนงาน")}</button>`:"",
    save:v=>{ if(!canLog()) return "Switch role to Engineer or PM to update";
      const n={date:v.date,status:v.status,today:v.today,tomorrow:v.tomorrow,blocker:v.blocker,photos:v.photos,by:who(),at:new Date().toISOString()};
      if(!isSum){ let pc=Math.max(0,Math.min(100,+v.pct||0)); if(v.status==="Complete") pc=100; n.pct=pc; }
