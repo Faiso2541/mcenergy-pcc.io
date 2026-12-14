@@ -797,6 +797,7 @@ const PERMS=[["fin","View contract value, cost and margin","ดูมูลค�
  ["task","Tasks and Action Center issues","งานและเรื่องในศูนย์ติดตามงาน",["Admin","CEO","GM","PM","Engineer","Procurement"]],
  ["access","View the Access rights page","ดูหน้าสิทธิ์การเข้าถึง",[]],
  ["userInfo","Users: view account info (Team list)","ผู้ใช้: ดูข้อมูลบัญชีผู้ใช้ (รายชื่อทีม)",[]],
+ ["devTest","Developer Test: try the app in test mode (do every step, no e-mails)","Developer Test: ทดลองใช้โหมดทดสอบ (ทำได้ทุกขั้นตอน ไม่ส่งอีเมล)",[]],
  ["settings","Edit Settings (company & PO, approvers, report, escalation, import backup)","แก้ไขหน้าตั้งค่า (บริษัท/PO, ผู้อนุมัติ, รายงาน, การยกระดับ, นำเข้าข้อมูล)",["Admin","GM"]]];
 const CAN={};
 const permOf = a => { const d=PERMS.find(x=>x[0]===a); const s=SET.perms&&SET.perms[a]; return Array.isArray(s)?s:(d?d[3]:[]); };
@@ -804,9 +805,12 @@ const normN = n => String(n||"").trim().toLowerCase().replace(/\s+/g," ");
 const isDevEmail = e => CONFIG.DEV_EMAILS.map(normN).includes(normN(e));
 /* test mode (Settings › Purchase order / BOQ, Developer only): a Developer listed as approver/CEO approves alone, and may approve both steps */
 const devTest = () => SET.devTest!==false;
-const apDev = e => devTest()&&isDevEmail(e);
+/* a Developer, or anyone given the "devTest" right, is a tester: in test mode they act as a Developer */
+const isTester = e => { if(isDevEmail(e)) return true; const u=(SET.users||[]).find(x=>normN(x.email)===normN(e)); if(!u||u.denied||u.level==="Pending") return false;
+  if(u.level==="Developer") return true; if(u.ov&&"devTest" in u.ov) return !!u.ov.devTest; return permOf("devTest").includes(u.level); };
+const apDev = e => devTest()&&isTester(e);
 /* test mode: the Developer signed in can do everything — step locks do not apply */
-const devAll = () => devTest()&&(LEVEL==="Developer"||isDevEmail(EMAIL));
+const devAll = () => devTest()&&(LEVEL==="Developer"||isTester(EMAIL));
 const curUser = () => { if(CONFIG.LOGIN){ const e=normN(EMAIL); if(!e) return null; const u=(SET.users||[]).find(x=>normN(x.email)===e);
     return isDevEmail(e)?Object.assign({},u||{id:"dev",name:USER,email:EMAIL},{level:"Developer",ov:{}}):u||null; }
   return normN(USER)?(SET.users||[]).find(u=>normN(u.name)===normN(USER)):null; };
@@ -2167,7 +2171,7 @@ function backupPwForm(){ if(LEVEL!=="Developer") return;
 let AR_SEL=null;
 const AR_COL={Developer:"#3B3F8F",Admin:"#1550E6",CEO:"#7C3AED",GM:"#0E7490",PM:"#C2410C",Engineer:"#0F766E",Procurement:"#B45309",Viewer:"#64748B",Pending:"#A0A8B5"};
 const PGROUPS=[["Money","การเงิน",["fin"]],["Projects","โครงการ",["project","kick","gate","eot"]],["Documents","เอกสาร",["doc","docApprove"]],
-  ["Purchase orders & procurement","ใบสั่งซื้อและจัดซื้อ",["boqPE","boqPU","boqEditAll","boqGM","boqCEO","boqSecret","po"]],["Schedule & reports","แผนงานและรายงาน",["sched","schedEdit","wbs","daily","verify","task"]],["System","ระบบ",["access","userInfo","settings"]]];
+  ["Purchase orders & procurement","ใบสั่งซื้อและจัดซื้อ",["boqPE","boqPU","boqEditAll","boqGM","boqCEO","boqSecret","po"]],["Schedule & reports","แผนงานและรายงาน",["sched","schedEdit","wbs","daily","verify","task"]],["System","ระบบ",["access","userInfo","devTest","settings"]]];
 const lvName = l => LANG==="th"?({Engineer:"วิศวกร",Procurement:"จัดซื้อ",Pending:"รออนุมัติ"}[l]||l):(l==="Pending"?"Waiting for approval":l);
 const uHas = (u,k) => u.level==="Developer"||(u.ov&&k in u.ov?!!u.ov[k]:permOf(k).includes(u.level));
 const arIni = n => String(n||"?").trim().split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase();
@@ -2722,7 +2726,7 @@ const apHas = (list,e) => list.some(x=>normN(x.email||"")===e);
 const apDid = (a,lv,e) => apHas(a[lv],e)||(!apDev(e)&&(apHas(a.gm,e)||apHas(a.ceo,e)));
 /* who must approve a level: the listed people (GM 1–2; CEO 2). A Developer chosen as CEO = test mode: that one approval is enough. null = anyone with the right (AP_NEED of them) */
 const apReq = (b,lv) => { const L=boqApl(b)[lv], d=L.filter(apDev); if(d.length) return d.slice(0,1); if(lv==="ceo") return L.length>=2?L:null; return L.length?L:null; };
-const apDone = (b,lv) => { const R=apReq(b,lv), a=boqAp(b)[lv]; if(devTest()&&a.some(x=>isDevEmail(x.email||""))) return true; /* test mode: a Developer's approval completes the step */ return R?R.every(e=>apHas(a,e)):a.length>=AP_NEED; };
+const apDone = (b,lv) => { const R=apReq(b,lv), a=boqAp(b)[lv]; if(devTest()&&a.some(x=>isTester(x.email||""))) return true; /* test mode: a Developer's approval completes the step */ return R?R.every(e=>apHas(a,e)):a.length>=AP_NEED; };
 const apNeed = (b,lv) => { const R=apReq(b,lv); return R?R.length:AP_NEED; };
 const apName = e => { const u=(SET.users||[]).find(x=>normN(x.email)===normN(e)); return u&&u.name?u.name:normN(e)===normN(EMAIL)&&USER?USER:e; };
 const boqStage = b => b.step<4?b.step:b.step===4?(apDone(b,"gm")&&!b.gmHold?5:4):6;
@@ -3312,7 +3316,7 @@ function bxPay(b,ro){ const L=(en,th)=>LANG==="th"?th:en; return `<div class="bq
   <div class="bqr"><span class="bql">${L("Payment terms","เงื่อนไขการชำระ")}</span><textarea class="notr" rows="2" ${ro} oninput="boqF('terms',this.value)">${esc(b.terms||"")}</textarea></div>
   <div class="bqr"><span class="bql">${L("Remarks","หมายเหตุ")}</span><textarea class="notr" rows="2" ${ro} oninput="boqF('remark',this.value)">${esc(b.remark||"")}</textarea></div></div>`; }
 function apSettings(){ const ed=can("settings"), L=(en,th)=>LANG==="th"?th:en, A=apList(), U=(SET.users||[]).filter(u=>u.email&&u.level!=="Pending"&&!u.denied);
-  const opt=(list,cur)=>list.map(u=>`<option value="${esc(normN(u.email))}" ${normN(u.email)===cur?"selected":""}>${esc(u.name||u.email)} · ${esc(u.email)}${u.level==="Developer"?" · Developer"+(devTest()?" ("+L("test","ทดสอบ")+")":""):""}</option>`).join("");
+  const opt=(list,cur)=>list.map(u=>`<option value="${esc(normN(u.email))}" ${normN(u.email)===cur?"selected":""}>${esc(u.name||u.email)} · ${esc(u.email)}${u.level==="Developer"?" · Developer"+(devTest()?" ("+L("test","ทดสอบ")+")":""):devTest()&&isTester(u.email)?" · Developer Test":""}</option>`).join("");
   const free=U.filter(u=>!A.gm.includes(normN(u.email))); if(LEVEL==="Developer"&&EMAIL&&!U.some(u=>normN(u.email)===normN(EMAIL))&&!A.gm.includes(normN(EMAIL))) free.push({email:EMAIL,name:USER||EMAIL,level:"Developer"});
   /* Developer accounts can be chosen as CEO too, to test the approval flow */
   const ceos=U.filter(u=>u.level==="CEO"||u.level==="Developer"); if(LEVEL==="Developer"&&EMAIL&&!ceos.some(u=>normN(u.email)===normN(EMAIL))) ceos.push({email:EMAIL,name:USER||EMAIL,level:"Developer"});
