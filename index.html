@@ -1218,7 +1218,7 @@ function renderNav(cur){
   renderPipe(cur);
   const myOpen = MYTASKS.filter(t=>!t.done).length;
   document.getElementById("nav").innerHTML = NAV.filter(([id])=>!dashOnly()||id==="dashboard").map(([id,l,ic])=>{
-    const b = id==="tasks"?`<span class="bd">${myOpen}</span>`: id==="actions"?`<span class="bd red">${openExc().length}</span>`:"";
+    const b = id==="tasks"?`<span class="bd">${myOpen}</span>`: id==="actions"?`<span class="bd red">${openExc().length+schedAlerts(1).length}</span>`:"";
     return `<a href="#${id}" class="${cur===id?"on":""}"><span class="ic" aria-hidden="true">${ic}</span><span class="lbl">${l}</span>${b}</a>`;}).join("")
     + (dashOnly()?`<a href="#dashboard" onclick="signOut();return false"><span class="ic" aria-hidden="true">⎋</span><span class="lbl">${LL("Sign out","ออกจากระบบ")}</span></a>`:"");
 }
@@ -2048,17 +2048,26 @@ function myTasksList(){
    <div style="cursor:pointer" onclick="taskForm(${i})"><div class="notr" style="${t.done?"text-decoration:line-through;color:var(--mut)":""}">${esc(t.t)}</div><div class="small notr">${esc(t.pid?pname(t.pid):t.p||"—")} · ${esc(t.src)}</div></div>
    <span class="r">${t.done?chip("Done","c-g"):chip((od?"Overdue · ":today?"Today · ":"Due ")+fds(t.due),od?"c-r":today?"c-a":"c-x")}</span></li>`}).join("")}</ul>`;
 }
+/* schedule daily updates that are Delay or have an issue / blocker: shown in Action Required until the next update is back on track or the task is 100% */
+function saRow({p,t,g}){ const r=schedRows(p.id).find(x=>x.id===t.id)||t, bl=String(g.blocker||"").trim();
+  return `<tr class="ck" onclick="SC.sel['${p.id}']='${t.id}';go('project/${p.id}/schedule');setTimeout(()=>schedLogForm('${p.id}','${t.id}','${g.date}'),80)">
+   <td><b class="notr">${esc(t.name)}</b> <span class="chip c-x nod">📅 ${LL("Schedule","แผนงาน")}</span><div class="small notr">${esc(p.name)}</div></td>
+   <td class="small" style="max-width:220px">${g.status==="Delay"?chip("Delay","c-r")+" ":""}${bl?`<span class="notr">${LL("Issue: ","ปัญหา: ")}${esc(bl)}</span>`:""}<div class="small">${LL("Updated ","อัปเดต ")}${fds(g.date)} · ${Math.round(+(g.pct!=null?g.pct:t.pct)||0)}%</div></td>
+   <td class="notr">${esc(String(g.by||"—").replace(/\s*\(.*$/,""))}</td><td class="mono">${r.finish?fds(r.finish):"—"}</td>
+   <td>${chip("PM + GM","c-od")}</td><td class="small"><span class="notr">${esc(g.tomorrow||g.today||"")||"—"}</span></td>
+   <td onclick="event.stopPropagation()"><button class="btn sm" onclick="SC.sel['${p.id}']='${t.id}';go('project/${p.id}/schedule');setTimeout(()=>schedLogForm('${p.id}','${t.id}'),80)">${LL("Update","อัปเดต")}</button></td></tr>`; }
 function vActions(forceTasks){
-  const view=forceTasks?"tasks":AC_VIEW, my=MYTASKS.filter(t=>!t.done).length;
+  const view=forceTasks?"tasks":AC_VIEW, my=MYTASKS.filter(t=>!t.done).length, SA=schedAlerts(1).sort((a,b)=>a.g.date<b.g.date?1:-1);
   return `<div class="page"><div class="ph"><div><h1>${forceTasks?"My Tasks":"Action Center"}</h1></div>
-   ${forceTasks?`<div class="act"><button class="btn pri" ${dis("task")} onclick="taskForm()">+ Add task</button></div>`:`<div class="act"><button class="btn" ${dis("task")} onclick="taskForm()">+ Add task</button><button class="btn pri" ${dis("task")||(PROJECTS.length?"":"disabled")} onclick="excForm()">+ New issue</button><div class="seg"><button class="${view==="tasks"?"on":""}" onclick="AC_VIEW='tasks';render()">My Tasks · ${my}</button><button class="${view==="required"?"on":""}" onclick="AC_VIEW='required';render()">Action Required · ${openExc().length}</button></div></div>`}</div>
+   ${forceTasks?`<div class="act"><button class="btn pri" ${dis("task")} onclick="taskForm()">+ Add task</button></div>`:`<div class="act"><button class="btn" ${dis("task")} onclick="taskForm()">+ Add task</button><button class="btn pri" ${dis("task")||(PROJECTS.length?"":"disabled")} onclick="excForm()">+ New issue</button><div class="seg"><button class="${view==="tasks"?"on":""}" onclick="AC_VIEW='tasks';render()">My Tasks · ${my}</button><button class="${view==="required"?"on":""}" onclick="AC_VIEW='required';render()">Action Required · ${openExc().length+SA.length}</button></div></div>`}</div>
   <div class="g c21"><div class="card">${view==="tasks"?`<h3>My Tasks</h3>${myTasksList()}`:
    `<div class="ch"><h3>Action Required</h3><span class="r small">Management exception queue · close only after verification</span></div>
    <div class="tw" style="margin-top:10px"><table><thead><tr><th>Issue</th><th>Impact</th><th>Owner</th><th>Due</th><th>Escalated to</th><th>Resolution / evidence</th><th></th></tr></thead><tbody>
+   ${SA.map(saRow).join("")}
    ${EXC.map(e=>{const l=escLevel(e);return `<tr class="ck" onclick="excForm('${e.id}')"><td><b class="notr">${esc(e.title)}</b><div class="small notr">${esc(pname(e.p))}</div></td><td class="small notr" style="max-width:220px">${esc(e.impact)}</td><td class="notr">${esc(e.owner)}</td><td class="mono">${fds(e.due)}</td>
     <td>${e.status==="Closed"?chip("Closed","c-g"):chip(l.t,l.c)}</td><td class="small">${e.status==="Pending verification"?chip("Pending verification","c-a")+" ":""}<span class="notr">${esc(e.res)||"—"}</span></td>
     <td onclick="event.stopPropagation()">${e.status==="Open"?`<button class="btn sm" ${dis("task")} onclick="Object.assign(EXC.find(x=>x.id==='${e.id}'),{status:'Pending verification',upd:RD()});toast('Resolution submitted — waiting verification');render()">Resolve</button>`:e.status==="Pending verification"?`<button class="btn sm" ${can("verify")?"":"disabled"} onclick="Object.assign(EXC.find(x=>x.id==='${e.id}'),{status:'Closed',upd:RD()});toast('Verified and closed');render()">Verify</button>`:""}</td></tr>`}).join("")}
-   ${EXC.length?"":`<tr><td colspan="7" class="empty">No open issues</td></tr>`}</tbody></table></div>`}</div>
+   ${EXC.length||SA.length?"":`<tr><td colspan="7" class="empty">No open issues</td></tr>`}</tbody></table></div>`}</div>
    <div class="g" style="align-content:start">
     ${(()=>{const q=[];Object.keys(DAILYS).forEach(pid=>Object.values(DAILYS[pid]).forEach(d=>{ if(d.status==="Submitted") q.push(["Daily update",pname(pid)+" · "+fds(d.date),()=>0,`ENG.p='${pid}';ENG.d='${d.date}';go('engineering')`]); }));
       EXC.filter(e=>e.status==="Pending verification").forEach(e=>q.push(["Issue resolution",pname(e.p)+" · "+e.title,0,`AC_VIEW='required';go('actions');render()`]));
@@ -3730,7 +3739,7 @@ addEventListener("resize",()=>{ clearTimeout(window._rz); window._rz=setTimeout(
 /* ---------- notifications (bell): what needs this person's attention ----------
    GM level (and Admin / Developer): issues escalated to GM + schedule problems · PM: own projects · Owner: own issues */
 const NGM = l => ["GM","Admin","Developer"].includes(l);
-function schedAlerts(){ const out=[], lim=dn(RD())-14;
+function schedAlerts(all){ const out=[], lim=all?-1e9:dn(RD())-14;
   Object.keys(SCHED).forEach(pid=>{ const p=P(pid); if(!p||p.status==="Done") return;
     (SCHED[pid]||[]).forEach(t=>{ const L=t.log||[]; if(!L.length||(+t.pct||0)>=100) return;
       const g=L.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).pop();
