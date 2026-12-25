@@ -2103,6 +2103,13 @@ function costCard(p){
 }
 let REP_DATE=null;
 /* progress on a report date: today = live value, earlier days = the daily snapshot; "yesterday" = the latest snapshot before that date */
+/* Daily progress bar: yellow = updated before yesterday · blue "Last Update" = added yesterday · green "New update" = added today.
+   Values come from the daily snapshots (SNAP): the value of a day is its latest snapshot on or before that day. */
+function dpDays(p){ const iso=k=>{ const x=new Date(); x.setDate(x.getDate()-k); return localISO(x); }, cl=v=>Math.max(0,Math.min(100,+v||0));
+  const at=d=>{ const k=Object.keys(SNAP).filter(k=>k<=d&&SNAP[k]&&SNAP[k][p.id]!=null).sort().pop(); return k?cl(SNAP[k][p.id]):null; };
+  const c=cl(actual(p)), b1=at(iso(1)), a1=at(iso(2)), b=b1==null?c:b1, a=a1==null?b:a1;
+  const y=Math.min(a,b,c), bw=Math.max(0,Math.min(b,c)-y), gw=Math.max(0,c-y-bw);
+  return {now:c,y,b:bw,g:gw,dg:b1==null?0:c-b1,db:b1==null||a1==null?0:b1-a1}; }
 function repVals(p,d){ const today=localISO(new Date()), sv=k=>SNAP[k]&&SNAP[k][p.id]!=null?+SNAP[k][p.id]:null;
   const now=d===today?actual(p):sv(d), prev=Object.keys(SNAP).filter(k=>k<d&&sv(k)!=null).sort().pop(), y=prev?sv(prev):null;
   return {now,y,inc:now!=null&&y!=null?now-y:null}; }
@@ -3707,9 +3714,9 @@ function vDashboard(){
   </div>
   <div class="g c11 mt" style="align-items:start">
    <div class="card"><div class="ch"><div><h3>Daily progress</h3><div class="sub">${LL("Cumulative physical progress · previous → today","ความคืบหน้าสะสม · ครั้งก่อน → วันนี้")}</div></div><a class="r small" href="#reports">${LL("Daily report","รายงานประจำวัน")} →</a></div>
-    ${act.length?`<div class="dpg">${act.map(p=>{ const v=repVals(p,localISO(new Date())), now=Math.max(0,Math.min(100,+v.now||0)), y=v.y==null?now:Math.max(0,Math.min(100,v.y)), inc=v.y==null?0:now-y, base=Math.min(y,now), up=Math.max(0,inc);
-      return `<div class="dpr ck" onclick="go('project/${p.id}/overview')"><span class="notr dpn" title="${esc(p.name)}">${esc(p.name)}</span><div class="dpb"><i style="width:${base}%;background:#F2B01E"></i><i style="width:${up}%;background:#22A06B"></i></div><span class="mono dpv">${Math.round(now)}%</span><span class="mono dpi" style="color:${inc>0?"var(--g-tx)":inc<0?"var(--r-tx)":"var(--mut)"}">${inc>0?"+":""}${Math.round(inc*10)/10}</span></div>`}).join("")}</div>
-    <div class="legend"><span><i style="background:#F2B01E"></i>${LL("Previous cumulative","สะสมครั้งก่อน")}</span><span><i style="background:#22A06B"></i>${LL("Today increase","เพิ่มขึ้นวันนี้")}</span>${act.some(p=>(repVals(p,localISO(new Date())).inc||0)<0)?`<span style="color:var(--r-tx)">${LL("Red number = progress reduced","ตัวเลขแดง = ความคืบหน้าลดลง")}</span>`:""}</div>`:`<div class="empty">No active projects</div>`}</div>
+    ${act.length?`<div class="dpg">${act.map(p=>{ const d=dpDays(p), inc=d.g, tip=`${LL("Updated","อัปเดตแล้ว")} ${Math.round(d.y)}% · Last Update +${Math.round(d.b*10)/10}% · New update +${Math.round(d.g*10)/10}%`;
+      return `<div class="dpr ck" onclick="go('project/${p.id}/overview')" title="${esc(tip)}"><span class="notr dpn" title="${esc(p.name)}">${esc(p.name)}</span><div class="dpb"><i style="width:${d.y}%;background:#F2B01E"></i><i style="width:${d.b}%;background:#2F6FED"></i><i style="width:${d.g}%;background:#22A06B"></i></div><span class="mono dpv">${Math.round(d.now)}%</span><span class="mono dpi" style="color:${d.dg>0?"var(--g-tx)":d.dg<0?"var(--r-tx)":d.db>0?"#2F6FED":"var(--mut)"}">${d.dg?(d.dg>0?"+":"")+Math.round(d.dg*10)/10:d.db>0?"+"+Math.round(d.db*10)/10:0}</span></div>`}).join("")}</div>
+    <div class="legend"><span><i style="background:#F2B01E"></i>${LL("Updated","อัปเดตแล้ว")}</span><span><i style="background:#2F6FED"></i>Last Update</span><span><i style="background:#22A06B"></i>New update</span>${act.some(p=>dpDays(p).dg<0)?`<span style="color:var(--r-tx)">${LL("Red number = progress reduced","ตัวเลขแดง = ความคืบหน้าลดลง")}</span>`:""}</div>`:`<div class="empty">No active projects</div>`}</div>
    <div class="card"><div class="ch"><div><h3>Management attention</h3><div class="sub">${IS.length} open${crit?" · "+crit+" critical":""}</div></div><span class="r" style="display:flex;gap:8px;align-items:center"><a class="small" href="#actions">${LL("Action Center","ศูนย์ติดตามงาน")} →</a><button class="btn sm" ${dis("task")} onclick="excForm()">+ Issue</button></span></div>
     ${IS.length?IS.slice(0,6).map(e=>{ const l=escLevel(e), v=sevOf(e), today=e.upd===RD();
       return `<div class="mac"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${l.t!=="—"?chip(l.t==="Owner + PM + GM"?LL("Escalated to GM","ยกระดับถึง GM"):l.t,l.c):chip(v[0],v[1])}${today?chip(LL("Updated today","อัปเดตวันนี้"),"c-b"):""}<span class="small notr" style="margin-left:auto">${esc(pname(e.p))}</span></div>
