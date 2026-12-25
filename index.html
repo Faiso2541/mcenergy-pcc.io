@@ -807,7 +807,10 @@ const isDevEmail = e => CONFIG.DEV_EMAILS.map(normN).includes(normN(e));
 const devTest = () => SET.devTest!==false;
 /* a Developer, or anyone given the "devTest" right, is a tester: in test mode they act as a Developer */
 const isTester = e => { if(isDevEmail(e)) return true; const u=(SET.users||[]).find(x=>normN(x.email)===normN(e)); if(!u||u.denied||u.level==="Pending") return false;
-  if(u.level==="Developer") return true; if(u.ov&&"devTest" in u.ov) return !!u.ov.devTest; return permOf("devTest").includes(u.level); };
+  if(u.level==="Developer") return true; if((SET.devOff||{})[normN(e)]) return false;   /* a tester who switched test mode off for themselves */
+  if(u.ov&&"devTest" in u.ov) return !!u.ov.devTest; return permOf("devTest").includes(u.level); };
+/* has the "devTest" right (whether or not their own switch is on) */
+const hasDevRight = e => { const u=(SET.users||[]).find(x=>normN(x.email)===normN(e)); return !!u&&!u.denied&&u.level!=="Pending"&&u.level!=="Developer"&&!isDevEmail(e)&&(u.ov&&"devTest" in u.ov?!!u.ov.devTest:permOf("devTest").includes(u.level)); };
 const apDev = e => devTest()&&isTester(e);
 /* test mode: the Developer signed in can do everything — step locks do not apply */
 const devAll = () => devTest()&&(LEVEL==="Developer"||isTester(EMAIL));
@@ -2066,17 +2069,35 @@ function acGroup(L){ let last=null; return L.sort((a,b)=>a[1]-b[1]||(a[0]<b[0]?1
   if(k!==last){ last=k; const n=L.filter(y=>(y[1]?"closed":y[0])===k).length;
     h=`<tr class="acd"><td colspan="7"><b class="mono">${k==="closed"?LL("Closed","ปิดแล้ว"):k?fd(k):"—"}</b>${k===RD()?" "+chip("Today","c-b"):""} <span class="small">${n} ${LL(n>1?"items":"item","รายการ")}</span></td></tr>`; }
   return h+x[2]; }).join(""); }
+/* Action Center: every daily progress update from the schedule (last 14 days), grouped by date, newest first */
+let ACD_N=40;
+function acDaily(){ const lim=dn(RD())-13, L=[];
+  Object.keys(SCHED).forEach(pid=>{ const p=P(pid); if(!p||p.status==="Done") return;
+    (SCHED[pid]||[]).forEach(t=>(t.log||[]).forEach(g=>{ if(g&&g.date&&dn(g.date)>=lim) L.push({p,t,g}); })); });
+  L.sort((a,b)=>a.g.date<b.g.date?1:a.g.date>b.g.date?-1:String(a.p.name).localeCompare(String(b.p.name)));
+  const S=L.slice(0,ACD_N); let last=null;
+  const rows=S.map(({p,t,g})=>{ let h=""; if(g.date!==last){ last=g.date; const n=L.filter(x=>x.g.date===g.date).length;
+      h=`<tr class="acd"><td colspan="4"><b class="mono">${fd(g.date)}</b>${g.date===RD()?" "+chip("Today","c-b"):""} <span class="small">${n} ${LL(n>1?"updates":"update","รายการอัปเดต")}</span></td></tr>`; }
+    const bl=String(g.blocker||"").trim(), pc=g.pct!=null?g.pct:t.pct;
+    return h+`<tr class="ck" onclick="schedLogForm('${p.id}','${t.id}','${g.date}',1)"><td><b class="notr">${esc(t.name)}</b><div class="small notr">${esc(p.name)}</div></td>
+     <td style="white-space:nowrap"><span class="mono">${Math.round(+pc||0)}%</span> ${g.status?chip(g.status,LOG_C[g.status]):""}</td>
+     <td class="small" style="max-width:260px"><span class="notr">${esc(g.today||"")||"—"}</span>${bl?`<div class="notr" style="color:var(--r-tx)">⚠ ${esc(bl)}</div>`:""}</td>
+     <td class="small notr">${esc(String(g.by||"—").replace(/\s*\(.*$/,""))}</td></tr>`; }).join("");
+  return `<div class="card"><div class="ch"><div><h3>${LL("Daily updates","อัปเดตประจำวัน")}</h3><div class="sub">${LL("Every task update from the daily report · last 14 days","ทุกการอัปเดตงานจากรายงานประจำวัน · 14 วันล่าสุด")}</div></div><span class="r">${chip(L.length+" "+LL("updates","รายการ"),L.length?"c-b":"c-x")}</span></div>
+   <div class="tw" style="margin-top:10px"><table><thead><tr><th>${LL("Task","งาน")}</th><th>${LL("Progress","ความคืบหน้า")}</th><th>${LL("Work done","งานที่ทำ")}</th><th>${LL("Updated by","ผู้อัปเดต")}</th></tr></thead><tbody>
+   ${rows||`<tr><td colspan="4" class="empty">${LL("No updates in the last 14 days","ยังไม่มีอัปเดตใน 14 วันล่าสุด")}</td></tr>`}</tbody></table></div>
+   ${L.length>ACD_N?`<div style="text-align:center;margin-top:10px"><button class="btn sm" onclick="ACD_N+=40;render()">${LL("Show more","แสดงเพิ่ม")} (${L.length-ACD_N})</button></div>`:""}</div>`; }
 function vActions(forceTasks){
   const view=forceTasks?"tasks":AC_VIEW, my=MYTASKS.filter(t=>!t.done).length, SA=schedAlerts(1).sort((a,b)=>a.g.date<b.g.date?1:-1);
   return `<div class="page"><div class="ph"><div><h1>${forceTasks?"My Tasks":"Action Center"}</h1></div>
    ${forceTasks?`<div class="act"><button class="btn pri" ${dis("task")} onclick="taskForm()">+ Add task</button></div>`:`<div class="act"><button class="btn" ${dis("task")} onclick="taskForm()">+ Add task</button><button class="btn pri" ${dis("task")||(PROJECTS.length?"":"disabled")} onclick="excForm()">+ New issue</button><div class="seg"><button class="${view==="tasks"?"on":""}" onclick="AC_VIEW='tasks';render()">My Tasks · ${my}</button><button class="${view==="required"?"on":""}" onclick="AC_VIEW='required';render()">Action Required · ${openExc().length+SA.length}</button></div></div>`}</div>
-  <div class="g c21"><div class="card">${view==="tasks"?`<h3>My Tasks</h3>${myTasksList()}`:
+  <div class="g c21"><div class="g" style="align-content:start"><div class="card">${view==="tasks"?`<h3>My Tasks</h3>${myTasksList()}`:
    `<div class="ch"><h3>Action Required</h3><span class="r small">Management exception queue · close only after verification</span></div>
    <div class="tw" style="margin-top:10px"><table><thead><tr><th>Issue</th><th>Impact</th><th>Owner</th><th>Due</th><th>Escalated to</th><th>Resolution / evidence</th><th></th></tr></thead><tbody>
    ${acGroup(SA.map(g=>[g.g.date,0,saRow(g)]).concat(EXC.map(e=>[e.upd||"",e.status==="Closed"?1:0,(e=>{const l=escLevel(e);return `<tr class="ck" onclick="excForm('${e.id}')"><td><b class="notr">${esc(e.title)}</b><div class="small notr">${esc(pname(e.p))}</div></td><td class="small notr" style="max-width:220px">${esc(e.impact)}</td><td class="notr">${esc(e.owner)}</td><td class="mono">${fds(e.due)}</td>
     <td>${e.status==="Closed"?chip("Closed","c-g"):chip(l.t,l.c)}</td><td class="small">${e.status==="Pending verification"?chip("Pending verification","c-a")+" ":""}<span class="notr">${esc(e.res)||"—"}</span></td>
     <td onclick="event.stopPropagation()">${e.status==="Open"?`<button class="btn sm" ${dis("task")} onclick="Object.assign(EXC.find(x=>x.id==='${e.id}'),{status:'Pending verification',upd:RD()});toast('Resolution submitted — waiting verification');render()">Resolve</button>`:e.status==="Pending verification"?`<button class="btn sm" ${can("verify")?"":"disabled"} onclick="Object.assign(EXC.find(x=>x.id==='${e.id}'),{status:'Closed',upd:RD()});toast('Verified and closed');render()">Verify</button>`:""}</td></tr>`})(e)])))}
-   ${EXC.length||SA.length?"":`<tr><td colspan="7" class="empty">No open issues</td></tr>`}</tbody></table></div>`}</div>
+   ${EXC.length||SA.length?"":`<tr><td colspan="7" class="empty">No open issues</td></tr>`}</tbody></table></div>`}</div>${view==="tasks"?"":acDaily()}</div>
    <div class="g" style="align-content:start">
     ${(()=>{const q=[];Object.keys(DAILYS).forEach(pid=>Object.values(DAILYS[pid]).forEach(d=>{ if(d.status==="Submitted") q.push(["Daily update",pname(pid)+" · "+fds(d.date),()=>0,`ENG.p='${pid}';ENG.d='${d.date}';go('engineering')`]); }));
       EXC.filter(e=>e.status==="Pending verification").forEach(e=>q.push(["Issue resolution",pname(e.p)+" · "+e.title,0,`AC_VIEW='required';go('actions');render()`]));
@@ -3350,9 +3371,20 @@ async function uiOpen(email){ if(!can("userInfo")) return; const d=document.crea
    <div class="ui-g">${row(L("First name","ชื่อ"),p.first)}${row(L("Last name","นามสกุล"),p.last)}${row(L("Email","อีเมล"),email)}${row(L("Phone","โทรศัพท์"),p.phone)}${row(L("Country","ประเทศ"),p.country)}${row(L("Province","จังหวัด"),p.province)}${row(L("Birth date","วันเกิด"),p.birth?fd(p.birth):"")}${row(L("Language","ภาษา"),p.lang==="th"?"ไทย":p.lang==="en"?"English":p.lang)}</div>
    <div class="ui-r" style="margin-top:6px"><span>${L("Signature","ลายเซ็น")}</span>${r.sign?`<img src="${r.sign}" alt="" style="max-height:70px;max-width:260px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:4px">`:v("")}</div>
    ${r.profile?"":`<div class="small" style="margin-top:10px;color:var(--mut)">${L("This person has not filled in My account yet","ผู้ใช้นี้ยังไม่ได้กรอกข้อมูลบัญชีผู้ใช้")}</div>`}`; }
-function devTestCard(){ if(LEVEL!=="Developer") return ""; const on=devTest(), L=(en,th)=>LANG==="th"?th:en;
+function devTestCard(){ const L=(en,th)=>LANG==="th"?th:en;
+  if(LEVEL!=="Developer"&&!isDevEmail(EMAIL)){ if(!hasDevRight(EMAIL)) return "";
+    /* a tester: their own switch (the Developer's switch turns test mode on or off for everyone) */
+    const g=devTest(), on=g&&!(SET.devOff||{})[normN(EMAIL)];
+    return `<div class="card dvt${on?" on":""}"><div style="display:flex;align-items:center;gap:12px"><div style="flex:1;min-width:0"><h3 style="margin:0">🧪 ${L("Test mode","โหมดทดสอบ")} <span class="chip ${on?"c-a":"c-x"} nod">${on?L("On","เปิด"):L("Off","ปิด")}</span></h3>${g?"":`<div class="small" style="margin-top:4px">${L("The Developer has switched test mode off","Developer ปิดโหมดทดสอบอยู่")}</div>`}</div>
+     <label class="tg"><input type="checkbox" ${on?"checked":""} ${g?`onchange="devTestMe(this.checked)"`:"disabled"}><i></i></label></div></div>`; }
+  const on=devTest();
   return `<div class="card dvt${on?" on":""}"><div style="display:flex;align-items:center;gap:12px"><div style="flex:1;min-width:0"><h3 style="margin:0">🧪 ${L("Test mode","โหมดทดสอบ")} <span class="chip ${on?"c-a":"c-x"} nod">${on?L("On","เปิด"):L("Off","ปิด")}</span></h3></div>
    <label class="tg"><input type="checkbox" ${on?"checked":""} onchange="devTestSet(this.checked)"><i></i></label></div></div>`; }
+async function devTestMe(on){ const k=normN(EMAIL), was=Object.assign({},SET.devOff||{});
+  SET.devOff=Object.assign({},was); if(on) delete SET.devOff[k]; else SET.devOff[k]=true; render();
+  try{ const r=await api("devTestMe",{on:!!on}); if(r&&r.devOff) SET.devOff=r.devOff; toast(on?LL("Test mode on","เปิดโหมดทดสอบแล้ว"):LL("Test mode off","ปิดโหมดทดสอบแล้ว")); }
+  catch(e){ SET.devOff=was; toast(LL("Could not change test mode: ","เปลี่ยนโหมดทดสอบไม่ได้: ")+e.message); }
+  render(); try{ await pull(true); }catch(x){} }
 async function devTestSet(on){ SET.devTest=!!on; render(); toast(on?LL("Test mode on","เปิดโหมดทดสอบแล้ว"):LL("Test mode off","ปิดโหมดทดสอบแล้ว")); try{ await syncNow(); await pull(true); }catch(x){} }
 function secSet(id,on){ if(!id) return toast(LL("Choose a person first","เลือกผู้ใช้ก่อน")); arEdit(id,u=>{ const d=permOf("boqSecret").includes(u.level); u.ov=Object.assign({},u.ov||{}); if(!!on===d) delete u.ov.boqSecret; else u.ov.boqSecret=!!on; }); }
 function apAdd(){ const v=(document.getElementById("ap-add")||{}).value; if(!v) return toast(LL("Choose a person first","เลือกผู้ใช้ก่อน")); if(apList().gm.length>=2) return toast(LL("At most 2 approvers","ใส่ได้สูงสุด 2 คน")); SET.apGM=apList().gm.concat([v]); render(); toast(LL("Added","เพิ่มแล้ว")); }
