@@ -1196,6 +1196,8 @@ function planOf(p){ const c=schedOf(p.id); return c?Math.round(c.plan):(+p.plan|
 /* required documents every project must have (Settings › Tracking rules); a missing one counts as 0 % in Doc % */
 const REQ_DEF=["Vendor Quotation","Material approved","Scheduled Plan","Method statement","Shop drawing","Job Safety Analysis (JSA)"];
 const reqDocs = () => Array.isArray(SET.reqDocs)?SET.reqDocs:REQ_DEF;
+const REQ_TH={"Vendor Quotation":"ใบเสนอราคา ผู้รับเหมา","Material approved":"เอกสารอนุมัติวัสดุ อุปกรณ์","Scheduled Plan":"แผนงานโครงการ","Method statement":"ขั้นตอนการปฏิบัติงาน","Shop drawing":"เอกสารการออกแบบ","Job Safety Analysis (JSA)":"เอกสารความปลอดภัยในการทำงาน"};
+const reqName = r => LANG==="th"&&REQ_TH[r]?REQ_TH[r]:r;   /* Thai name of a required document */
 const reqMiss = pid => { const d=DOCS[pid]||[]; return reqDocs().filter(r=>!d.some(x=>x.req===r)); };
 function docPct(p){ const d=DOCS[p.id]||[]; if(!d.length&&p.doc) return +p.doc||0; const tot=d.length+reqMiss(p.id).length; return tot?Math.round(d.filter(x=>x.status==="Approved").length/tot*100):0; }
 /* PO % = allocated value of packages with a PO no. ÷ total approved bucket budget */
@@ -1561,9 +1563,9 @@ const docFilters = {"All":()=>true,"Due ≤ 7 d":d=>d.status!=="Approved"&&!!d.a
 function docTable(pid){
   const list=(DOCS[pid]||[]).filter(docFilters[DS.f]).filter(d=>DS.cat==="All"||catOf(d)===DS.cat), miss=DS.f==="All"&&DS.cat==="All"?reqMiss(pid):[];   /* required documents not in the register yet: shown by name */
   return `<div class="tw"><table><thead><tr><th>Doc no.</th><th>Document</th><th>Category</th><th>Type</th><th>Rev</th><th>Technical owner</th><th>Approval due</th><th>Status</th><th>Linked task</th></tr></thead><tbody>
-  ${list.map(d=>{const od=docFilters.Overdue(d);return `<tr class="ck ${DS.sel===d.id?"sel":""}" onclick="DS.p='${pid}';DS.sel='${d.id}';go('documents');render()"><td class="mono notr">${esc(d.no)}</td><td><b class="notr">${esc(d.title)}</b>${attN("doc:"+pid+":"+d.id)?` <span class="small">📎 ${attN("doc:"+pid+":"+d.id)}</span>`:""}${d.req?`<div class="small notr" style="color:var(--g-tx)">✓ ${LL("Required","เอกสารที่ต้องมี")}: ${esc(d.req)}</div>`:""}</td><td>${esc(catLabel(catOf(d)))}</td><td>${esc(d.type)}</td><td class="mono">${esc(d.rev)}</td><td class="notr">${esc(d.owner)}</td>
+  ${list.map(d=>{const od=docFilters.Overdue(d);return `<tr class="ck ${DS.sel===d.id?"sel":""}" onclick="DS.p='${pid}';DS.sel='${d.id}';go('documents');render()"><td class="mono notr">${esc(d.no)}</td><td><b class="notr">${esc(d.title)}</b>${attN("doc:"+pid+":"+d.id)?` <span class="small">📎 ${attN("doc:"+pid+":"+d.id)}</span>`:""}${d.req?`<div class="small notr" style="color:var(--g-tx)">✓ ${LL("Required","เอกสารที่ต้องมี")}: ${esc(reqName(d.req))}</div>`:""}</td><td>${esc(catLabel(catOf(d)))}</td><td>${esc(d.type)}</td><td class="mono">${esc(d.rev)}</td><td class="notr">${esc(d.owner)}</td>
    <td class="mono" style="${od?"color:var(--r-tx);font-weight:600":""}">${fds(d.appDue)}${od?" · overdue":""}</td><td>${chip(d.status,STATUS_C[d.status])}</td><td class="small notr">${esc(d.task)}</td></tr>`}).join("")}
-  ${miss.map(r=>`<tr class="${can("doc")?"ck":""} rq-row" ${can("doc")?`onclick='docForm("${pid}",null,"",${esc(JSON.stringify(r))})' title="${LL("Not added yet — click to add","ยังไม่มีในทะเบียน — กดเพื่อเพิ่ม")}"`:""}><td class="mono">—</td><td><b class="notr">${esc(r)}</b><div class="small">${LL("Required document","เอกสารที่ต้องมี")}</div></td><td>—</td><td>—</td><td>—</td><td></td><td>—</td><td>${chip(LL("Not added yet","ยังไม่มีในทะเบียน"),"c-x")}</td><td class="small">${can("doc")?"＋ "+LL("Add","เพิ่ม"):""}</td></tr>`).join("")}
+  ${miss.map(r=>`<tr class="${can("doc")?"ck":""} rq-row" ${can("doc")?`onclick='docForm("${pid}",null,"",${esc(JSON.stringify(r))})' title="${LL("Not added yet — click to add","ยังไม่มีในทะเบียน — กดเพื่อเพิ่ม")}"`:""}><td class="mono">—</td><td><b class="notr">${esc(reqName(r))}</b><div class="small">${LL("Required document","เอกสารที่ต้องมี")}</div></td><td>—</td><td>—</td><td>—</td><td></td><td>—</td><td>${chip(LL("Not added yet","ยังไม่มีในทะเบียน"),"c-x")}</td><td class="small">${can("doc")?"＋ "+LL("Add","เพิ่ม"):""}</td></tr>`).join("")}
   ${list.length||miss.length?"":`<tr><td colspan="9" class="empty">No documents in this filter</td></tr>`}
   </tbody></table></div>`;
 }
@@ -1571,8 +1573,8 @@ function docTable(pid){
 function reqList(pid,D){ const R=reqDocs(); if(!R.length) return "";
   return `<div class="rql"><span class="small" style="font-weight:600">${LL("Required documents","เอกสารที่ต้องมี")} · ${R.filter(r=>D.some(x=>x.req===r&&x.status==="Approved")).length}/${R.length}</span>
    ${R.map(r=>{ const x=D.find(y=>y.req===r);
-     if(!x) return `<button class="rq rq-m" ${dis("doc")} title="${LL("Not added yet — click to add","ยังไม่มีในทะเบียน — กดเพื่อเพิ่ม")}" onclick='docForm("${pid}",null,"",${esc(JSON.stringify(r))})'>＋ <span class="notr">${esc(r)}</span></button>`;
-     const ok=x.status==="Approved"; return `<button class="rq${ok?" rq-ok":""}" title="${esc(x.status)}" onclick="DS.p='${pid}';DS.sel='${x.id}';render()">${ok?"✓":"●"} <span class="notr">${esc(r)}</span></button>`; }).join("")}</div>`; }
+     if(!x) return `<button class="rq rq-m" ${dis("doc")} title="${LL("Not added yet — click to add","ยังไม่มีในทะเบียน — กดเพื่อเพิ่ม")}" onclick='docForm("${pid}",null,"",${esc(JSON.stringify(r))})'>＋ <span class="notr">${esc(reqName(r))}</span></button>`;
+     const ok=x.status==="Approved"; return `<button class="rq${ok?" rq-ok":""}" title="${esc(x.status)}" onclick="DS.p='${pid}';DS.sel='${x.id}';render()">${ok?"✓":"●"} <span class="notr">${esc(reqName(r))}</span></button>`; }).join("")}</div>`; }
 function vDocuments(){
   if(!PROJECTS.length) return emptyPage("Documents","Create a project first");
   if(!P(DS.p)) DS.p=PROJECTS[0].id;
@@ -1607,9 +1609,9 @@ function vDocuments(){
 const safeUrl = u => /^(https?:|mailto:|file:|\\\\)/i.test(u) ? u : "https://"+u;
 const fd0 = s => s||"";
 function docForm(pid,id,cat,rq){
-  const L=DOCS[pid]||(DOCS[pid]=[]), d=L.find(x=>x.id===id)||{req:rq||"",cat:cat||"Material",no:"",title:rq||"",type:"Material",rev:"A",owner:"",subDue:"",actSub:"",appDue:"",actApp:"",status:"Not submitted",task:"",link:"",appBy:"",appLink:"",hist:[]};
+  const L=DOCS[pid]||(DOCS[pid]=[]), d=L.find(x=>x.id===id)||{req:rq||"",cat:cat||"Material",no:"",title:rq?reqName(rq):"",type:"Material",rev:"A",owner:"",subDue:"",actSub:"",appDue:"",actApp:"",status:"Not submitted",task:"",link:"",appBy:"",appLink:"",hist:[]};
   openForm({title:id?"Edit document":"Add document",fields:[
-    ["req",LL("Required document","เอกสารที่ต้องมี"),"select",d.req||"—",{opts:["—"].concat(reqDocs(),d.req&&!reqDocs().includes(d.req)?[d.req]:[]),full:1}],
+    ["req",LL("Required document","เอกสารที่ต้องมี"),"select",d.req||"—",{opts:["—"].concat(reqDocs(),d.req&&!reqDocs().includes(d.req)?[d.req]:[]).map(x=>[x,x==="—"?x:reqName(x)]),full:1,notr:1}],
     ["cat","Category","select",catOf(d),{opts:DOC_CAT}],["no","Doc no.","text",d.no],["title","Document","text",d.title,{req:1,full:1}],
     ["type","Type","select",d.type,{opts:["Material","Shop drawing","Method statement","Calculation","Other"]}],["rev","Rev","text",d.rev],
     ["owner","Technical owner","text",d.owner],["status","Status","select",d.status,{opts:Object.keys(STATUS_C)}],
