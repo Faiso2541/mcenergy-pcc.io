@@ -2305,7 +2305,7 @@ function vSettings(){
   const pend=LEVEL==="Developer"?(SET.users||[]).filter(u=>u.level==="Pending"&&!u.denied).length:0;
   const SECS=[["account","👤",LL("My account","บัญชีของฉัน")],["display","🌐",LL("Display","การแสดงผล")],["team","👥",LL("Team & access","ทีมและสิทธิ์"),pend],["tracking","⏱",LL("Tracking rules","เกณฑ์ติดตามงาน")],["po","🧾",LL("Purchase order / BOQ","ใบสั่งซื้อ / BOQ")],["system","☁️",LL("Data · Microsoft 365","ข้อมูล · Microsoft 365")]];
   if(!SECS.some(x=>x[0]===SETTAB)) SETTAB="account";
-  const main={account:C.account,display:`<div class="g c11">${C.lang}${C.screen}</div>`,team:C.team+(ca?vUsers():""),tracking:`<div class="g c11">${C.report}${C.reqd}${C.escal}${C.spi}${C.weight}${C.rhythm}</div>`,po:`<div class="g c11">${C.company}${devTestCard()}${apSettings()}</div>`,system:`<div class="g c11">${C.data}${C.ms}</div>`}[SETTAB];
+  const main={account:C.account,display:`<div class="g c11">${C.lang}${C.screen}</div>`,team:C.team+(ca?vUsers():""),tracking:`<div class="g c11">${C.report}${C.reqd}${C.escal}${C.spi}${C.weight}${C.rhythm}</div>`,po:`<div class="g c11">${C.company}${poAutoCard()}${devTestCard()}${apSettings()}</div>`,system:`<div class="g c11">${C.data}${C.ms}</div>`}[SETTAB];
   const me=CONFIG.LOGIN?`<div class="st-me"><span class="av2${phCls(EMAIL)}" style="background:${pColor(USER)};width:40px;height:40px">${esc(String(USER||"").split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase())}</span><div style="min-width:0"><b class="notr" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(USER)}</b><span class="small">${esc(lvName(LEVEL))}</span></div></div>`:"";
   return `<div class="page"><div class="ph"><div><h1>Settings</h1></div></div>
   <div class="st"><nav class="st-nav" aria-label="${LL("Settings sections","หมวดการตั้งค่า")}">${me}${SECS.map(([k,ic,l,n])=>`<button class="${SETTAB===k?"on":""}" aria-current="${SETTAB===k?"page":"false"}" onclick="SETTAB='${k}';render();scrollTo(0,0)"><span aria-hidden="true">${ic}</span><span style="flex:1">${l}</span>${n?`<b class="st-n">${n}</b>`:""}</button>`).join("")}</nav>
@@ -3203,7 +3203,7 @@ function fcSet(i,k,v){ const b=boqOf(); if(!b||!b.fc||!b.fc.lines[i]) return; b.
   fcRefresh(); }
 /* Final Cost: every line with something in it gets the next PO no. (PREFIX-DDMMYY-NNNN, same run as Purchase POs) */
 const fcHas = x => !!(x&&(String(x.vendor||"").trim()||String(x.item||"").trim()||(x.cost!=null&&x.cost!=="")));
-function fcPOFill(b){ if(!b||!b.fc||b.cancel||b.step<5) return 0;   /* PO numbers from step 7 (after the CEO approval) */ let n=0; (b.fc.lines||[]).forEach(x=>{ if(fcHas(x)&&!String(x.po||"").trim()){ x.po=nextPONo(RD()); n++; } }); return n; }
+function fcPOFill(b){ if(!b||!b.fc||b.cancel||b.step<5||!poAuto()) return 0;   /* PO numbers from step 7 (after the CEO approval) */ let n=0; (b.fc.lines||[]).forEach(x=>{ if(fcHas(x)&&!String(x.po||"").trim()){ x.po=nextPONo(RD()); n++; } }); return n; }
 /* once per session: fill the PO no. of every Final Cost line already there (by people who can enter PO numbers) */
 let FCPO_DONE=0;
 function fcPOAll(){ if(FCPO_DONE||!Object.keys(SYNC).length||!(can("boqPU")||can("po")||devAll())) return; FCPO_DONE=1; let n=0;
@@ -3467,6 +3467,12 @@ async function uiOpen(email){ if(!can("userInfo")) return; const d=document.crea
    <div class="ui-g">${row(L("First name","ชื่อ"),p.first)}${row(L("Last name","นามสกุล"),p.last)}${row(L("Email","อีเมล"),email)}${row(L("Phone","โทรศัพท์"),p.phone)}${row(L("Country","ประเทศ"),p.country)}${row(L("Province","จังหวัด"),p.province)}${row(L("Birth date","วันเกิด"),p.birth?fd(p.birth):"")}${row(L("Language","ภาษา"),p.lang==="th"?"ไทย":p.lang==="en"?"English":p.lang)}</div>
    <div class="ui-r" style="margin-top:6px"><span>${L("Signature","ลายเซ็น")}</span>${r.sign?`<img src="${r.sign}" alt="" style="max-height:70px;max-width:260px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:4px">`:v("")}</div>
    ${r.profile?"":`<div class="small" style="margin-top:10px;color:var(--mut)">${L("This person has not filled in My account yet","ผู้ใช้นี้ยังไม่ได้กรอกข้อมูลบัญชีผู้ใช้")}</div>`}`; }
+/* Settings › PO / BOQ: Final Cost PO no. issued automatically (on) or typed in by Purchase (off) */
+const poAuto = () => SET.poAuto!==false;
+function poAutoCard(){ const on=poAuto(), ok=can("settings");
+  return `<div class="card" style="align-self:start"><div style="display:flex;align-items:center;gap:12px"><div style="flex:1;min-width:0"><h3 style="margin:0">${LL("Auto PO no.","เลข PO อัตโนมัติ")} <span class="chip ${on?"c-g":"c-x"} nod">${on?LL("On","เปิด"):LL("Off","ปิด")}</span></h3>
+    <div class="small" style="margin-top:4px">${on?LL("Final Cost lines get the next PO no. (POMCE-DDMMYY-NNNN) at step 7","รายการ Final Cost ได้เลข PO ถัดไปให้อัตโนมัติ (POMCE-DDMMYY-NNNN) ในขั้นตอนที่ 7"):LL("Purchase types the PO no. by hand","จัดซื้อกรอกเลข PO เอง")}</div></div>
+   <label class="tg"><input type="checkbox" ${on?"checked":""} ${ok?"":"disabled"} onchange="SET.poAuto=this.checked;render();toast(this.checked?LL('Auto PO no. on','เปิดเลข PO อัตโนมัติแล้ว'):LL('Auto PO no. off — type it in','ปิดเลข PO อัตโนมัติ — กรอกเอง'))"><i></i></label></div></div>`; }
 function devTestCard(){ const L=(en,th)=>LANG==="th"?th:en;
   if(LEVEL!=="Developer"&&!isDevEmail(EMAIL)){ if(!hasDevRight(EMAIL)) return "";
     /* a tester: their own switch (the Developer's switch turns test mode on or off for everyone) */
