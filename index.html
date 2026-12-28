@@ -1107,7 +1107,7 @@ async function boot(){
   BOOTED=true; SKEL=false; applyLoad(r,true); if(PWMODE) loginDone(); else hideLogin(); askPending(); setTimeout(apPopup,600);
   try{ const n=sessionStorage.getItem("pcc-note"); if(n){ sessionStorage.removeItem("pcc-note"); setTimeout(()=>toast(n,8000),900); } }catch(x){}
   if(!(r.keys||[]).length) await migrateLocal();
-  let lastPull=Date.now(); setInterval(()=>{ if(document.visibilityState!=="visible") return; if(Date.now()-lastPull<(BQ?10000:30000)) return; lastPull=Date.now(); pull(false); },2000);
+  let lastPull=Date.now(); setInterval(()=>{ if(document.visibilityState!=="visible") return; if(Date.now()-lastPull<(BQ?10000:60000)) return;   /* pull every 60 s (10 s while a BOQ is open) */ lastPull=Date.now(); pull(false); },2000);
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") pull(false); else syncNow(); });
   setSync("ok"); }
 /* first sign-in on an empty database: GM can move the v1.0.9 data kept in this browser */
