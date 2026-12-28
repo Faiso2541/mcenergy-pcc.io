@@ -790,6 +790,7 @@ const PERMS=[["fin","View contract value, cost and margin","ดูมูลค�
  ["docApprove","Mark a document Approved","บันทึกเอกสารเป็น \"อนุมัติ\"",["Admin","GM","PM"]],
  ["boqPE","Purchase order: prepare / project check","ใบสั่งซื้อ: จัดทำ / Project ตรวจ",["Admin","GM","PM","Engineer"]],
  ["boqPU","Purchase order: prices / Final Cost","ใบสั่งซื้อ: ใส่ราคา / Final Cost",["Admin","GM","Procurement"]],
+ ["fcExport","Purchase order: Export Final Cost (PDF) — the PDF shows the exporter as “Prepared by”","ใบสั่งซื้อ: Export Final Cost (PDF) — ชื่อคนกด Export ขึ้นเป็น “จัดทำโดย”",["Admin","GM","Procurement"]],
  ["boqEditAll","Purchase order: edit at every step","ใบสั่งซื้อ: แก้ไขได้ทุกขั้นตอน",[]],
  ["boqGM","Purchase order: GM approval (2 people)","ใบสั่งซื้อ: GM อนุมัติ (2 คน)",["GM"]],
  ["boqCEO","Purchase order: CEO approval (2 people)","ใบสั่งซื้อ: CEO อนุมัติ (2 คน)",["CEO"]],
@@ -2245,7 +2246,7 @@ function backupPwForm(){ if(LEVEL!=="Developer") return;
 let AR_SEL=null;
 const AR_COL={Developer:"#3B3F8F",Admin:"#1550E6",CEO:"#7C3AED",GM:"#0E7490",PM:"#C2410C",Engineer:"#0F766E",Procurement:"#B45309",Viewer:"#64748B",Pending:"#A0A8B5"};
 const PGROUPS=[["Money","การเงิน",["fin"]],["Projects","โครงการ",["project","kick","gate","eot"]],["Documents","เอกสาร",["doc","docApprove"]],
-  ["Purchase orders & procurement","ใบสั่งซื้อและจัดซื้อ",["boqPE","boqPU","boqEditAll","boqGM","boqCEO","boqSecret","po"]],["Schedule & reports","แผนงานและรายงาน",["sched","schedEdit","schedS","wbs","daily","verify","task"]],["System","ระบบ",["access","userInfo","devTest","settings"]]];
+  ["Purchase orders & procurement","ใบสั่งซื้อและจัดซื้อ",["boqPE","boqPU","fcExport","boqEditAll","boqGM","boqCEO","boqSecret","po"]],["Schedule & reports","แผนงานและรายงาน",["sched","schedEdit","schedS","wbs","daily","verify","task"]],["System","ระบบ",["access","userInfo","devTest","settings"]]];
 const lvName = l => LANG==="th"?({Engineer:"วิศวกร",Procurement:"จัดซื้อ",Pending:"รออนุมัติ"}[l]||l):(l==="Pending"?"Waiting for approval":l);
 const uHas = (u,k) => u.level==="Developer"||(u.ov&&k in u.ov?!!u.ov[k]:permOf(k).includes(u.level));
 const arIni = n => String(n||"?").trim().split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase();
@@ -3267,7 +3268,7 @@ function fcSection(b,s,mine){ const ed=(s===3&&mine&&can("boqPU"))||(boqEA(b)&&(
   /* Lead time from step 4 (Purchase types it with the COST); PO no. · Goods received from step 7 (after the CEO approval, sent to Purchase) */
   ltSt=b.step>=3&&!!b.fc, poSt=b.step>=5&&!!b.fc, edPO=poSt&&!b.cancel&&(can("boqPU")||can("po")||boqEA(b)||devAll()), xc=(ltSt?1:0)+(poSt?2:0), F=ed?fcOf(b):(b.fc||{lines:[],poIn:null}), C=fcCalc(F), L=(en,th)=>LANG==="th"?th:en, pn=pname(BQ.pid);
   const lock=fcLock(b)&&!b.cancel, sEd=lock&&(ed||edPO); if(lock) fcSnap(b); if(edPO&&fcPOFill(b)) setTimeout(render,0);
-  const pdfB=`<button class="btn sm" onclick="fcPdf()">📄 ${L("Save as PDF","บันทึกเป็น PDF")}</button>`;
+  const pdfB=can("fcExport")||devAll()?`<button class="btn sm" onclick="fcPdf()">📄 Export Final Cost</button>`:"";
   const cell=(i,k,num)=>`<input id="fc-${k[0]}-${i}" class="notr${num?" mono":""}" ${num?'inputmode="decimal" style="text-align:right" onblur="numFmt(this)"':""} value="${esc(F.lines[i][k]==null?"":num?thb(+F.lines[i][k]):F.lines[i][k])}" oninput="${num?"numLive(this);":""}fcSet(${i},'${k}',this.value)">`;
   return `<div class="fc"><table><thead><tr><th colspan="${4+xc+(ed||sEd?1:0)}" class="fc-t notr">Final Cost - ${esc(String(pn).trim())}</th></tr><tr><th style="width:36px">#</th><th>Vendor</th><th>${L("Item","สินค้า")}</th><th style="width:140px;text-align:center">COST</th>${ltSt?`<th style="width:105px">Lead time</th>`:""}${poSt?`<th style="width:175px">PO No.</th><th style="width:110px;text-align:center">Goods received</th>`:""}${ed||sEd?'<th style="width:104px"></th>':""}</tr></thead><tbody>
    ${F.lines.map((x,i)=>{ const edLT=!b.cancel&&(ed||edPO), ltC=!ltSt?"":edLT?`<td>${cell(i,"lead")}</td>`:`<td class="notr">${esc(x.lead||"")}</td>`, poC=ltC+(!poSt?"":edPO?`<td>${cell(i,"po")}</td><td style="text-align:center">${fcHas(x)?`<input type="checkbox" class="fc-gr" ${x.gr?"checked":""} title="${L("Goods received","รับของแล้ว")}" onchange="fcGR(${i},this.checked)">${x.gr&&x.grAt?`<div class="small mono">${fds(x.grAt)}</div>`:""}`:""}</td>`:`<td class="notr mono" id="fc-pt-${i}">${esc(x.po||"")}</td><td style="text-align:center">${x.gr?`✓${x.grAt?`<div class="small mono">${fds(x.grAt)}</div>`:""}`:""}</td>`);
@@ -3292,7 +3293,7 @@ const FC_SIGNERS=["Mr.Kennarong Rodronarong","Mr.Surachai Toruksa"];
 function fcRev(b){ const H=b.hist||[]; let n=0, rj=0, last=null;
   H.forEach(h=>{ const t=String(h[0]||""); if(/^(Rejected by|Disapproved by)/.test(t)) rj++; else if(/^Final Cost THB .* sent .*for approval/.test(t)){ n=rj; last=h[1]; } });
   if(!last) return null; const d=String(last).slice(0,10).split("-"); return {n,d:d.length===3?d[2]+"/"+d[1]+"/"+d[0]:last}; }
-function fcPdf(){ const b=boqOf(); if(!b) return; const F=b.fc||{lines:[],poIn:null}, p=P(BQ.pid)||{}, C=fcCalc(F);
+function fcPdf(){ const b=boqOf(); if(!b) return; if(!(can("fcExport")||devAll())){ toast(LANG==="th"?"ไม่มีสิทธิ์ Export Final Cost":"You don't have the Export Final Cost right"); return; } const F=b.fc||{lines:[],poIn:null}, p=P(BQ.pid)||{}, C=fcCalc(F);
   const L0=(F.lines||[]).filter(x=>String(x.vendor||"").trim()||String(x.item||"").trim()||x.cost!=null);
   if(!L0.length){ toast(LANG==="th"?"ยังไม่มีรายการใน Final Cost":"No Final Cost lines yet"); return; }
   const L=[]; L0.forEach((x,i)=>{ L.push(Object.assign({},x,{n:i+1,sub:0})); (fcSubs(x)||[]).forEach((y,j)=>L.push({n:(i+1)+"."+(j+1),vendor:"",item:"– "+(y.item||""),cost:y.cost,sub:1})); });
@@ -3303,7 +3304,7 @@ function fcPdf(){ const b=boqOf(); if(!b) return; const F=b.fc||{lines:[],poIn:n
   const head=first=>first?`<div class="hdr"><img src="${FC_LOGO}" alt="McEnergy"><div class="ttl">FINAL COST${fr0?`<div class="rv">Rev.${fr0.n} (${fr0.d})</div>`:""}</div></div>
     <div class="meta"><div><span class="k">โครงการ</span><span class="v">${e(p.name)}</span></div><div><span class="k">เลขที่ BOQ</span><span class="v">${boqNo}</span></div>
     <div><span class="k">ลูกค้า</span><span class="v">${e(p.company||p.customer)||"—"}</span></div><div><span class="k">วันที่</span><span class="v">${fd(RD())}</span></div>
-    <div><span class="k">จัดทำโดย</span><span class="v">ฝ่ายจัดซื้อ · Purchase</span></div><div><span class="k">สถานะ</span><span class="v">${st}</span></div></div>`
+    <div><span class="k">จัดทำโดย</span><span class="v">${e(USER||EMAIL||"—")}</span></div><div><span class="k">สถานะ</span><span class="v">${st}</span></div></div>`
     :`<div class="mini"><span><b>FINAL COST</b> · ${e(p.name)}</span><span>${boqNo}</span></div><div style="height:3mm"></div>`;
   const thead=first=>`<colgroup><col style="width:9mm"><col><col style="width:34mm"><col style="width:30mm"><col style="width:36mm"><col style="width:17mm"></colgroup><thead>${first?`<tr class="t"><th colspan="6">Final Cost - ${e(String(pname(BQ.pid)||p.name||"").trim())}</th></tr>`:""}<tr><th>#</th><th>Vendor</th><th>Item</th><th class="c">COST (฿)</th><th>PO No.</th><th>Lead time</th></tr></thead>`;
   const row=(x,n)=>`<tr${x.sub?' class="sb"':""}><td class="n">${x.n||n}</td><td>${e(x.vendor)}</td><td>${e(x.item)}</td><td class="c">${x.cost==null||x.cost===""?"":thb(+x.cost||0)}</td><td class="pn">${e(x.po||"")}</td><td>${e(x.lead||"")}</td></tr>`;
