@@ -2822,17 +2822,21 @@ function boqCalc(b){ const sub=b.items.reduce((s,x)=>s+boqLine(x),0), sp=pctOr(b
   const vat=m==="ex"?net*0.07:m==="in"?net*7/107:0; return {sub,sp,net,vat,mode:m,grand:m==="ex"?net+vat:net,base:m==="in"?net-vat:net}; }
 const boqTotal = b => boqCalc(b).grand;
 /* PO In / PO Out are typed by the Project Engineer in step 1 (b.man); BOQs from before that keep the numbers read from the Excel file */
-const boqMan = b => { const m=b.man||{}, x=b.xl||{}; return {sell:m.sell!=null?m.sell:(x.sell!=null?x.sell:null), cost:m.cost!=null?m.cost:(x.cost!=null?x.cost:null), typed:!!b.man}; };
+const boqMan = b => { const m=b.man||{}, x=b.xl||{}, F=b.fc&&(b.fc.lines||[]).some(l=>fcHas(l))?b.fc:null;
+  return {sell:b.fc&&b.fc.poIn!=null?+b.fc.poIn:(m.sell!=null?m.sell:(x.sell!=null?x.sell:null)), cost:F?fcCalc(F).out:0, typed:!!b.man, fromFc:!!F}; };   /* PO Out starts at 0 — it is the sum of the Final Cost table */
+/* Sale BOQ = Sell / Total item of the Excel file (sheet "Cost"); typed numbers only when the file has none */
+function saleOf(b){ const a=bxFile(b), c=a&&XLC[a.id], sm=c&&c.st==="ok"?c.sum:(b.xl||{}), bm=b.man||{}, xs=sm&&sm.sell!=null&&sm.cost!=null;
+  return {sell:xs?+sm.sell:(bm.ssell!=null&&bm.ssell!==""?+bm.ssell:null), cost:xs?+sm.cost:(bm.scost!=null&&bm.scost!==""?+bm.scost:null), xl:!!xs, from:(sm&&sm.from)||""}; }
 /* money input: commas while typing (caret kept), at most 2 decimals; blur → 1,234.00 */
 function numLive(e){ const v=e.value, pos=e.selectionStart==null?v.length:e.selectionStart, nb=v.slice(0,pos).replace(/[^\d.]/g,"").length;
   let t=v.replace(/[^\d.\-]/g,""); const neg=t.charAt(0)==="-"; t=t.replace(/-/g,""); const P=t.split("."), ip=(P[0]||"").replace(/^0+(?=\d)/,"").replace(/\B(?=(\d{3})+(?!\d))/g,","), dp=P.length>1?"."+P.slice(1).join("").slice(0,2):"";
   const out=(neg?"-":"")+ip+dp; if(out===v) return; e.value=out; let c=0,k=0; while(k<out.length&&c<nb){ if(/[\d.]/.test(out[k])) c++; k++; } try{ e.setSelectionRange(k,k); }catch(x){} }
 const numFmt = e => { e.value=e.value.trim()?thb(numIn(e.value)||0):""; };
 const numIn = v => { const t=String(v==null?"":v).replace(/[,\s฿]/g,""); if(t==="") return null; const n=+t; return isFinite(n)?n:null; };
-function bxMan(k,v){ const b=boqOf(); if(!b) return; b.man=Object.assign({sell:null,cost:null},b.man||{}); b.man[k]=numIn(v); bxKpUpd(b); }
+function bxMan(k,v){ const b=boqOf(); if(!b) return; b.man=Object.assign({sell:null,cost:null},b.man||{}); b.man[k]=numIn(v); if(k==="sell"&&b.fc) b.fc.poIn=numIn(v); bxKpUpd(b); }
 /* Final Cost (PO) compared with Sale BOQ: up / down in baht and % (profit % in points) */
-function bxDif(b){ const bm=b.man||{}, m=boqMan(b), L=(en,th)=>LANG==="th"?th:en, n=v=>v==null||v===""?null:+v;
-  const S={sell:n(bm.ssell),cost:n(bm.scost)}, F={sell:n(m.sell),cost:n(m.cost)}; if(S.sell==null&&S.cost==null) return "";
+function bxDif(b){ const so=saleOf(b), m=boqMan(b), L=(en,th)=>LANG==="th"?th:en, n=v=>v==null||v===""?null:+v;
+  const S={sell:so.sell,cost:so.cost}, F={sell:n(m.sell),cost:n(m.cost)}; if(S.sell==null&&S.cost==null) return "";
   S.pr=S.sell!=null&&S.cost!=null?S.sell-S.cost:null; F.pr=F.sell!=null&&F.cost!=null?F.sell-F.cost:null;
   S.pc=S.pr!=null&&S.sell?S.pr/S.sell*100:null; F.pc=F.pr!=null&&F.sell?F.pr/F.sell*100:null;
   const cell=(a,z,good,pts)=>{ if(a==null||z==null) return `<div><b class="mono">—</b></div>`; const d=z-a; if(Math.abs(d)<0.005) return `<div class="d-eq"><b class="mono">± 0</b><span>${L("no change","เท่าเดิม")}</span></div>`;
@@ -2840,7 +2844,7 @@ function bxDif(b){ const bm=b.man||{}, m=boqMan(b), L=(en,th)=>LANG==="th"?th:en
     return `<div class="${ok?"d-up":"d-dn"}"><b class="mono">${up?"▲":"▼"} ${pts?Math.abs(d).toFixed(1)+" "+L("pt","จุด"):thb(Math.abs(d))}</b><span>${up?L("up","เพิ่ม"):L("down","ลด")}${p!=null?" "+p.toFixed(1)+"%":""}</span></div>`; };
   return `<div class="bx-kh">${L("Final Cost vs Sale BOQ","Final Cost เทียบ Sale BOQ")}</div><div class="bx-kp bx-dif">${cell(S.sell,F.sell,1)}${cell(S.cost,F.cost,0)}${cell(S.pr,F.pr,1)}${cell(S.pc,F.pc,1,1)}</div>`; }
 /* profit % of Final Cost (PO) against Sale BOQ: green ▲ / red ▼, in points */
-function bxPcChip(b){ const bm=b.man||{}, m=boqMan(b), n=v=>v==null||v===""?null:+v, ss=n(bm.ssell), sc=n(bm.scost), fs=n(m.sell), fc=n(m.cost);
+function bxPcChip(b){ const so=saleOf(b), m=boqMan(b), n=v=>v==null||v===""?null:+v, ss=so.sell, sc=so.cost, fs=n(m.sell), fc=n(m.cost);
   if(ss==null||sc==null||!ss||fs==null||fc==null||!fs) return ""; const d=(fs-fc)/fs*100-(ss-sc)/ss*100, L=(en,th)=>LANG==="th"?th:en;
   if(Math.abs(d)<0.05) return `<i class="kc eq">± 0%</i>`;
   return `<i class="kc ${d>0?"up":"dn"}" title="${L("Against Sale BOQ","เทียบ Sale BOQ")} ${((ss-sc)/ss*100).toFixed(1)}%">${d>0?"▲":"▼"} ${Math.abs(d).toFixed(1)}%</i>`; }
@@ -2877,7 +2881,7 @@ function boqLog(b,msg){ const cm=(document.getElementById("bq-cm")||{}).value||"
 function boqGo(n){ const b=boqOf(); if(!b) return;
   if(!can(BOQ_ROLE[b.step])){ toast("No permission"); return; }
   const xf=bxFile(b); if(!xf){ toast(LANG==="th"?"อัปโหลดไฟล์ Final Cost (.xlsx) ก่อน":"Upload the Final Cost Excel file (.xlsx) first",5000); return; }
-  if(b.step===0){ const m=b.man||{}; if(m.sell==null||m.cost==null){ toast(LANG==="th"?"กรอกราคาขาย (PO In) และต้นทุน (PO Out) ก่อน":"Type the selling price (PO In) and cost (PO Out) first",5000); return; } }
+  if(b.step===0){ const m=boqMan(b); if(m.sell==null||m.cost==null){ toast(LANG==="th"?"กรอกราคาขาย (PO In) และต้นทุน (PO Out) ก่อน":"Type the selling price (PO In) and cost (PO Out) first",5000); return; } }
   bxSync(b); bxNote(b);
   const msg=["Final Cost file sent to Purchase for checking","Prices checked — sent to Project for the final check","Final check done — sent to Purchase for Final Cost"][b.step];
   boqLog(b,msg+" · "+xf.name); BQX.draft=""; b.step=n; b.ret=false; if(n===3&&!b.final) b.final={total:boqMan(b).cost!=null?boqMan(b).cost:boqTotal(b),note:""}; render(); toast("Sent"); }
@@ -2966,6 +2970,10 @@ function xlSum(sheets){ const ord=sheets.slice().sort((a,b)=>(/final/i.test(b.na
         if(v&&cost_!=null) L.push({vendor:v,item:txt(row[vc+1]),cost:Math.round(cost_*100)/100}); }
       if(L.length) lines=L; } }
     if(sell!=null&&cost!=null&&lines) break; }
+  /* Sell / Total item from the same sheet: "Cost" first, then a Final sheet, then the first sheet that has both */
+  const one=sh=>{ let a=null,c=null; sh.rows.forEach(r=>r.forEach((x,i)=>{ const t=txt(x); if(!t) return; if(a==null&&XL_SELL.test(t)) a=numAfter(r,i); if(c==null&&XL_COST.test(t)) c=/^total\s*item/i.test(t)?numLast(r,i):numAfter(r,i); })); return a!=null&&c!=null?{sell:a,cost:c,from:sh.name}:null; };
+  const pk=sheets.filter(sh=>/^cost$/i.test(String(sh.name).trim())).map(one).find(Boolean)||ord.map(one).find(Boolean);
+  if(pk){ sell=pk.sell; cost=pk.cost; from=pk.from; }
   return {sell,cost,lines:lines||[],from}; }
 /* ---------- read the workbook with its look (ExcelJS: fonts, fills, borders, column widths, merged cells, number formats); .xls falls back to SheetJS ---------- */
 const XL_IDX=["000000","FFFFFF","FF0000","00FF00","0000FF","FFFF00","FF00FF","00FFFF","000000","FFFFFF","FF0000","00FF00","0000FF","FFFF00","FF00FF","00FFFF","800000","008000","000080","808000","800080","008080","C0C0C0","808080","9999FF","993366","FFFFCC","CCFFFF","660066","FF8080","0066CC","CCCCFF","000080","FF00FF","FFFF00","00FFFF","800080","800000","008080","0000FF","00CCFF","CCFFFF","CCFFCC","FFFF99","99CCFF","FF99CC","CC99FF","FFCC99","3366FF","33CCCC","99CC00","FFCC00","FF9900","FF6600","666699","969696","003366","339966","003300","333300","993300","993366","333399","333333"];
@@ -3171,11 +3179,11 @@ function bxBody(b,pid,s,mine){ const k="boq:"+pid+":"+b.id, a=bxFile(b), x=a&&XL
     :`<div class="bx-drop"><div style="font-size:30px">📊</div><b>${L("No Final Cost file yet","ยังไม่มีไฟล์ Final Cost")}</b><div class="small" style="margin:4px 0 10px">${L("The Project Engineer uploads the cost sheet (.xlsx) — Purchase and Project review it here","Project Engineer อัปโหลด Cost sheet (.xlsx) — จัดซื้อและ Project ตรวจในหน้านี้")}</div>${up}</div>`;
   const kin=(k,v)=>kEd?`<input class="bx-kin mono notr" inputmode="decimal" placeholder="0.00" value="${v!=null?thb(v):""}" oninput="numLive(this);bxMan('${k}',this.value)" onblur="numFmt(this)">`:`<b>${v!=null?thb(v):"—"}</b>`;
   /* Sale BOQ — the price and cost when Sales sold the job (typed), profit worked out the same way as the PO row below */
-  const ss=bm.ssell!=null?+bm.ssell:null, sc=bm.scost!=null?+bm.scost:null, spr=ss!=null&&sc!=null?ss-sc:null, sneg=spr!=null&&spr<0?' style="color:var(--r-tx)"':"";
-  const sEd=!b.cancel&&((s===0&&can("boqPE"))||devAll()), skin=(k,v)=>sEd?`<input class="bx-kin mono notr" inputmode="decimal" placeholder="0.00" value="${v!=null?thb(v):""}" oninput="numLive(this);bxMan('${k}',this.value)" onblur="numFmt(this)">`:`<b>${v!=null?thb(v):"—"}</b>`;
-  const sale=`<div class="bx-kh"><i class="bx-dot"></i>Sale BOQ${sEd?"":" 🔒"}</div><div class="bx-sale2${sEd?" ed":""}"><div><span>${L("Selling price","ราคาขาย")}</span>${skin("ssell",ss)}</div><div><span>${L("Cost","ต้นทุน")}</span>${skin("scost",sc)}</div>
-     <div class="sg"><span>${L("Profit","กำไร")}</span><b id="sp-pr"${sneg}>${spr!=null?thb(spr):"—"}</b></div><div class="sg"><span>${L("Profit %","กำไร %")}</span><b id="sp-pc"${sneg}>${spr!=null&&ss?(spr/ss*100).toFixed(1)+"%":"—"}</b></div></div><div class="bx-kh">Final Cost (PO)</div>`;
-  const kp=sale+`<div class="bx-kp"><div${kEd?' class="ed"':""}><span>${L("Selling price (PO In)","ราคาขาย (PO In)")}${kEd?' <i style="color:var(--r-tx);font-style:normal">*</i>':""}</span>${kin("sell",mm.sell)}</div><div${kEd?' class="ed"':""}><span>${L("Cost (PO Out)","ต้นทุน (PO Out)")}${kEd?' <i style="color:var(--r-tx);font-style:normal">*</i>':""}</span>${kin("cost",mm.cost)}</div>
+  const so=saleOf(b), ss=so.sell, sc=so.cost, spr=ss!=null&&sc!=null?ss-sc:null, sneg=spr!=null&&spr<0?' style="color:var(--r-tx)"':"";
+  const sEd=!so.xl&&!b.cancel&&((s===0&&can("boqPE"))||devAll()), skin=(k,v)=>sEd?`<input class="bx-kin mono notr" inputmode="decimal" placeholder="0.00" value="${v!=null?thb(v):""}" oninput="numLive(this);bxMan('${k}',this.value)" onblur="numFmt(this)">`:`<b>${v!=null?thb(v):"—"}</b>`;
+  const sale=`<div class="bx-kh"><i class="bx-dot"></i>Sale BOQ${so.xl?` <span class="small" style="font-weight:400">· ${L("from the Excel file","จากไฟล์ Excel")}${so.from?` (${L("sheet","ชีต")} <span class="notr">${esc(so.from)}</span>)`:""}</span>`:sEd?"":" 🔒"}</div><div class="bx-sale2${sEd?" ed":""}"><div><span>${L("Selling price","ราคาขาย")}</span>${skin("ssell",ss)}</div><div><span>${L("Cost","ต้นทุน")}</span>${skin("scost",sc)}</div>
+     <div class="sg"><span>${so.xl?"GP":L("Profit","กำไร")}</span><b id="sp-pr"${sneg}>${spr!=null?thb(spr):"—"}</b></div><div class="sg"><span>${so.xl?"%GP":L("Profit %","กำไร %")}</span><b id="sp-pc"${sneg}>${spr!=null&&ss?(spr/ss*100).toFixed(1)+"%":"—"}</b></div></div><div class="bx-kh">Final Cost (PO)</div>`;
+  const kp=sale+`<div class="bx-kp"><div${kEd?' class="ed"':""}><span>${L("Selling price (PO In)","ราคาขาย (PO In)")}${kEd?' <i style="color:var(--r-tx);font-style:normal">*</i>':""}</span>${kin("sell",mm.sell)}</div><div><span>${L("Cost (PO Out)","ต้นทุน (PO Out)")}</span><b>${thb(mm.cost)}</b><span class="small" style="display:block;margin-top:2px;color:var(--mut)">${L("Sum of the Final Cost table","รวมจากตาราง Final Cost")}</span></div>
      <div class="g"><span>${L("Profit","กำไร")}</span><b id="kp-pr"${neg}>${mpr!=null?thb(mpr):"—"}</b></div><div class="g" style="position:relative"><span id="kp-dif" class="kp-chip">${bxPcChip(b)}</span><span>${L("Profit %","กำไร %")}</span><b id="kp-pc"${neg}>${mpr!=null&&mm.sell?(mpr/mm.sell*100).toFixed(1)+"%":"—"}</b></div></div>
      <div class="small" style="margin:-2px 0 8px">${kEd?L("Type the selling price and cost — profit and profit % work out by themselves","กรอกราคาขายและต้นทุน — กำไรและกำไร % คำนวณให้อัตโนมัติ"):mm.typed?L("Typed by the Project Engineer in step 1 · profit and profit % worked out automatically","กรอกโดย Project Engineer ในขั้นที่ 1 · กำไรและกำไร % คำนวณอัตโนมัติ"):mm.sell!=null||mm.cost!=null?L("Read from the Excel file (BOQ made before typed numbers)","อ่านจากไฟล์ Excel (BOQ ที่สร้างก่อนเปลี่ยนเป็นกรอกเอง)"):""}</div>`;
   let grid="";
