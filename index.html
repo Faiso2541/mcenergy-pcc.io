@@ -2109,7 +2109,8 @@ let ACD_N=40;
 function acDaily(){ const lim=dn(RD())-13, L=[];
   Object.keys(SCHED).forEach(pid=>{ const p=P(pid); if(!p||p.status==="Done") return;
     (SCHED[pid]||[]).forEach(t=>(t.log||[]).forEach(g=>{ if(g&&g.date&&dn(g.date)>=lim) L.push({p,t,g}); })); });
-  L.sort((a,b)=>a.g.date<b.g.date?1:a.g.date>b.g.date?-1:String(a.p.name).localeCompare(String(b.p.name)));
+  /* newest first: by date, then by the time it was saved (latest on top) */
+  L.sort((a,b)=>a.g.date<b.g.date?1:a.g.date>b.g.date?-1:String(b.g.at||"").localeCompare(String(a.g.at||""))||String(a.p.name).localeCompare(String(b.p.name)));
   const S=L.slice(0,ACD_N); let last=null;
   const rows=S.map(({p,t,g})=>{ let h=""; if(g.date!==last){ last=g.date; const n=L.filter(x=>x.g.date===g.date).length;
       h=`<tr class="acd"><td colspan="4"><b class="mono">${fd(g.date)}</b>${g.date===RD()?" "+chip("Today","c-b"):""} <span class="small">${n} ${LL(n>1?"updates":"update","รายการอัปเดต")}</span></td></tr>`; }
