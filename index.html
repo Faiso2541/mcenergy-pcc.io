@@ -3181,18 +3181,28 @@ function fcOf(b){ if(!b.fc) b.fc={lines:[{id:uid(),vendor:"",item:"",cost:null}]
 function fcCalc(F){ const out=(F.lines||[]).reduce((t,x)=>t+(+x.cost||0),0), inn=+F.poIn||0, pr=inn-out; return {out,inn,pr,pct:inn?pr/inn*100:null}; }
 function fcRefresh(){ const b=boqOf(); if(!b||!b.fc) return; const C=fcCalc(b.fc); if(b.step>=4&&b.final) b.final.total=C.out; const st=(id,t)=>{ const e=document.getElementById(id); if(e) e.textContent=t; };
   st("fc-out",thb(C.out)); st("fc-pr",thb(C.pr)); st("fc-pct",C.pct==null?"—":C.pct.toFixed(2)+"%"); const e=document.getElementById("fc-pr"); if(e) e.style.color=C.pr<0?"var(--r-tx)":""; }
-function fcSet(i,k,v){ const b=boqOf(); if(!b||!b.fc||!b.fc.lines[i]) return; b.fc.lines[i][k]=k==="cost"?(String(v).trim()===""?null:+String(v).replace(/,/g,"")):v; fcRefresh(); }
+function fcSet(i,k,v){ const b=boqOf(); if(!b||!b.fc||!b.fc.lines[i]) return; b.fc.lines[i][k]=k==="cost"?(String(v).trim()===""?null:+String(v).replace(/,/g,"")):v;
+  if(k!=="po"&&fcPOFill(b)){ const x=b.fc.lines[i], e=document.getElementById("fc-p-"+i), t=document.getElementById("fc-pt-"+i); if(e&&!e.value) e.value=x.po||""; if(t) t.textContent=x.po||""; }
+  fcRefresh(); }
+/* Final Cost: every line with something in it gets the next PO no. (PREFIX-DDMMYY-NNNN, same run as Purchase POs) */
+const fcHas = x => !!(x&&(String(x.vendor||"").trim()||String(x.item||"").trim()||(x.cost!=null&&x.cost!=="")));
+function fcPOFill(b){ if(!b||!b.fc||b.cancel) return 0; let n=0; (b.fc.lines||[]).forEach(x=>{ if(fcHas(x)&&!String(x.po||"").trim()){ x.po=nextPONo(RD()); n++; } }); return n; }
+/* once per session: fill the PO no. of every Final Cost line already there (by people who can enter PO numbers) */
+let FCPO_DONE=0;
+function fcPOAll(){ if(FCPO_DONE||!Object.keys(SYNC).length||!(can("boqPU")||can("po")||devAll())) return; FCPO_DONE=1; let n=0;
+  Object.keys(BOQS).sort().forEach(pid=>(BOQS[pid]||[]).slice().sort((a,c)=>String(a.at||a.id).localeCompare(String(c.at||c.id))).forEach(b=>{ n+=fcPOFill(b); }));
+  if(n){ toast(LL(n+" PO no. added to Final Cost lines",`ใส่เลข PO ให้รายการ Final Cost แล้ว ${n} รายการ`),5000); setTimeout(render,0); } }
 function fcIn(v){ const b=boqOf(); if(!b||!b.fc) return; b.fc.poIn=String(v).trim()===""?null:+String(v).replace(/,/g,""); fcRefresh(); }
 function fcAdd(){ const b=boqOf(); if(!b) return; fcOf(b).lines.push({id:uid(),vendor:"",item:"",cost:null}); render(); setTimeout(()=>{ const e=document.getElementById("fc-v-"+(b.fc.lines.length-1)); if(e) e.focus(); },40); }
 function fcDel(i){ const b=boqOf(); if(!b||!b.fc) return; b.fc.lines.splice(i,1); if(!b.fc.lines.length) b.fc.lines.push({id:uid(),vendor:"",item:"",cost:null}); fcRefresh(); render(); }
 function fcFromXl(){ const b=boqOf(); if(!b||!b.xl||!b.xl.lines||!b.xl.lines.length) return; const F=fcOf(b);
-  F.lines=b.xl.lines.map(l=>({id:uid(),vendor:l.vendor,item:l.item,cost:l.cost})); if(boqMan(b).sell!=null) F.poIn=boqMan(b).sell; render(); toast(LANG==="th"?"ดึงรายการจากไฟล์ Excel แล้ว — ตรวจและแก้ได้":"Lines taken from the Excel file — check and edit them",5000); }
+  F.lines=b.xl.lines.map(l=>({id:uid(),vendor:l.vendor,item:l.item,cost:l.cost})); if(boqMan(b).sell!=null) F.poIn=boqMan(b).sell; fcPOFill(b); render(); toast(LANG==="th"?"ดึงรายการจากไฟล์ Excel แล้ว — ตรวจและแก้ได้":"Lines taken from the Excel file — check and edit them",5000); }
 function fcPaste(){ const b=boqOf(); if(!b) return;
   openForm({title:LL("Paste lines from Excel","วางรายการจาก Excel"),fields:[["rows",LL("Copy the rows: Vendor ⇥ Item ⇥ Cost","คัดลอกแถว: Vendor ⇥ สินค้า ⇥ COST"),"textarea","",{full:1}]],
    save:v=>{ const F=fcOf(b), L=[]; v.rows.split(/\r?\n/).forEach(line=>{ const c=line.split("\t").map(x=>x.replace(/ /g," ").trim()); if(!c[0]||/^(vendor|po\s*(in|out)|profit)/i.test(c[0])) return;
        let ci=-1; for(let j=c.length-1;j>0;j--){ if(/^[฿\s]*-?[\d,]+(\.\d+)?$/.test(c[j])){ ci=j; break; } }
        L.push({id:uid(),vendor:c[0],item:(ci>1?c.slice(1,ci):ci<0?c.slice(1):[]).filter(x=>x&&!/^฿$/.test(x)).join(" "),cost:ci>0?+c[ci].replace(/[฿,\s]/g,""):null}); });
-     if(!L.length) return LL("No rows found","ไม่พบรายการ"); F.lines=F.lines.filter(x=>x.vendor||x.item||x.cost!=null).concat(L); }}); }
+     if(!L.length) return LL("No rows found","ไม่พบรายการ"); F.lines=F.lines.filter(x=>x.vendor||x.item||x.cost!=null).concat(L); fcPOFill(b); }}); }
 /* the BOQ Excel file beside the Final Cost table, to compare line by line (read only) */
 function fcSide(b){ const a=bxFile(b), x=a&&XLC[a.id], L=(en,th)=>LANG==="th"?th:en; if(!a) return "";
   if(!x) setTimeout(()=>xlLoad(a),0);
@@ -3203,8 +3213,8 @@ function fcSection(b,s,mine){ const ed=(s===3&&mine&&can("boqPU"))||(boqEA(b)&&(
   const pdfB=`<button class="btn sm" onclick="fcPdf()">📄 ${L("Save as PDF","บันทึกเป็น PDF")}</button>`;
   const cell=(i,k,num)=>`<input id="fc-${k[0]}-${i}" class="notr${num?" mono":""}" ${num?'inputmode="decimal" style="text-align:right" onblur="numFmt(this)"':""} value="${esc(F.lines[i][k]==null?"":num?thb(+F.lines[i][k]):F.lines[i][k])}" oninput="${num?"numLive(this);":""}fcSet(${i},'${k}',this.value)">`;
   return `<div class="fc"><table><thead><tr><th colspan="${ed?7:6}" class="fc-t notr">Final Cost - ${esc(String(pn).trim())}</th></tr><tr><th style="width:36px">#</th><th>Vendor</th><th>${L("Item","สินค้า")}</th><th style="width:140px;text-align:center">COST</th><th style="width:175px">PO No.</th><th style="width:105px">Lead time</th>${ed?'<th style="width:44px"></th>':""}</tr></thead><tbody>
-   ${F.lines.map((x,i)=>`<tr><td class="mono small">${i+1}</td>${ed?`<td>${cell(i,"vendor")}</td><td>${cell(i,"item")}</td><td>${cell(i,"cost",1)}</td>${edPO?`<td>${cell(i,"po")}</td><td>${cell(i,"lead")}</td>`:`<td class="notr mono">${esc(x.po||"")}</td><td class="notr">${esc(x.lead||"")}</td>`}<td><button class="btn sm" aria-label="Delete row" onclick="fcDel(${i})">🗑</button></td>`
-     :`<td class="notr">${esc(x.vendor)}</td><td class="notr">${esc(x.item)}</td><td class="num mono">฿ ${thb(+x.cost||0)}</td>${edPO?`<td>${cell(i,"po")}</td><td>${cell(i,"lead")}</td>`:`<td class="notr mono">${esc(x.po||"")}</td><td class="notr">${esc(x.lead||"")}</td>`}`}</tr>`).join("")||`<tr><td colspan="6" class="empty">${L("No lines","ยังไม่มีรายการ")}</td></tr>`}
+   ${F.lines.map((x,i)=>`<tr><td class="mono small">${i+1}</td>${ed?`<td>${cell(i,"vendor")}</td><td>${cell(i,"item")}</td><td>${cell(i,"cost",1)}</td>${edPO?`<td>${cell(i,"po")}</td><td>${cell(i,"lead")}</td>`:`<td class="notr mono" id="fc-pt-${i}">${esc(x.po||"")}</td><td class="notr">${esc(x.lead||"")}</td>`}<td><button class="btn sm" aria-label="Delete row" onclick="fcDel(${i})">🗑</button></td>`
+     :`<td class="notr">${esc(x.vendor)}</td><td class="notr">${esc(x.item)}</td><td class="num mono">฿ ${thb(+x.cost||0)}</td>${edPO?`<td>${cell(i,"po")}</td><td>${cell(i,"lead")}</td>`:`<td class="notr mono" id="fc-pt-${i}">${esc(x.po||"")}</td><td class="notr">${esc(x.lead||"")}</td>`}`}</tr>`).join("")||`<tr><td colspan="6" class="empty">${L("No lines","ยังไม่มีรายการ")}</td></tr>`}
    <tr class="fc-out"><td></td><td colspan="2"><b>PO Out</b></td><td class="num mono"><b id="fc-out">${thb(C.out)}</b></td><td colspan="2"></td>${ed?"<td></td>":""}</tr>
    <tr class="fc-in"><td></td><td colspan="2"><b>PO In</b> <span class="small">${L("(selling price)","(ราคาขาย)")}</span></td><td class="num mono">${ed?`<input id="fc-in" class="mono" inputmode="decimal" style="text-align:right;font-weight:600" value="${F.poIn==null?"":thb(+F.poIn)}" oninput="numLive(this);fcIn(this.value)" onblur="numFmt(this)">`:`<b>${thb(C.inn)}</b>`}</td><td colspan="2"></td>${ed?"<td></td>":""}</tr>
    <tr class="fc-pr"><td></td><td colspan="2"><b>PROFIT (AMOUNT)</b></td><td class="num mono"><b id="fc-pr" style="${C.pr<0?"color:var(--r-tx)":""}">${thb(C.pr)}</b></td><td colspan="2"></td>${ed?"<td></td>":""}</tr>
@@ -3492,6 +3502,7 @@ function nextPONo(dateISO){ const d=dateISO||RD(), yy=d.slice(2,4), pre=poPrefix
   const rx=new RegExp("^"+pre.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"-\\d{4}(\\d{2})-(\\d+)$"); let max=0;
   const seen=no=>{ const m=String(no||"").trim().match(rx); if(m&&m[1]===yy) max=Math.max(max,+m[2]); };
   Object.values(BUCKETS).forEach(L=>L.forEach(b=>{ (b.pos||[]).forEach(o=>seen(o.no)); b.pk.forEach(k=>seen(k.po)); }));
+  Object.values(BOQS).forEach(L=>(L||[]).forEach(b=>((b&&b.fc&&b.fc.lines)||[]).forEach(x=>seen(x.po))));
   return `${pre}-${d.slice(8,10)}${d.slice(5,7)}${yy}-${String(max+1).padStart(4,"0")}`; }
 const poCalc = o => boqCalc({items:o.lines||[],special:o.special,vat:o.vat});
 const payText = o => o.pay==="credit"?`Credit ${+o.credit||15} days`:o.pay==="bill"?"Billing":"Cash";
@@ -3905,7 +3916,8 @@ function skelView(){ const b=(w,h,m)=>`<div class="skl" style="width:${w};height
     <div class="card">${b("45%",13,"0 0 16px")}${[90,70,84,60,78].map(w=>b(w+"%",11,"0 0 13px")).join("")}</div></div></div>`; }
 /* redraws keep the place inside an open BOQ window (window scroll, Excel grids, chat), so clicking a button does not jump back to the top */
 let RMK=null;
-function render(){ const mk=BQ&&!FM?"bq:"+BQ.pid+"|"+BQ.id:null, md=mk&&mk===RMK?document.querySelector(".mdlc"):null;
+function render(){ try{ fcPOAll(); }catch(e){ console.warn("fcPOAll",e); }
+  const mk=BQ&&!FM?"bq:"+BQ.pid+"|"+BQ.id:null, md=mk&&mk===RMK?document.querySelector(".mdlc"):null;
   const ch0=md&&document.querySelector(".bx-disc .ch1-msgs"), st=md?{md:md.scrollTop,g:[...document.querySelectorAll(".bx-g")].map(e=>[e.scrollTop,e.scrollLeft]),ch:ch0?[ch0.scrollTop,ch0.scrollHeight-ch0.scrollTop-ch0.clientHeight<30]:null}:null;
   render0(); RMK=mk;
   if(st){ const m2=document.querySelector(".mdlc"); if(m2) m2.scrollTop=st.md; document.querySelectorAll(".bx-g").forEach((e,i)=>{ const v=st.g[i]; if(v){ e.scrollTop=v[0]; e.scrollLeft=v[1]; } });
