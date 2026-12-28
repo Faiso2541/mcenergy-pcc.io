@@ -791,6 +791,7 @@ const PERMS=[["fin","View contract value, cost and margin","ดูมูลค�
  ["po","Procurement: PO buckets, PR/PO, issue PO","จัดซื้อ: กลุ่มงบ, PR/PO, ออก PO",["Admin","GM","PM","Procurement"]],
  ["sched","Schedule (plan) and master files","แผนงานและไฟล์แผนหลัก",["Admin","GM","PM"]],
  ["schedEdit","Edit the plan in the table (Scheduled plan)","แก้ไขแผนงาน (Scheduled plan)",["Admin","GM","PM"]],
+ ["schedDel","Delete the whole plan (Scheduled plan)","ลบแผนงานทั้งหมด (Scheduled plan)",["Admin","GM"]],
  ["schedS","Schedule: choose which tasks count in the S-curve (tick box)","แผนงาน: ติ๊กเลือกงานที่นับใน S-curve",[]],
  ["wbs","WBS and weights","WBS และน้ำหนักงาน",["Admin","GM","PM"]],
  ["daily","Submit daily report","ส่งรายงานประจำวัน",["Admin","GM","PM","Engineer"]],
@@ -1853,7 +1854,7 @@ function vScheduleBody(p){
      <button class="btn sm" onclick="schedCollapse('${pid}',1)">Collapse</button><button class="btn sm" onclick="schedCollapse('${pid}',0)">Expand</button>${c?`<button class="btn sm" ${dis("project")} onclick="schedApply('${pid}')">Use as project plan / actual</button>`:""}</span></div>
    <div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0">${tools}</div><button class="btn sm${SCFULL?" pri":""}" style="flex:none" title="${SCFULL?LL("Back to the page (Esc)","กลับหน้าปกติ (Esc)"):LL("Show the whole plan on the full screen","ดูแผนงานทั้งหมดแบบเต็มจอ")}" onclick="schedFull()">${SCFULL?"✕ "+LL("Exit full screen","ออกจากเต็มจอ"):"⛶ "+LL("Full screen","ดูเต็มจอ")}</button></div>
    <div class="tw" style="margin-top:12px"><table class="gantt"><thead><tr><th>ID</th>${sS?`<th class="scb" title="${LL("Count in the S-curve and project %","นับใน S-curve และ % ของโครงการ")}">S</th>`:""}<th>Task</th><th class="num">Dur.</th><th>Start</th><th>Finish</th><th class="num">%</th><th>Pred.</th><th class="gcell"><div class="ghead">${ticks.map(([d,l])=>`<span style="left:${pos(d)}%">${l}</span>`).join("")}</div></th></tr></thead><tbody>${rows}</tbody></table></div>
-   <div class="legend"><span><i style="background:var(--pri)"></i>Progress</span><span><i style="background:#BFD3FA"></i>Remaining</span><span><i style="background:var(--ink)"></i>Summary</span><span><i style="background:var(--r-tx)"></i>Late</span><span><i style="background:#E2445C;width:3px"></i>Report date</span><span>⤢ zoom to a summary · ▾ collapse</span><span>＋ add sub-task · ⇶ split into days</span></div></div>
+   <div class="legend"><span><i style="background:var(--pri)"></i>Progress</span><span><i style="background:#BFD3FA"></i>Remaining</span><span><i style="background:var(--ink)"></i>Summary</span><span><i style="background:var(--r-tx)"></i>Late</span><span><i style="background:#E2445C;width:3px"></i>Report date</span><span>⤢ zoom to a summary · ▾ collapse</span><span>＋ add sub-task · ⇶ split into days</span><button class="btn sm" style="margin-left:auto;color:var(--r-tx)" ${dis("schedDel")} onclick="schedDelAll('${pid}')">🗑 ${LL("Delete plan","ลบแผนงาน")}</button></div></div>
    ${SCFULL?"":panel}</div>`;
 }
 /* the plan card on the whole screen (Esc closes) */
@@ -1870,6 +1871,10 @@ function schedShift(pid,dir){ const w=SC.win[pid]; if(!w) return; w.start=addDay
 async function schedDel(pid,i){ const L=SCHED[pid]; if(!L||!L[i]||!can("sched")) return;
   if(!await ask(LANG==="th"?`ลบงาน "${L[i].name}"? (งานย่อยจะเลื่อนขึ้นหนึ่งระดับ)`:`Delete task "${L[i].name}"? (its sub-tasks move up one level)`)) return;
   const e=schedEnd(L,i); for(let j=i+1;j<e;j++) L[j].lvl=Math.max(0,L[j].lvl-1); L.splice(i,1); SC.sel[pid]=null; render(); toast("Deleted"); }
+/* delete the whole plan of a project (e.g. the wrong file was imported) */
+async function schedDelAll(pid){ const L=SCHED[pid]; if(!L||!L.length) return; if(!can("schedDel")){ toast("No permission"); return; }
+  if(!await ask(LANG==="th"?`ลบแผนงานทั้งหมดของโครงการนี้ (${L.length} แถว) พร้อมความคืบหน้ารายวันในแผน?\n\nกู้คืนไม่ได้ — ถ้าไม่แน่ใจ ให้ Export ไฟล์สำรองที่หน้าตั้งค่าก่อน`:`Delete the whole plan of this project (${L.length} rows) with its daily progress?\n\nThis cannot be undone — export a backup in Settings first if unsure.`)) return;
+  delete SCHED[pid]; ["sel","zoom","win","edit","snap"].forEach(k=>{ if(SC[k]) delete SC[k][pid]; }); if(SCFULL) schedFull(0); render(); toast(LL("Plan deleted","ลบแผนงานแล้ว")); }
 function schedCollapse(pid,on){ schedRows(pid).forEach(t=>{ if(t.sum&&t.lvl>0) SC.col[t.id]=!!on; }); render(); }
 async function schedApply(pid){ const p=P(pid), c=schedCalc(pid); if(!p||!c) return;
   if(!await ask((LANG==="th"?"ตั้งความคืบหน้าตามแผน ":"Set planned progress ")+Math.round(c.plan)+"% · "+(LANG==="th"?"ความคืบหน้าจริง ":"actual progress ")+(Math.round(c.act*10)/10)+"%?")) return;
