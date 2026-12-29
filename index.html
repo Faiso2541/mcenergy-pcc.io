@@ -3298,6 +3298,8 @@ function fcPdf(){ const b=boqOf(); if(!b) return; if(!(can("fcExport")||devAll()
   if(!L0.length){ toast(LANG==="th"?"ยังไม่มีรายการใน Final Cost":"No Final Cost lines yet"); return; }
   const L=[]; L0.forEach((x,i)=>{ L.push(Object.assign({},x,{n:i+1,sub:0})); (fcSubs(x)||[]).forEach((y,j)=>L.push({n:(i+1)+"."+(j+1),vendor:"",item:"– "+(y.item||""),cost:y.cost,sub:1})); });
   const e=v=>esc(v==null?"":String(v)), s=b.step, now=new Date(), ts=fd(RD())+" "+now.toTimeString().slice(0,5);
+  /* # column fits the longest row number of this sheet (1 … 9 · 10 … · 3.1 · 10.12) */
+  const nW=Math.max(8,Math.round((4.6+Math.max(...L.map(x=>String(x.n).length))*1.75)*10)/10);
   const boqNo=e(b.title)+(b.xl&&b.xl.rev!=null?" · Rev "+e(b.xl.rev):""), note=F.note||(b.final&&b.final.note)||"";
   const fr0=fcRev(b);
   const st=s>=5?'<span class="st a">อนุมัติแล้ว</span>':s===4?'<span class="st w">รออนุมัติ</span>':'<span class="st d">ฉบับร่าง</span>';
@@ -3306,7 +3308,7 @@ function fcPdf(){ const b=boqOf(); if(!b) return; if(!(can("fcExport")||devAll()
     <div><span class="k">ลูกค้า</span><span class="v">${e(p.company||p.customer)||"—"}</span></div><div><span class="k">วันที่</span><span class="v">${fd(RD())}</span></div>
     <div><span class="k">จัดทำโดย</span><span class="v">${e(USER||EMAIL||"—")}</span></div><div><span class="k">สถานะ</span><span class="v">${st}</span></div></div>`
     :`<div class="mini"><span><b>FINAL COST</b> · ${e(p.name)}</span><span>${boqNo}</span></div><div style="height:3mm"></div>`;
-  const thead=first=>`<colgroup><col style="width:9mm"><col><col style="width:34mm"><col style="width:30mm"><col style="width:36mm"><col style="width:17mm"></colgroup><thead>${first?`<tr class="t"><th colspan="6">Final Cost - ${e(String(pname(BQ.pid)||p.name||"").trim())}</th></tr>`:""}<tr><th>#</th><th>Vendor</th><th>Item</th><th class="c">COST (฿)</th><th>PO No.</th><th>Lead time</th></tr></thead>`;
+  const thead=first=>`<colgroup><col style="width:${nW}mm"><col><col style="width:34mm"><col style="width:30mm"><col style="width:36mm"><col style="width:17mm"></colgroup><thead>${first?`<tr class="t"><th colspan="6">Final Cost - ${e(String(pname(BQ.pid)||p.name||"").trim())}</th></tr>`:""}<tr><th>#</th><th>Vendor</th><th>Item</th><th class="c">COST (฿)</th><th>PO No.</th><th>Lead time</th></tr></thead>`;
   const row=(x,n)=>`<tr${x.sub?' class="sb"':""}><td class="n">${x.n||n}</td><td>${e(x.vendor)}</td><td>${e(x.item)}</td><td class="c">${x.cost==null||x.cost===""?"":thb(+x.cost||0)}</td><td class="pn">${e(x.po||"")}</td><td class="lt">${e(x.lead||"")}</td></tr>`;
   const tot=`<tr class="sum o"><td></td><td class="lb" colspan="2">PO Out</td><td class="c">${thb(C.out)}</td><td colspan="2"></td></tr><tr class="sum i"><td></td><td class="lb" colspan="2">PO In <span class="sm">(ราคาขาย)</span></td><td class="c">${thb(C.inn)}</td><td colspan="2"></td></tr>
     <tr class="sum p"><td></td><td class="lb" colspan="2">PROFIT (AMOUNT)</td><td class="c">${thb(C.pr)}</td><td colspan="2"></td></tr><tr class="sum q"><td></td><td class="lb" colspan="2">PROFIT (%)</td><td class="c">${C.pct==null?"—":C.pct.toFixed(2)+"%"}</td><td colspan="2"></td></tr>`;
@@ -3326,7 +3328,7 @@ function fcPdf(){ const b=boqOf(); if(!b) return; if(!(can("fcExport")||devAll()
    .meta{display:grid;grid-template-columns:1fr 1fr;gap:1mm 6mm;margin:3.2mm 0;font-size:8pt}.meta div{display:flex;gap:2mm}.meta .k{color:#5B6472;width:22mm;flex:none}.meta .v{font-weight:500}
    .st{display:inline-block;border-radius:3px;padding:0 1.8mm;font-size:8pt;font-weight:600}.st.w{background:#FFF1C7;color:#8A5A00}.st.a{background:#DDF3E6;color:#13734A}.st.d{background:#E3E7ED;color:#5B6472}
    table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #A9B8CC;padding:1mm 2mm;height:6.9mm;overflow-wrap:anywhere;line-height:1.3;vertical-align:middle}td.c{white-space:nowrap;overflow-wrap:normal}td.pn{white-space:nowrap;overflow-wrap:normal;letter-spacing:-.15px;text-align:center}td.lt{text-align:center}
-   thead th{background:#DCE8F5;font-weight:600;font-size:8pt}thead .t th{font-size:9.5pt;letter-spacing:1px;height:9mm}td.n{text-align:center;color:#5B6472;font-family:"IBM Plex Mono",monospace;font-size:8pt}
+   thead th{background:#DCE8F5;font-weight:600;font-size:8pt}thead .t th{font-size:9.5pt;letter-spacing:1px;height:9mm}td.n{text-align:center;white-space:nowrap;overflow-wrap:normal;color:#5B6472;font-family:"IBM Plex Mono",monospace;font-size:8pt}
    td.c,th.c{text-align:right;font-variant-numeric:tabular-nums}.cont td{border:0;text-align:right;color:#5B6472;font-size:8pt;height:5mm;padding:1mm 0 0}
    tr.o td{background:#FDE3D6}tr.i td{background:#E2EFDC}tr.p td{background:#DCE8F5}tr.q td{background:#BDD7EE}tr.sum td{font-weight:600}tr.sum td.lb{font-family:"IBM Plex Sans","IBM Plex Sans Thai",sans-serif}.sm{font-weight:400;font-size:8pt}
    .note{margin-top:2.6mm;font-size:8pt}.note b{color:#5B6472;font-weight:500}
