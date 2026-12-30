@@ -498,7 +498,7 @@ thead th{text-transform:none;letter-spacing:0;font-size:12px}
 .engd{margin-top:8px;padding:10px 12px;border-radius:8px;background:var(--gray-bg)}
 .fct{margin-top:8px;border:1.5px solid #1F2937;border-radius:4px;overflow:auto;background:#fff}.fct table{width:100%;border-collapse:collapse;font-size:14px}.fct th,.fct td{border:1px solid #B9C2CE;padding:6px 10px}
 .fct thead th{background:#DDEBF7;text-align:center;font-weight:700}.fct .fc-t{font-size:18px;padding:8px}.fct td input{width:100%;border:1px solid transparent;background:transparent;padding:4px 6px;border-radius:5px;font:inherit}.fct td input:hover,.fct td input:focus{border-color:var(--line);background:#fff}
-.fct .num{text-align:right}.fc-out td{background:#FCE4D6}.fc-in td{background:#E2EFDA}.fc-pr td{background:#DDEBF7}.fc-pc td{background:#BDD7EE}
+.fct .num{text-align:right}.fct tr.sel td{background:#EEF3FE}.fct tr.ck{cursor:pointer}.fct tr.ck:hover td{background:#F5F8FF}.fc-out td{background:#FCE4D6}.fc-in td{background:#E2EFDA}.fc-pr td{background:#DDEBF7}.fc-pc td{background:#BDD7EE}
 .ch1-msgs{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto;padding:4px 2px 8px}.ch1-day{align-self:center;font-size:11.5px;color:var(--mut);background:#EEF0F3;border-radius:999px;padding:2px 10px;margin:4px 0}
 .ch1-m{display:flex;gap:8px;align-items:flex-end;max-width:80%}.ch1-m.own{align-self:flex-end;flex-direction:row-reverse}.ch1-av{width:32px!important;height:32px!important;font-size:11.5px!important}
 .ch1-col{display:flex;flex-direction:column;min-width:0}.ch1-m.own .ch1-col{align-items:flex-end}.ch1-nm{font-size:12px;color:var(--mut);margin:0 8px 2px}
@@ -537,6 +537,43 @@ thead th{text-transform:none;letter-spacing:0;font-size:12px}
 .bx-cm{border-top:1px solid #F0F1F3;padding:7px 0;font-size:13.5px}.bx-cm:first-of-type{border:0}.bx-ref{border:0;background:#EEF3FF;color:var(--pri);border-radius:5px;padding:0 5px;font:500 11.5px "IBM Plex Mono",monospace;cursor:pointer}
 .bx-box textarea{width:100%;margin-top:6px}.bx-h{display:flex;gap:10px;align-items:flex-start;padding:5px 0;border-top:1px dashed #EEF0F2;font-size:13px}.bx-h:first-of-type{border:0}.bx-h>span:nth-child(2){flex:1;min-width:0}
 @media(max-width:980px){.bx{grid-template-columns:1fr}.bx-kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.prw{margin-top:12px}.prw .prt{font-size:14px}
+.prt{width:100%;border-collapse:collapse;font-size:14px;color:var(--tx)}
+.prt th,.prt td{border:1px solid #B9C2CE;padding:0;vertical-align:middle}
+.prt th{background:#DDEBF7;font-weight:700;padding:6px 10px;text-align:center}.prt th.h{text-align:left}.prt th.fc-t{font-size:18px;padding:8px}.prt b{font-weight:700}
+.fct .prt td{background:#fff}.fct .prt tr.fc-out td{background:#FCE4D6}.fct .prt tr.fc-in td{background:#E2EFDA}.fct .prt tr.fc-pr td{background:#DDEBF7}
+.prt td.l{padding:6px 10px;font-weight:600;white-space:nowrap}.prt td.p{padding:6px 10px}.prt td.c,.prt input.c{text-align:center}.prt td.r,.prt input.r{text-align:right}
+.prt td.n{padding:6px 10px;text-align:right;font-variant-numeric:tabular-nums}
+.prt input:not([type=checkbox]):not([type=radio]),.prt textarea{width:100%;border:1px solid transparent;border-radius:5px;background:transparent;padding:5px 7px;margin:1px 0;min-height:32px;font:inherit;box-shadow:none;outline:none}
+.prt textarea{resize:vertical;display:block}.prt input:hover,.prt textarea:hover,.prt input:focus,.prt textarea:focus{border-color:var(--line);background:#fff}
+.prt select{width:auto;min-height:28px;padding:2px 6px;border:1px solid var(--line);border-radius:5px;background:#fff}
+.prt td.p label{margin-right:14px;white-space:nowrap}
+.fct .prt input[type=checkbox],.fct .prt input[type=radio]{width:auto;height:auto;min-height:0;margin:0 5px 0 0;padding:0;vertical-align:middle;accent-color:var(--ink)}
+.fct .prt select{width:auto;display:inline-block;vertical-align:middle;margin-left:6px}.prt td.p label{display:inline-flex;align-items:center}
+.prx{border:1px solid var(--line);background:#fff;border-radius:5px;padding:3px 8px;cursor:pointer;font:inherit;color:var(--tx)}.prx:hover{background:#f2f2f2}
+.prf-top{display:flex;align-items:center;gap:16px;margin:8px 0 12px}.prf-st{display:flex;gap:10px;flex:1;flex-wrap:wrap}
+.prf-st span{min-width:150px;padding:10px 14px;background:#E2F0D9;color:#3B6E22;font-size:16px;line-height:1.3}.prf-st span small{display:block;font-size:11.5px;opacity:.85}
+.prf-st span.on{background:#70AD47;color:#fff}.prf-st span.ok{background:#E2F0D9;color:#3B6E22}
+.prf-po{display:flex;gap:24px;font-size:16px;align-items:center;margin-left:auto;padding-right:8px}.prf-po b{font-weight:500}
+.prf{font-size:13px}.prf b{color:var(--r-tx);font-weight:600}.prf input,.prf select,.prf textarea{border:1px solid #CED4DA;border-radius:3px;background:#fff;padding:6px 10px;font:inherit;min-height:34px;width:100%}
+.prf .prf-rt b.mono{color:inherit}.prf-ct{border-bottom:0!important}
+.prf input:disabled,.prf select:disabled{background:#fff;color:inherit}
+.prf-hd{display:grid;grid-template-columns:1fr 1fr;border-top:4px solid #E9ECEF;border-bottom:1px solid #E9ECEF;padding:14px 0}
+.prf-l{padding:0 22px;border-right:4px solid #E9ECEF}.prf-rt{padding:0 22px}
+.prf-r{display:grid;grid-template-columns:80px 1fr;gap:14px;align-items:center;margin:10px 0}.prf-r>span{font-weight:600;font-size:12.5px}
+.prf-rt .prf-r{grid-template-columns:1fr 1.3fr}.prf-rt .prf-r>span{text-align:right}
+.prf-ck{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer}.prf .prf-ck input{width:15px;min-height:0;height:15px;margin:0}
+.prf-ct{padding:16px 22px;border-bottom:1px solid #E9ECEF;max-width:520px}.prf-ct .prf-r{grid-template-columns:150px 1fr}.prf-ct .prf-r>span{text-align:right;font-size:15px}.prf-ct input{font-size:16px;min-height:40px}
+.prl{width:100%;border-collapse:separate;border-spacing:2px;margin-top:12px}.prl th{background:#343A40;color:#fff;text-align:left;font-weight:500;font-size:12px;padding:5px 6px}.prl th b{color:#ff8a8a}
+.prl td{padding:0}.prl td input{min-height:26px;padding:3px 6px;border-radius:0;border:1px solid #DCDCDC}.prl td.n{text-align:right;padding:0 8px;font-variant-numeric:tabular-nums;border:1px solid #F0F0F0}
+.prl td.x{text-align:center}.prl td.x button{border:0;background:none;font-weight:700;cursor:pointer;font-size:13px}
+.prf input.r{text-align:right}.prf input.mono{font-family:var(--mono)}
+.prf-add{margin:12px 0 10px 2px;border:1px solid #28A745;color:#28A745;background:#fff;border-radius:3px;padding:7px 16px;font:inherit;font-weight:600;cursor:pointer}.prf-add:hover{background:#F0FAF2}
+.prf-ft{display:grid;grid-template-columns:1fr 1fr;gap:40px}.prf-pay{grid-template-columns:110px 1fr;align-items:start}.prf-pay>div{display:flex;flex-direction:column;gap:6px}
+.prf-pay label{display:flex;align-items:center;gap:6px}.prf-pay input[type=radio]{width:14px;min-height:0;height:14px;margin:0}.prf-pay select{width:130px;margin-left:60px;min-height:28px;padding:2px 8px}
+.prf-tot>div{display:grid;grid-template-columns:200px 1fr;align-items:center;padding:8px 0;border-bottom:1px solid #F0F0F0;min-height:44px}.prf-tot>div>span{font-weight:600;display:flex;align-items:center;gap:8px}
+.prf-tot>div>b{color:inherit;font-weight:500;text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}.prf-tot select{width:auto;min-height:26px;padding:1px 6px}
+.prf-tot>div.g>b{font-weight:700;font-size:15px}.prf-tot>div.g{border-top:2px solid #343A40;border-bottom:0}
 .stepper{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0}
 .stepper span{flex:1;min-width:120px;padding:6px 8px;border-radius:6px;background:var(--gray-bg);font-size:12px;color:var(--mut);line-height:1.35}
 .stepper span small{display:block;font-size:11px;opacity:.85}
@@ -791,6 +828,7 @@ const PERMS=[["fin","View contract value, cost and margin","ดูมูลค�
  ["boqPE","Purchase order: prepare / project check","ใบสั่งซื้อ: จัดทำ / Project ตรวจ",["Admin","GM","PM","Engineer"]],
  ["boqPU","Purchase order: prices / Final Cost","ใบสั่งซื้อ: ใส่ราคา / Final Cost",["Admin","GM","Procurement"]],
  ["fcExport","Purchase order: Export Final Cost (PDF) — the PDF shows the exporter as “Prepared by”","ใบสั่งซื้อ: Export Final Cost (PDF) — ชื่อคนกด Export ขึ้นเป็น “จัดทำโดย”",["Admin","GM","Procurement"]],
+ ["prCreate","Purchase request: create / edit (step 1)","ใบขอซื้อ: สร้าง / แก้ไข (ขั้นที่ 1)",["Admin","GM","PM","Engineer","Procurement"]],
  ["boqEditAll","Purchase order: edit at every step","ใบสั่งซื้อ: แก้ไขได้ทุกขั้นตอน",[]],
  ["boqGM","Purchase order: GM approval (2 people)","ใบสั่งซื้อ: GM อนุมัติ (2 คน)",["GM"]],
  ["boqCEO","Purchase order: CEO approval (2 people)","ใบสั่งซื้อ: CEO อนุมัติ (2 คน)",["CEO"]],
@@ -1677,11 +1715,14 @@ function vProcurement(){
   <div class="card mt"><div class="ch"><div><h3>PO buckets</h3></div><span class="r mono small">Total THB ${thb(tot)}</span></div>
    <div class="buckets">${B.map(x=>{const a=x.pk.reduce((s,k)=>s+k.alloc,0),o=x.pk.filter(k=>k.po).reduce((s,k)=>s+k.alloc,0);return `<button class="bk ${x.id===PS.b?"on":""}" onclick="PS.b='${x.id}';PS.k=null;render()"><div style="display:flex"><span class="notr">${esc(x.name)}</span><span style="margin-left:auto" title="Locked budget">🔒</span></div><div class="v">${thb(+x.budget||0)}</div><div class="small">${x.pk.length?`${x.pk.length} sub-packages · ${(x.budget?o/x.budget*100:0).toFixed(1)}% ordered`:"No sub-packages yet"}</div></button>`}).join("")}</div></div>
   <div class="g c21 mt"><div class="card"><div class="ch"><div><h3>Bucket · <span class="notr">${esc(b.name)}</span></h3></div></div>
-    <div style="display:flex;gap:8px"><button class="btn pri sm" ${dis("po")} onclick="pkForm('${PS.p}','${b.id}')">+ New PR/PO package</button><button class="btn pri sm" ${dis("po")} onclick="poOpen('${PS.p}','${b.id}')">📄 ${LL("Issue PO","ออก PO")}</button><button class="btn sm" ${dis("po")} onclick="bucketForm('${PS.p}','${b.id}')">✎ Edit bucket</button><button class="btn sm" style="color:var(--r-tx)" ${dis("po")} onclick="bucketDel('${PS.p}','${b.id}')">🗑 ${LL("Delete bucket","ลบกลุ่มงบ")}</button></div>
+    <div style="display:flex;gap:8px"><button class="btn pri sm" ${dis("po")} onclick="pkForm('${PS.p}','${b.id}')">+ New PR/PO package</button><button class="btn pri sm" ${dis("po")} onclick="poOpen('${PS.p}','${b.id}')">📄 ${LL("Issue PO","ออก PO")}</button><button class="btn sm" ${prCan()?"":"disabled"} onclick="prNew('${PS.p}','${b.id}')">📝 ${LL("Purchase request","ขอซื้อ (PR)")}</button><button class="btn sm" ${dis("po")} onclick="bucketForm('${PS.p}','${b.id}')">✎ Edit bucket</button><button class="btn sm" style="color:var(--r-tx)" ${dis("po")} onclick="bucketDel('${PS.p}','${b.id}')">🗑 ${LL("Delete bucket","ลบกลุ่มงบ")}</button></div>
     <div class="g k3" style="margin:12px 0"><div class="stat"><div class="small">Approved bucket</div><div class="v">${thb0(bud)}</div></div><div class="stat"><div class="small">Allocated</div><div class="v">${thb0(alloc)}</div></div><div class="stat"><div class="small">Ordered allocation</div><div class="v">${thb0(ordAlloc)}</div></div></div>
     <div class="small" style="display:flex"><span>Ordered vs approved bucket</span><span class="mono" style="margin-left:auto">${(bud?ordAlloc/bud*100:0).toFixed(1)}%</span></div>${bar(bud?ordAlloc/bud*100:0)}
-    <p class="small" style="margin:6px 0 12px">Actual commitment THB <span class="mono">${thb(commit)}</span></p>${poList(PS.p,b)}
-    ${b.pk.length?`<div class="tw"><table><thead><tr><th>PR/PO sub-package</th><th>Vendor</th><th class="num">Allocated THB</th><th>PR</th><th>PO</th><th>PR/PO status</th><th class="num">Lead time</th><th>Warranty</th></tr></thead><tbody>${b.pk.map(x=>`<tr class="ck ${k&&k.id===x.id?"sel":""}" onclick="PS.k='${x.id}';render()"><td><b class="notr">${esc(x.item)}</b>${attN("pk:"+PS.p+":"+x.id)?` <span class="small">📎 ${attN("pk:"+PS.p+":"+x.id)}</span>`:""}</td><td class="small notr">${esc(x.vendor)||"—"}</td><td class="num">${thb0(+x.alloc||0)}</td><td class="mono small notr">${esc(x.pr)||"—"}</td><td class="mono small notr">${esc(x.po)||"—"}</td><td>${chip(x.status,PK_C[x.status])}</td><td class="num mono small">${leadTxt(x)}</td><td class="small notr">${esc(x.warranty)||"—"}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No sub-packages yet — create the first PR/PO package under this bucket</div>`}</div>
+    <p class="small" style="margin:6px 0 12px">Actual commitment THB <span class="mono">${thb(commit)}</span></p>${prList(PS.p,b)}${poList(PS.p,b)}
+    ${b.pk.length?`<div class="fct" style="margin-top:14px"><table><thead><tr><th colspan="9" class="fc-t">PR/PO sub-package · <span class="notr">${esc(b.name)}</span></th></tr><tr><th style="width:44px">#</th><th>PR/PO sub-package</th><th>Vendor</th><th>Allocated THB</th><th>PR</th><th>PO</th><th>PR/PO status</th><th>Lead time</th><th>Warranty</th></tr></thead><tbody>${b.pk.map((x,i)=>`<tr class="ck ${k&&k.id===x.id?"sel":""}" onclick="PS.k='${x.id}';render()"><td style="text-align:center;color:var(--mut)">${i+1}</td><td><b class="notr">${esc(x.item)}</b>${attN("pk:"+PS.p+":"+x.id)?` <span class="small">📎 ${attN("pk:"+PS.p+":"+x.id)}</span>`:""}</td><td class="notr">${esc(x.vendor)||"—"}</td><td class="num">${thb(+x.alloc||0)}</td><td style="text-align:center" class="notr">${esc(x.pr)||"—"}</td><td style="text-align:center" class="notr">${esc(x.po)||"—"}</td><td style="text-align:center">${chip(x.status,PK_C[x.status])}</td><td style="text-align:center">${leadTxt(x)}</td><td style="text-align:center" class="notr">${esc(x.warranty)||"—"}</td></tr>`).join("")}
+     <tr class="fc-out"><td></td><td colspan="2"><b>Allocated</b></td><td class="num"><b>${thb(alloc)}</b></td><td colspan="5"></td></tr>
+     <tr class="fc-in"><td></td><td colspan="2"><b>Approved bucket</b></td><td class="num"><b>${thb(bud)}</b></td><td colspan="5"></td></tr>
+     <tr class="fc-pr"><td></td><td colspan="2"><b>${LL("Remaining","คงเหลือ")}</b></td><td class="num"${bud-alloc<0?' style="color:var(--r-tx)"':""}><b>${thb(bud-alloc)}</b></td><td colspan="5"></td></tr></tbody></table></div>`:`<div class="empty">No sub-packages yet — create the first PR/PO package under this bucket</div>`}</div>
    <div class="g" style="align-content:start">
     ${k?`<div class="card"><div class="ch"><div><h3>PR/PO record</h3><div class="sub notr">${esc(k.item)}</div></div><span class="r">${chip(k.status,PK_C[k.status])}</span></div>
      <dl class="kv" style="grid-template-columns:130px 1fr;font-size:12.5px"><dt>Item</dt><dd class="notr">${esc(k.item)}</dd><dt>Quantity</dt><dd class="notr">${esc(k.qty)||"—"}</dd><dt>Vendor</dt><dd class="notr">${esc(k.vendor||b.name)}</dd><dt>Allocated budget</dt><dd class="mono">${thb0(+k.alloc||0)}</dd>
@@ -1720,6 +1761,204 @@ function pkForm(pid,bid,id){
      if(v.status==="Delivered"&&!v.recv) v.recv=v.qty;
      if(!id){ const n=Object.assign({id:uid()},v); b.pk.push(n); PS.k=n.id; } else Object.assign(k,v); },
    del:id?()=>{ b.pk.splice(b.pk.indexOf(k),1); PS.k=null; }:null}); }
+
+/* ======================= Purchase request (ใบขอซื้อ) — 1 fill in · 2 GM approves · 3 CEO approves · 4 Purchase issues the PO =======================
+   kept on the bucket: bk.prs = [{id,no,step,f:{…PO fields…, lines:[{desc,qty,unit,price,disc}], noPO, mail},apl,ap:{gm,ceo},hist,by,em,at,po}]
+   step: 0 filling in · 1 waiting for GM · 2 waiting for CEO · 3 waiting for Purchase to issue the PO · 4 done.
+   Approvers: Settings › Purchase order / BOQ › Purchase request approval (SET.prGM, SET.prCEO — 1–2 each); an empty list = anyone at that level. */
+const PR_STEPS=[["Fill in the request","กรอกรายละเอียด","Requester","ผู้ขอซื้อ"],["GM approval","GM อนุมัติ","GM","GM"],["CEO approval","CEO อนุมัติ","CEO","CEO"],["Issue PO","ออก PO","Purchase","จัดซื้อ"]];
+let PRD=null;
+const prApl0 = () => ({gm:[...new Set((SET.prGM||[]).map(normN).filter(Boolean))].slice(0,2), ceo:[...new Set((SET.prCEO||[]).map(normN).filter(Boolean))].slice(0,2)});
+const prApl = r => r.apl?{gm:r.apl.gm||[],ceo:r.apl.ceo||[]}:prApl0();
+const prAp = r => { const a=r.ap||{}; return {gm:a.gm||[],ceo:a.ceo||[]}; };
+const prNeed = (r,lv) => prApl(r)[lv].length||1;
+const prHas = (r,lv,e) => prAp(r)[lv].some(x=>normN(x.email||"")===e);
+const prDone = (r,lv) => { const L=prApl(r)[lv], a=prAp(r)[lv]; if(devTest()&&a.some(x=>x.dev||isTester(x.email||""))) return true; return L.length?L.every(e=>prHas(r,lv,e)):a.length>=1; };
+/* the people this step waits for (not a Developer testing) */
+const prMine = (r,lv) => { const me=normN(EMAIL||USER), L=prApl(r)[lv]; if(!me||prHas(r,lv,me)) return false; return L.length?L.includes(me):(LEVEL===(lv==="gm"?"GM":"CEO")); };
+const prMay = (r,lv) => devAll()||prMine(r,lv);
+const prCan = () => can("prCreate")||devAll();
+const prOf = () => { if(!PRD) return null; const bk=(BUCKETS[PRD.pid]||[]).find(x=>x.id===PRD.bid), r=bk&&(bk.prs||[]).find(x=>x.id===PRD.id); return r?{bk,r}:null; };
+const prChip = r => r.step===0?chip(r.ret?LL("Returned","ตีกลับ"):LL("Draft","ฉบับร่าง"),r.ret?"c-r":"c-x"):r.step===1?chip(LL("Waiting for GM","รอ GM อนุมัติ"),"c-a"):r.step===2?chip(LL("Waiting for CEO","รอ CEO อนุมัติ"),"c-a"):r.step===3?chip(LL("Approved — issue PO","อนุมัติแล้ว — รอออก PO"),"c-b"):chip(r.po?LL("PO issued","ออก PO แล้ว"):LL("Approved · no PO","อนุมัติแล้ว · ไม่ออก PO"),"c-g");
+function nextPRNo(d){ d=d||RD(); const k="PR-"+d.slice(8,10)+d.slice(5,7)+d.slice(2,4)+"-"; let mx=0;
+  Object.values(BUCKETS).forEach(L=>L.forEach(b=>(b.prs||[]).forEach(r=>{ const n=String(r.no||""); if(n.startsWith(k)) mx=Math.max(mx,+n.slice(k.length)||0); })));
+  return k+String(mx+1).padStart(3,"0"); }
+function prNew(pid,bid){ if(!prCan()){ toast(LL("You don't have the right to create purchase requests","ไม่มีสิทธิ์สร้างใบขอซื้อ")); return; }
+  const bk=(BUCKETS[pid]||[]).find(x=>x.id===bid); if(!bk) return; const pj=P(pid)||{}, ln=()=>({desc:"",spec:"",qty:null,unit:"",price:null,disc:""});
+  const r={id:uid(),no:nextPRNo(RD()),step:0,by:USER||EMAIL||"",em:normN(EMAIL||""),at:new Date().toISOString(),
+    f:{vendor:"",date:RD(),deliv:"",vaddr:"",vtax:"",vcontact:"",vphone:"",vemail:"",shipCountry:"ไทย",shipProv:"",shipAddr:pj.loc||"",shipName:pj.name||"",shipContact:USER||"",shipPhone:"",
+       lines:[ln(),ln(),ln(),ln(),ln()],pay:"cash",credit:15,terms:"",remark:"",special:"",vat:"ex",vatMode:"ex",noPO:false,mail:true},
+    hist:[[LL("Purchase request created","สร้างใบขอซื้อ"),RD(),who()]]};
+  (bk.prs=bk.prs||[]).push(r); PRD={pid,bid,id:r.id}; render(); }
+function prOpen(pid,bid,id){ PRD={pid,bid,id}; render(); }
+const prEd = r => r.step===0&&prCan();
+function prF(k,v,re){ const x=prOf(); if(!x||!prEd(x.r)) return; x.r.f[k]=v; if(re) render(); else prRefresh(); }
+function prVendor(v){ const x=prOf(); if(!x) return; x.r.f.vendor=v; const d=(SET.vendors||{})[v]; if(d) ["vaddr","vtax","vcontact","vphone","vemail"].forEach(k=>{ if(!x.r.f[k]) x.r.f[k]=d[k]||""; }); render(); }
+function prVat(on,mode){ const x=prOf(); if(!x||!prEd(x.r)) return; if(mode) x.r.f.vatMode=mode; x.r.f.vat=on?(x.r.f.vatMode||"ex"):"none"; render(); }
+function prLine(i,k,v,num){ const x=prOf(); const l=x&&prEd(x.r)&&x.r.f.lines[i]; if(!l) return; l[k]=num?(v===""?null:+v):v; prRefresh(); }
+function prAddLine(){ const x=prOf(); if(!x||!prEd(x.r)) return; x.r.f.lines.push({desc:"",spec:"",qty:null,unit:"",price:null,disc:""}); render(); }
+function prDelLine(i){ const x=prOf(); if(!x||!prEd(x.r)) return; x.r.f.lines.splice(i,1); if(!x.r.f.lines.length) x.r.f.lines.push({desc:"",spec:"",qty:null,unit:"",price:null,disc:""}); render(); }
+const prLines = r => (r.f.lines||[]).filter(l=>String(l.desc||"").trim()||l.qty!=null||l.price!=null);
+const prCalc = r => poCalc(Object.assign({},r.f,{lines:prLines(r)}));
+function prRefresh(){ const x=prOf(); if(!x) return; const c=prCalc(x.r), set=(id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=thb(v); };
+  x.r.f.lines.forEach((l,i)=>set("pr-amt-"+i,boqLine(l))); set("pr-sub",c.sub); set("pr-net",c.net); set("pr-vat",c.vat); set("pr-grand",c.grand); prBudgetUpd(x); }
+const prRoom = (bk,r) => { const used=bk.pk.reduce((s,k)=>s+(+k.alloc||0),0); return (+bk.budget||0)-used; };
+function prBudgetUpd(x){ const e=document.getElementById("pr-bud"); if(!e) return; e.innerHTML=prBudget(x.bk,x.r); }
+function prBudget(bk,r){ const room=prRoom(bk,r), c=prCalc(r), over=c.net>room+0.005;
+  return `${LL("Bucket remaining","งบ Bucket คงเหลือ")} <b class="mono">${thb(room)}</b> · ${LL("this request (before VAT)","ใบนี้ (ก่อน VAT)")} <b class="mono"${over?' style="color:var(--r-tx)"':""}>${thb(c.net)}</b>${over?` · <b style="color:var(--r-tx)">${LL("over the bucket budget","เกินงบ Bucket")}</b>`:""}`; }
+async function prNotify(x,kind){ try{ await syncNow(); const r=await api("prNotify",{pid:PRD?PRD.pid:x.pid,bid:x.bk.id,id:x.r.id,kind,total:prCalc(x.r).grand});
+    if(r&&r.sent) toast(LL("Email sent to ","ส่งอีเมลแจ้งแล้ว ")+r.sent+LL(" people"," คน"),4000); }catch(e){} }
+async function prSend(){ const x=prOf(); if(!x||!prEd(x.r)) return; const r=x.r, f=r.f, L=prLines(r);
+  if(!String(f.vendor||"").trim()) return toast(LL("Enter the vendor","กรอกผู้ขาย"));
+  if(!f.date||!f.deliv) return toast(LL("Enter the date and the delivery date","กรอกวันที่และกำหนดส่งสินค้า"));
+  if(!L.length) return toast(LL("Add at least one line","เพิ่มรายการอย่างน้อย 1 รายการ"));
+  if(L.some(l=>!String(l.desc||"").trim()||!(+l.qty>0)||l.price==null||l.price==="")) return toast(LL("Every line needs a description, quantity and unit price","ทุกรายการต้องมีชื่อรายการ จำนวน และราคาต่อหน่วย"),5000);
+  const c=prCalc(r), room=prRoom(x.bk,r);
+  if(!await ask(LL("Send ","ส่ง ")+r.no+LL(" to the GM for approval? · THB "," ให้ GM อนุมัติ? · ยอด ")+thb(c.grand)+(c.net>room+0.005?LL(" — over the bucket budget"," — เกินงบ Bucket"):""))) return;
+  f.lines=L; r.apl=prApl0(); r.ap={gm:[],ceo:[]}; r.step=1; r.sentAt=new Date().toISOString(); delete r.ret;
+  r.hist.push([LL("Sent to the GM for approval · THB ","ส่งให้ GM อนุมัติ · ยอด ")+thb(c.grand),RD(),who()]); render(); toast(LL("Sent to the GM","ส่งให้ GM แล้ว")); prNotify(x,"gm"); }
+async function prSign(lv){ const x=prOf(); if(!x) return; const r=x.r, me=normN(EMAIL||USER); if(r.step!==(lv==="gm"?1:2)) return;
+  if(!prMay(r,lv)) return toast(LL("You are not an approver for this step","คุณไม่ได้อยู่ในรายชื่อผู้อนุมัติขั้นนี้"));
+  if(prHas(r,lv,me)) return toast(LL("You have already approved","คุณอนุมัติแล้ว"));
+  if(!await ask(LL("Approve ","อนุมัติ ")+r.no+" · THB "+thb(prCalc(r).grand)+"?")) return;
+  r.ap=prAp(r); r.ap[lv]=r.ap[lv].concat([Object.assign({by:USER||EMAIL,email:EMAIL||USER,date:RD()},!prMine(r,lv)&&devAll()?{dev:1}:{})]);
+  r.hist.push([(lv==="gm"?"GM":"CEO")+LL(" approved — "," อนุมัติ — ")+(USER||EMAIL)+" ("+r.ap[lv].length+"/"+prNeed(r,lv)+")",RD(),who()]);
+  let nxt=null;
+  if(prDone(r,lv)){ if(lv==="gm"){ r.step=2; r.gmAt=new Date().toISOString(); r.hist.push([LL("GM approval complete — sent to the CEO","GM อนุมัติครบ — ส่งให้ CEO"),RD(),who()]); nxt="ceo"; }
+    else if(r.f.noPO){ r.step=4; r.hist.push([LL("CEO approval complete — no PO for this request","CEO อนุมัติครบ — ใบนี้ไม่ออกใบสั่งซื้อ"),RD(),who()]); }
+    else { r.step=3; r.ceoAt=new Date().toISOString(); r.hist.push([LL("CEO approval complete — sent to Purchase to issue the PO","CEO อนุมัติครบ — ส่งให้จัดซื้อออก PO"),RD(),who()]); nxt="pu"; } }
+  render(); toast(LL("Approved","อนุมัติแล้ว")); if(nxt) prNotify(x,nxt); }
+function prReject(lv){ const x=prOf(); if(!x) return; const r=x.r; if(!prMay(r,lv)) return toast(LL("You are not an approver for this step","คุณไม่ได้อยู่ในรายชื่อผู้อนุมัติขั้นนี้"));
+  openForm({title:LL("Return the purchase request","ตีกลับใบขอซื้อ")+" · "+r.no,fields:[["note",LL("Reason","เหตุผล"),"textarea","",{req:1}]],
+    save:v=>{ r.step=0; r.ap={gm:[],ceo:[]}; r.ret=String(v.note||"").trim(); r.hist.push([(lv==="gm"?"GM":"CEO")+LL(" returned it — "," ตีกลับ — ")+r.ret,RD(),who()]); }}); }
+async function prIssue(){ const x=prOf(); if(!x) return; const r=x.r, bk=x.bk; if(r.step!==3||r.po) return;
+  if(!(can("po")||devAll())) return toast(LL("Only Purchase issues the PO","จัดซื้อเป็นผู้ออก PO"));
+  const f=r.f, L=prLines(r), c=prCalc(r), no=nextPONo(f.date), room=prRoom(bk,r);
+  if(!await ask(LL("Issue ","ออก ")+no+" · "+f.vendor+" · THB "+thb(c.grand)+(c.net>room+0.005?LL(" — over the bucket budget"," — เกินงบ Bucket"):"")+"?")) return;
+  const k={id:uid(),item:r.no+" · "+String(L[0].desc||"").trim()+(L.length>1?" +"+(L.length-1):""),qty:"",alloc:Math.round(c.net*100)/100,pr:r.no,po:no,poValue:Math.round(c.grand*100)/100,status:"PO issued",
+    ros:f.deliv||"",conf:"",recv:"",task:"",owner:r.by||"",vendor:f.vendor,link:"",poDate:f.date,lead:null,warranty:"",wEnd:""};
+  const a=prAp(r), o=Object.assign({},f,{no,lines:L.map(l=>Object.assign({},l,{pk:k.id})),pkIds:[k.id],by:USER||LEVEL||ROLE,at:new Date().toISOString(),boq:bk.boq||"",pr:r.no,
+    shipAddr:[f.shipAddr,f.shipProv,f.shipCountry].filter(Boolean).join(", "),
+    approvers:a.ceo.map(y=>({name:"CEO",by:y.by,date:y.date})).concat(a.gm.map(y=>({name:"GM",by:y.by,date:y.date})))});
+  bk.pk.push(k); (bk.pos=bk.pos||[]).push(o);
+  SET.vendors=Object.assign({},SET.vendors||{}); SET.vendors[f.vendor]={vaddr:f.vaddr||"",vtax:f.vtax||"",vcontact:f.vcontact||"",vphone:f.vphone||"",vfax:f.vfax||"",vemail:f.vemail||""};
+  r.po=no; r.step=4; r.hist.push([LL("PO issued: ","ออก PO แล้ว: ")+no,RD(),who()]);
+  const pid=PRD.pid, bid=bk.id; PRD=null; render(); toast(LL("PO issued: ","ออก PO แล้ว: ")+no,4000); poView(pid,bid,no); }
+async function prDel(){ const x=prOf(); if(!x) return; const r=x.r; if(r.step!==0||!(devAll()||normN(EMAIL||"")===r.em)) return toast(LL("Only the requester can delete a draft","ลบได้เฉพาะฉบับร่างของผู้ขอซื้อ"));
+  if(!await ask(LL("Delete ","ลบ ")+r.no+"?",{danger:1})) return; x.bk.prs.splice(x.bk.prs.indexOf(r),1); PRD=null; render(); toast(LL("Deleted","ลบแล้ว")); }
+/* bucket card: list of requests */
+function prList(pid,bk){ const L=(bk.prs||[]); if(!L.length) return "";
+  return `<div class="fct" style="margin-top:14px"><table><thead><tr><th colspan="7" class="fc-t">${LL("Purchase requests","ใบขอซื้อ (PR)")} · <span class="notr">${esc(bk.name)}</span></th></tr><tr><th style="width:44px">#</th><th>${LL("PR no.","เลขที่")}</th><th>${LL("Vendor","ผู้ขาย")}</th><th>${LL("Date","วันที่")}</th><th>${LL("Total THB","ยอดรวม (บาท)")}</th><th>${LL("Step","ขั้นตอน")}</th><th>PO</th></tr></thead><tbody>
+   ${L.map((r,i)=>`<tr class="ck" onclick="prOpen('${pid}','${bk.id}','${r.id}')"><td style="text-align:center;color:var(--mut)">${i+1}</td><td style="text-align:center"><b class="notr">${esc(r.no)}</b></td><td class="notr">${esc(r.f.vendor)||"—"}</td><td style="text-align:center">${fds(r.f.date)}</td><td class="num">${thb(prCalc(r).grand)}</td><td style="text-align:center">${prChip(r)}</td><td style="text-align:center" class="notr">${esc(r.po||"—")}</td></tr>`).join("")}</tbody></table></div>`; }
+/* the request window */
+function prModal(){ const x=prOf(); if(!x){ PRD=null; return ""; } const {bk,r}=x, f=r.f, ed=prEd(r), c=prCalc(r), pid=PRD.pid, s=Math.min(r.step,4);
+  const vendors=[...new Set(bk.pk.map(k=>k.vendor).filter(Boolean).concat(Object.keys(SET.vendors||{})))];
+  const ro=ed?"":"disabled", inp=(k,l,o)=>{ o=o||{}; return `<label class="f"${o.full?' style="grid-column:1/-1"':""}><span>${l}${o.req?' <b style="color:var(--r-tx)">*</b>':""}</span>${o.area?`<textarea class="notr" rows="2" ${ro} oninput="prF('${k}',this.value)">${esc(f[k]||"")}</textarea>`:`<input class="${o.mono?"mono":"notr"}" ${o.type?`type="${o.type}"`:""} ${ro} value="${esc(f[k]||"")}" ${o.type==="date"?`onchange="prF('${k}',this.value)"`:`oninput="prF('${k}',this.value)"`}>`}</label>`; };
+  const wait=s===1?prApl(r).gm:s===2?prApl(r).ceo:[], lv=s===1?"gm":s===2?"ceo":null;
+  const apRows=lv=>{ const L=prApl(r)[lv], a=prAp(r)[lv], rows=L.length?L.map(e=>{ const g=a.find(y=>normN(y.email||"")===e); return [apName(e),g]; }).concat(a.filter(y=>!L.includes(normN(y.email||""))).map(g=>[g.by+(g.dev?" · Developer":""),g])):a.length?a.map(g=>[g.by,g]):[[lv==="gm"?LL("Any GM","GM คนใดก็ได้"):LL("Any CEO","CEO คนใดก็ได้"),null]];
+    return rows.map(([n,g])=>`<div class="aps-r"><b class="notr" style="flex:1">${esc(n)}</b>${g?`<span class="chip c-g nod">✓ ${fds(g.date)}</span>`:`<span class="chip c-x nod">${LL("Waiting","รออนุมัติ")}</span>`}</div>`).join(""); };
+  const T=(l,req)=>`<td class="l">${l}${req?' <b>*</b>':""}</td>`, I=(k,o)=>{ o=o||{}; return `<td${o.cs?` colspan="${o.cs}"`:""}>${o.area?`<textarea rows="2" oninput="prF('${k}',this.value)">${esc(f[k]||"")}</textarea>`:`<input class="${o.mono?"mono":"notr"}" ${o.type?`type="${o.type}"`:""} value="${esc(f[k]||"")}" ${o.type==="date"?`onchange="prF('${k}',this.value)"`:`oninput="prF('${k}',this.value)"`}>`}</td>`; };
+  const linesEd=`<div class="fct prw"><table class="prt"><thead><tr><th colspan="8" class="fc-t">${LL("Items","รายการขอซื้อ")} - <span class="notr">${esc(r.no)}</span></th></tr><tr><th style="width:44px">#</th><th>${LL("Item","รายการ")} <b>*</b></th><th style="width:90px">${LL("Qty","จำนวน")} <b>*</b></th><th style="width:90px">${LL("Unit","หน่วย")}</th><th style="width:130px">${LL("Unit price","ราคา/หน่วย")} <b>*</b></th><th style="width:100px">${LL("Discount","ส่วนลด")}</th><th style="width:140px">${LL("Amount","จำนวนเงิน")}</th><th style="width:40px"></th></tr></thead><tbody>
+    ${f.lines.map((l,i)=>`<tr><td class="c">${i+1}</td><td><input class="notr" value="${esc(l.desc||"")}" oninput="prLine(${i},'desc',this.value)"></td>
+     <td><input type="number" step="any" min="0" class="mono r" value="${l.qty??""}" oninput="prLine(${i},'qty',this.value,1)"></td><td><input class="notr c" value="${esc(l.unit||"")}" oninput="prLine(${i},'unit',this.value)"></td>
+     <td><input type="number" step="any" min="0" class="mono r" value="${l.price??""}" oninput="prLine(${i},'price',this.value,1)"></td><td><input class="mono r" placeholder="0 / 5%" value="${esc(l.disc||"")}" oninput="prLine(${i},'disc',this.value)"></td>
+     <td class="n" id="pr-amt-${i}">${thb(boqLine(l))}</td><td class="c"><button class="prx" aria-label="${LL("Delete line","ลบแถว")}" onclick="prDelLine(${i})">✕</button></td></tr>`).join("")}
+    <tr><td colspan="8"><button class="prx" style="width:auto;padding:6px 10px" onclick="prAddLine()">＋ ${LL("Add a line","เพิ่มแถวใหม่")}</button></td></tr>
+    <tr class="fc-out"><td colspan="6" class="l r">${LL("Subtotal","รวมเป็นเงิน")}</td><td class="n" id="pr-sub">${thb(c.sub)}</td><td></td></tr>
+    <tr class="fc-out"><td colspan="6" class="l r">${LL("Special discount","ส่วนลดพิเศษ")}</td><td><input class="mono r" placeholder="0.00 / 5%" value="${esc(f.special||"")}" oninput="prF('special',this.value)"></td><td></td></tr>
+    <tr class="fc-out"><td colspan="6" class="l r">${LL("Amount","จำนวนเงิน")}</td><td class="n" id="pr-net">${thb(c.net)}</td><td></td></tr>
+    <tr class="fc-in"><td colspan="6" class="l r"><label><input type="checkbox" ${c.mode!=="none"?"checked":""} onchange="prVat(this.checked)"> VAT 7%</label> <select ${c.mode!=="none"?"":"disabled"} onchange="prVat(true,this.value)"><option value="ex" ${(f.vatMode||"ex")==="ex"?"selected":""}>${LL("separate","แยก")}</option><option value="in" ${f.vatMode==="in"?"selected":""}>${LL("included","รวมใน")}</option></select></td><td class="n" id="pr-vat">${thb(c.vat)}</td><td></td></tr>
+    <tr class="fc-pr"><td colspan="6" class="l r"><b>${LL("Grand total","จำนวนเงินรวมทั้งสิ้น")}</b></td><td class="n"><b id="pr-grand">${thb(c.grand)}</b></td><td></td></tr></tbody></table></div>`;
+  const L0=prLines(r), linesRo=`<div class="fct"><table><thead><tr><th style="width:44px">#</th><th>${LL("Item","รายการ")}</th><th>${LL("Qty","จำนวน")}</th><th>${LL("Unit","หน่วย")}</th><th>${LL("Unit price","ราคา/หน่วย")}</th><th>${LL("Discount","ส่วนลด")}</th><th>${LL("Amount","จำนวนเงิน")}</th></tr></thead><tbody>
+    ${L0.map((l,i)=>`<tr><td style="text-align:center;color:var(--mut)">${i+1}</td><td class="notr">${esc(l.desc)}</td><td style="text-align:center">${l.qty??""}</td><td style="text-align:center" class="notr">${esc(l.unit||"")}</td><td class="num">${l.price==null?"":thb(+l.price)}</td><td class="num notr">${esc(l.disc||"")}</td><td class="num">${thb(boqLine(l))}</td></tr>`).join("")}
+    <tr class="fc-out"><td></td><td colspan="5"><b>${LL("Subtotal","รวมเป็นเงิน")}</b>${c.sp?` · ${LL("special discount","ส่วนลดพิเศษ")} ${thb(c.sp)}`:""}</td><td class="num"><b>${thb(c.net)}</b></td></tr>
+    <tr class="fc-in"><td></td><td colspan="5"><b>VAT 7%</b> ${c.mode==="none"?LL("(none)","(ไม่มี)"):c.mode==="in"?LL("(included)","(รวมใน)"):LL("(separate)","(แยก)")}</td><td class="num"><b>${thb(c.vat)}</b></td></tr>
+    <tr class="fc-pr"><td></td><td colspan="5"><b>${LL("Grand total","จำนวนเงินรวมทั้งสิ้น")}</b></td><td class="num"><b>${thb(c.grand)}</b></td></tr></tbody></table></div>`;
+  const pay=`<div class="fct prw"><table class="prt"><colgroup><col style="width:160px"><col></colgroup><thead><tr><th colspan="2" class="fc-t">${LL("Payment","การชำระเงิน")}</th></tr></thead><tbody>
+    <tr>${T(LL("Payment","วิธีการชำระเงิน"))}<td class="p"><label><input type="radio" name="prpay" ${(f.pay||"cash")==="cash"?"checked":""} onchange="prF('pay','cash',1)"> ${LL("Cash","เงินสด")}</label>
+       <label><input type="radio" name="prpay" ${f.pay==="credit"?"checked":""} onchange="prF('pay','credit',1)"> ${LL("Credit","เครดิต")}</label> <select class="mono" ${f.pay==="credit"?"":"disabled"} onchange="prF('credit',+this.value)">${[7,15,30,45,60,90,120].map(d=>`<option ${(+f.credit||15)===d?"selected":""}>${d}</option>`).join("")}</select> ${LL("days","วัน")}
+       <label><input type="radio" name="prpay" ${f.pay==="bill"?"checked":""} onchange="prF('pay','bill',1)"> ${LL("Pay by billing","ชำระเงินผ่านบิล")}</label></td></tr>
+    <tr>${T(LL("Payment terms","เงื่อนไขการชำระ"))}${I("terms",{area:1})}</tr>
+    <tr>${T(LL("Remarks","หมายเหตุ"))}${I("remark",{area:1})}</tr></tbody></table></div>`;
+  const kv=(l,v)=>`<dt>${l}</dt><dd class="notr">${v}</dd>`;
+  const info=ed?`<div class="fct"><table class="prt"><colgroup><col style="width:160px"><col><col style="width:170px"><col></colgroup><thead><tr><th colspan="4" class="fc-t">${LL("Purchase request","ใบขอซื้อ")} - <span class="notr">${esc(pname(pid))}</span></th></tr></thead><tbody>
+     <tr>${T(LL("Vendor","ผู้ขาย"),1)}<td><input class="notr" list="pr-vendors" value="${esc(f.vendor||"")}" oninput="prF('vendor',this.value)" onchange="prVendor(this.value)"><datalist id="pr-vendors">${vendors.map(v=>`<option value="${esc(v)}">`).join("")}</datalist></td>${T(LL("No.","เลขที่"))}<td class="p mono">${esc(r.no)}</td></tr>
+     <tr>${T(LL("Date","วันที่"),1)}${I("date",{type:"date",mono:1})}${T(LL("Delivery due","กำหนดส่งสินค้า"),1)}${I("deliv",{type:"date",mono:1})}</tr>
+     <tr>${T(LL("Vendor address","ที่อยู่ผู้ขาย"))}${I("vaddr",{cs:3})}</tr>
+     <tr>${T(LL("Vendor tax ID","เลขผู้เสียภาษีผู้ขาย"))}${I("vtax",{mono:1})}${T(LL("Vendor contact","ผู้ติดต่อผู้ขาย"))}${I("vcontact")}</tr>
+     <tr>${T(LL("Vendor phone","โทรศัพท์ผู้ขาย"))}${I("vphone",{mono:1})}${T(LL("Vendor e-mail","อีเมลผู้ขาย"))}${I("vemail")}</tr>
+     <tr><th colspan="4">${LL("Delivery address","ข้อมูลที่อยู่จัดส่ง")}</th></tr>
+     <tr>${T(LL("Country","ประเทศ"),1)}${I("shipCountry")}${T(LL("Project contact","ผู้รับผิดชอบโครงการ"))}${I("shipContact")}</tr>
+     <tr>${T(LL("Province","จังหวัด"),1)}${I("shipProv")}${T(LL("Phone","โทรศัพท์"))}${I("shipPhone",{mono:1})}</tr>
+     <tr>${T(LL("Address","ที่อยู่"))}${I("shipAddr",{cs:3,area:1})}</tr>
+     <tr>${T(LL("Options","ตัวเลือก"))}<td colspan="3" class="p"><label><input type="checkbox" ${f.noPO?"checked":""} onchange="prF('noPO',this.checked,1)"> ${LL("No purchase order for this request","ไม่ออกใบสั่งซื้อ")}</label>
+       <label style="margin-left:18px"><input type="checkbox" ${f.mail!==false?"checked":""} onchange="prF('mail',this.checked,1)"> ${LL("Email the approvers","ส่งอีเมลให้ผู้อนุมัติ")}</label></td></tr></tbody></table></div>`
+    :`<div class="g c11" style="align-items:start"><dl class="kv" style="grid-template-columns:130px 1fr;font-size:12.5px">${kv(LL("Vendor","ผู้ขาย"),"<b>"+esc(f.vendor||"—")+"</b>")}${kv(LL("Vendor address","ที่อยู่ผู้ขาย"),esc(f.vaddr||"—"))}${kv(LL("Contact","ผู้ติดต่อ"),esc([f.vcontact,f.vphone,f.vemail].filter(Boolean).join(" · ")||"—"))}${kv(LL("Date","วันที่"),fd(f.date))}${kv(LL("Delivery due","กำหนดส่งสินค้า"),fd(f.deliv))}${f.noPO?kv(LL("Purchase order","ใบสั่งซื้อ"),"🚫 "+LL("No PO for this request","ไม่ออกใบสั่งซื้อ")):""}</dl>
+      <dl class="kv" style="grid-template-columns:130px 1fr;font-size:12.5px">${kv(LL("Deliver to","จัดส่งที่"),esc([f.shipAddr,f.shipProv,f.shipCountry].filter(Boolean).join(", ")||"—"))}${kv(LL("Project contact","ผู้รับผิดชอบโครงการ"),esc([f.shipContact,f.shipPhone].filter(Boolean).join(" · ")||"—"))}${kv(LL("Payment","การชำระเงิน"),esc(payText(f))+(f.terms?" · "+esc(f.terms):""))}${kv(LL("Remarks","หมายเหตุ"),esc(f.remark||"—"))}${kv(LL("Requested by","ผู้ขอซื้อ"),esc(r.by||"—"))}</dl></div>`;
+  const nIn=(i,k,ph)=>`<input type="number" step="any" min="0" class="mono r" placeholder="${ph||"0.00"}" value="${f.lines[i][k]??""}" oninput="prLine(${i},'${k}',this.value,1)">`;
+  const form=`<div class="prf">
+   <div class="prf-hd"><div class="prf-l">
+     <div class="prf-r"><span>${LL("Project","โครงการ")} <b>*</b></span><select disabled><option>${esc(pname(pid))}</option></select></div>
+     <div class="prf-r"><span>${LL("Vendor","ผู้ขาย")} <b>*</b></span><input class="notr" list="pr-vendors" placeholder="${LL("Choose or type a vendor","เลือกหรือพิมพ์ชื่อผู้ขาย")}" value="${esc(f.vendor||"")}" oninput="prF('vendor',this.value)" onchange="prVendor(this.value)"><datalist id="pr-vendors">${vendors.map(v=>`<option value="${esc(v)}">`).join("")}</datalist></div>
+     <div class="prf-r"><span></span><label class="prf-ck"><input type="checkbox" ${f.mail!==false?"checked":""} onchange="prF('mail',this.checked,1)"> ✉ ${LL("Email the approvers","ส่งอีเมลให้ผู้อนุมัติ")}</label></div></div>
+    <div class="prf-rt">
+     <div class="prf-r"><span>${LL("No.","เลขที่")}</span><b class="mono" style="font-weight:500">${esc(r.no)}</b></div>
+     <div class="prf-r"><span>${LL("Date","วันที่")} <b>*</b></span><input type="date" class="mono" value="${esc(f.date||"")}" onchange="prF('date',this.value)"></div>
+     <div class="prf-r"><span>${LL("Delivery due","กำหนดส่งสินค้า")} <b>*</b></span><input type="date" class="mono" value="${esc(f.deliv||"")}" onchange="prF('deliv',this.value)"></div></div></div>
+   <div class="prf-ct">
+     <div class="prf-r"><span>${LL("Project contact","ผู้รับผิดชอบโครงการ")}</span><input class="notr" value="${esc(f.shipContact||"")}" oninput="prF('shipContact',this.value)"></div>
+     <div class="prf-r"><span>${LL("Phone","โทรศัพท์")}</span><input class="mono" value="${esc(f.shipPhone||"")}" oninput="prF('shipPhone',this.value)"></div></div>
+   <table class="prl"><thead><tr><th>${LL("Item","รายการ")} <b>*</b></th><th style="width:150px">${LL("Qty","จำนวน")} <b>*</b></th><th style="width:75px">${LL("Unit","หน่วย")}</th><th style="width:150px">${LL("Unit price","ราคา/หน่วย")}</th><th style="width:160px">${LL("Discount / unit","ส่วนลด/หน่วย")}</th><th style="width:160px">${LL("Amount","จำนวนเงิน")}</th><th style="width:30px"></th></tr></thead><tbody>
+    ${f.lines.map((l,i)=>`<tr><td><input class="notr" value="${esc(l.desc||"")}" oninput="prLine(${i},'desc',this.value)"></td><td>${nIn(i,"qty")}</td><td><input class="notr" value="${esc(l.unit||"")}" oninput="prLine(${i},'unit',this.value)"></td><td>${nIn(i,"price")}</td>
+     <td><input class="mono r" placeholder="0.00" value="${esc(l.disc||"")}" oninput="prLine(${i},'disc',this.value)"></td><td class="n" id="pr-amt-${i}">${thb(boqLine(l))}</td><td class="x"><button aria-label="${LL("Delete line","ลบแถว")}" onclick="prDelLine(${i})">✕</button></td></tr>`).join("")}</tbody></table>
+   <button class="prf-add" onclick="prAddLine()">⊕ ${LL("Add a line","เพิ่มแถวใหม่")}</button>
+   <div class="prf-ft"><div>
+     <div class="prf-r prf-pay"><span>${LL("Payment","วิธีการชำระเงิน")}</span><div>
+       <label><input type="radio" name="prpay" ${(f.pay||"cash")==="cash"?"checked":""} onchange="prF('pay','cash',1)"> ${LL("Cash","เงินสด")}</label>
+       <label><input type="radio" name="prpay" ${f.pay==="credit"?"checked":""} onchange="prF('pay','credit',1)"> ${LL("Credit","เครดิต")}<select class="mono" ${f.pay==="credit"?"":"disabled"} onchange="prF('credit',+this.value)">${[7,15,30,45,60,90,120].map(d=>`<option ${(+f.credit||15)===d?"selected":""}>${d}</option>`).join("")}</select> ${LL("days","วัน")}</label>
+       <label><input type="radio" name="prpay" ${f.pay==="bill"?"checked":""} onchange="prF('pay','bill',1)"> ${LL("Pay by billing","ชำระเงินผ่านบิลล์")}</label></div></div>
+     <div class="prf-r prf-pay"><span>${LL("Payment terms","เงื่อนไขการชำระ")}</span><textarea class="notr" rows="2" oninput="prF('terms',this.value)">${esc(f.terms||"")}</textarea></div>
+     <div class="prf-r prf-pay"><span>${LL("Remarks","หมายเหตุ")}</span><textarea class="notr" rows="2" oninput="prF('remark',this.value)">${esc(f.remark||"")}</textarea></div></div>
+    <div class="prf-tot">
+     <div><span>${LL("Subtotal","รวมเป็นเงิน")}</span><b id="pr-sub">${thb(c.sub)}</b></div>
+     <div><span>${LL("Special discount","ส่วนลดพิเศษ")}</span><input class="mono r" placeholder="0.00" value="${esc(f.special||"")}" oninput="prF('special',this.value)"></div>
+     <div><span>${LL("Amount","จำนวนเงิน")}</span><b id="pr-net">${thb(c.net)}</b></div>
+     <div><span><label class="prf-ck"><input type="checkbox" ${c.mode!=="none"?"checked":""} onchange="prVat(this.checked)"> VAT</label><select ${c.mode!=="none"?"":"disabled"} onchange="prVat(true,this.value)"><option value="ex" ${(f.vatMode||"ex")==="ex"?"selected":""}>${LL("separate","แยก")}</option><option value="in" ${f.vatMode==="in"?"selected":""}>${LL("included","รวมใน")}</option></select></span><b id="pr-vat">${thb(c.vat)}</b></div>
+     <div class="g"><span>${LL("Grand total","จำนวนเงินรวมทั้งสิ้น")}</span><b id="pr-grand">${thb(c.grand)}</b></div></div></div></div>`;
+  const acts=[];
+  if(ed){ if(devAll()||normN(EMAIL||"")===r.em) acts.push(`<button class="btn sm" style="color:var(--r-tx)" onclick="prDel()">🗑 ${LL("Delete draft","ลบฉบับร่าง")}</button>`);
+    acts.push(`<span style="flex:1"></span><button class="btn" onclick="PRD=null;render()">${LL("Save and close","บันทึกและปิด")}</button><button class="btn pri" onclick="prSend()">➤ ${LL("Send to the GM","ส่งให้ GM อนุมัติ")}</button>`); }
+  else if(lv&&prMay(r,lv)&&!prHas(r,lv,normN(EMAIL||USER))) acts.push(`<span style="flex:1"></span><button class="btn" style="color:var(--r-tx)" onclick="prReject('${lv}')">↩ ${LL("Return","ตีกลับ")}</button><button class="btn pri" onclick="prSign('${lv}')">✓ ${LL("Approve","อนุมัติ")}</button>`);
+  else if(s===3&&(can("po")||devAll())) acts.push(`<span style="flex:1"></span><button class="btn pri" onclick="prIssue()">📄 ${LL("Issue PO","ออก PO")} · <span class="mono">${esc(nextPONo(f.date))}</span></button>`);
+  else if(s===4&&r.po) acts.push(`<span style="flex:1"></span><button class="btn pri" onclick="PRD=null;poView('${pid}','${bk.id}','${esc(r.po)}')">📄 ${LL("Open PO","เปิด PO")} ${esc(r.po)}</button>`);
+  return `<div class="mdl" onclick="PRD=null;render()"><div class="mdlc" style="width:min(1180px,100%)" onclick="event.stopPropagation()" role="dialog" aria-label="${LL("Purchase request","ใบขอซื้อ")}">
+   <div class="ch" style="margin-bottom:6px"><div><div class="small">${LL("Purchase request","ใบขอซื้อ")} · <span class="notr">${esc(pname(pid))} · ${esc(bk.name)}</span></div><h3 style="font-size:19px" class="notr">${esc(r.no)}</h3></div><span class="r" style="display:flex;gap:8px;align-items:center">${prChip(r)}<button class="btn sm" aria-label="Close" onclick="PRD=null;render()">✕</button></span></div>
+   <div class="prf-top"><div class="stepper" style="flex:1;margin:0">${PR_STEPS.map((x,i)=>`<span class="${i<s?"ok":i===s?"on":""}"><b>${i+1}</b> ${LL(x[0],x[1])}<small>${LL(x[2],x[3])}</small></span>`).join("")}</div><div class="prf-po"><span>PO no.</span><b class="mono">${esc(r.po||"—")}</b></div></div>
+   ${r.ret&&s===0?`<div class="banner" style="margin-bottom:10px"><span>↩ ${LL("Returned: ","ถูกตีกลับ: ")}<span class="notr">${esc(r.ret)}</span></span></div>`:""}
+   ${s<4?`<div class="small" id="pr-bud" style="margin-bottom:10px">${prBudget(bk,r)}</div>`:""}
+   ${ed?form:info}
+   ${ed?"":`<h3 style="font-size:14px;margin-top:16px">☰ ${LL("Items","รายการ")}</h3>${linesRo}`}
+   <h3 style="font-size:14px;margin-top:16px">📎 ${LL("Attachments (pictures, PDF, CSV, quotations)","แนบไฟล์ (รูปภาพ PDF CSV ใบเสนอราคา)")}</h3>${attList("pr:"+pid+":"+r.id,ed)}
+   ${s>=1?`<div class="g c11" style="margin-top:14px;align-items:start"><div class="aps"><div class="aps-h"><b>2</b> ${LL("GM approval","GM อนุมัติ")}</div>${apRows("gm")}</div><div class="aps"><div class="aps-h"><b>3</b> ${LL("CEO approval","CEO อนุมัติ")}</div>${s>=2?apRows("ceo"):`<div class="small" style="color:var(--mut);padding:6px 0">${LL("After the GM","หลัง GM อนุมัติ")}</div>`}</div></div>`:""}
+   <details style="margin-top:12px"><summary class="small">${LL("History","ประวัติ")} (${r.hist.length})</summary><div class="small" style="margin-top:6px;display:flex;flex-direction:column;gap:3px">${r.hist.slice().reverse().map(h=>`<div><span class="mono">${fds(h[1])}</span> · <span class="notr">${esc(h[0])}</span> <span style="color:var(--mut)" class="notr">· ${esc(h[2]||"")}</span></div>`).join("")}</div></details>
+   <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;align-items:center">${acts.join("")}</div></div></div>`; }
+/* Settings: who approves purchase requests */
+function prApSettings(){ const ed=can("settings"), A=prApl0(), U=(SET.users||[]).filter(u=>u.email&&u.level!=="Pending"&&!u.denied);
+  if(LEVEL==="Developer"&&EMAIL&&!U.some(u=>normN(u.email)===normN(EMAIL))) U.push({email:EMAIL,name:USER||EMAIL,level:"Developer"});
+  const row=(lv,i)=>{ const cur=A[lv][i]||"", other=A[lv].filter((_,j)=>j!==i);
+    const pool=U.filter(u=>(lv==="gm"?true:(u.level==="CEO"||u.level==="Developer"))&&!other.includes(normN(u.email)));
+    return `<div class="aps-r aps-c"><span class="aps-n">${lv==="gm"?"GM":"CEO"} ${i+1}</span><div style="flex:1;min-width:0">${ed?`<select onchange="prApSet('${lv}',${i},this.value)"><option value="">${LL("— None —","— ไม่ระบุ —")}</option>${pool.map(u=>`<option value="${esc(normN(u.email))}" ${normN(u.email)===cur?"selected":""}>${esc(u.name||u.email)} · ${esc(u.email)}</option>`).join("")}</select>`:cur?`<b class="notr">${esc(apName(cur))}</b>`:"—"}</div></div>`; };
+  return `<div class="card"><h3>${LL("Purchase request approval","สิทธิ์การอนุมัติใบขอซื้อ")}</h3>
+   <div class="small" style="margin-bottom:8px">${LL("Separate from the Final Cost approvers. Everyone chosen in a step must approve; a step with no one chosen goes to anyone at that level (GM / CEO).","แยกจากผู้อนุมัติ Final Cost · ทุกคนที่เลือกในขั้นนั้นต้องอนุมัติ · ถ้าไม่เลือกใคร ให้คนระดับ GM / CEO คนใดก็ได้อนุมัติ")}</div>
+   <div class="aps"><div class="aps-h"><b>2</b> ${LL("GM approval","GM อนุมัติ")}</div>${row("gm",0)}${row("gm",1)}</div>
+   <div class="aps"><div class="aps-h"><b>3</b> ${LL("CEO approval","CEO อนุมัติ")}</div>${row("ceo",0)}${row("ceo",1)}</div></div>`; }
+function prApSet(lv,i,v){ const k=lv==="gm"?"prGM":"prCEO", c=(prApl0()[lv]).slice(0,2); while(c.length<2) c.push(""); c[i]=v; SET[k]=[...new Set(c.filter(Boolean))]; render(); }
+/* bell: requests waiting for me */
+function prNotifs(){ const out=[]; Object.keys(BUCKETS).forEach(pid=>(BUCKETS[pid]||[]).forEach(bk=>(bk.prs||[]).forEach(r=>{ const go=`PS.p='${pid}';PS.b='${bk.id}';go('procurement');prOpen('${pid}','${bk.id}','${r.id}')`, sum=r.no+" · "+(r.f.vendor||"—")+" · "+pname(pid)+" — THB "+thb(prCalc(r).grand);
+    if(r.step===1&&prMine(r,"gm")) out.push({k:"pr:"+r.id+":gm:"+(r.sentAt||""),ic:"🧾",t:LL("Purchase request waiting for your approval (GM)","ใบขอซื้อรอคุณอนุมัติ (GM)"),tag:LL("Approve","อนุมัติ"),w:-3,s:sum,go});
+    else if(r.step===2&&prMine(r,"ceo")) out.push({k:"pr:"+r.id+":ceo:"+(r.gmAt||""),ic:"🧾",t:LL("Purchase request waiting for your approval (CEO)","ใบขอซื้อรอคุณอนุมัติ (CEO)"),tag:LL("Approve","อนุมัติ"),w:-3,s:sum,go});
+    else if(r.step===3&&can("po")&&!devAll()) out.push({k:"pr:"+r.id+":pu:"+(r.ceoAt||""),ic:"📄",t:LL("Purchase request approved — issue the PO","ใบขอซื้ออนุมัติแล้ว — รอออก PO"),tag:LL("Purchase","จัดซื้อ"),w:-3,s:sum,go});
+    else if(r.step===0&&r.ret&&normN(EMAIL||"")===r.em) out.push({k:"pr:"+r.id+":ret:"+r.hist.length,ic:"↩",t:LL("Your purchase request was returned","ใบขอซื้อของคุณถูกตีกลับ"),tag:LL("Yours","ของคุณ"),w:-2,s:sum+" — "+r.ret,go}); }))); return out; }
 
 /* ======================= S6 — Engineering ======================= */
 function wbsTable(id,edit){
@@ -2246,7 +2485,7 @@ function backupPwForm(){ if(LEVEL!=="Developer") return;
 let AR_SEL=null;
 const AR_COL={Developer:"#3B3F8F",Admin:"#1550E6",CEO:"#7C3AED",GM:"#0E7490",PM:"#C2410C",Engineer:"#0F766E",Procurement:"#B45309",Viewer:"#64748B",Pending:"#A0A8B5"};
 const PGROUPS=[["Money","การเงิน",["fin"]],["Projects","โครงการ",["project","kick","gate","eot"]],["Documents","เอกสาร",["doc","docApprove"]],
-  ["Purchase orders & procurement","ใบสั่งซื้อและจัดซื้อ",["boqPE","boqPU","fcExport","boqEditAll","boqGM","boqCEO","boqSecret","po"]],["Schedule & reports","แผนงานและรายงาน",["sched","schedEdit","schedS","wbs","daily","verify","task"]],["System","ระบบ",["access","userInfo","devTest","settings"]]];
+  ["Purchase orders & procurement","ใบสั่งซื้อและจัดซื้อ",["boqPE","boqPU","fcExport","prCreate","boqEditAll","boqGM","boqCEO","boqSecret","po"]],["Schedule & reports","แผนงานและรายงาน",["sched","schedEdit","schedS","wbs","daily","verify","task"]],["System","ระบบ",["access","userInfo","devTest","settings"]]];
 const lvName = l => LANG==="th"?({Engineer:"วิศวกร",Procurement:"จัดซื้อ",Pending:"รออนุมัติ"}[l]||l):(l==="Pending"?"Waiting for approval":l);
 const uHas = (u,k) => u.level==="Developer"||(u.ov&&k in u.ov?!!u.ov[k]:permOf(k).includes(u.level));
 const arIni = n => String(n||"?").trim().split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase();
@@ -2309,7 +2548,7 @@ function vSettings(){
   const pend=LEVEL==="Developer"?(SET.users||[]).filter(u=>u.level==="Pending"&&!u.denied).length:0;
   const SECS=[["account","👤",LL("My account","บัญชีของฉัน")],["display","🌐",LL("Display","การแสดงผล")],["team","👥",LL("Team & access","ทีมและสิทธิ์"),pend],["tracking","⏱",LL("Tracking rules","เกณฑ์ติดตามงาน")],["po","🧾",LL("Purchase order / BOQ","ใบสั่งซื้อ / BOQ")],["system","☁️",LL("Data · Microsoft 365","ข้อมูล · Microsoft 365")]];
   if(!SECS.some(x=>x[0]===SETTAB)) SETTAB="account";
-  const main={account:C.account,display:`<div class="g c11">${C.lang}${C.screen}</div>`,team:C.team+(ca?vUsers():""),tracking:`<div class="g c11">${C.report}${C.reqd}${C.escal}${C.spi}${C.weight}${C.rhythm}</div>`,po:`<div class="g c11" style="align-items:start">${C.company}<div class="g" style="align-content:start">${poAutoCard()}${devTestCard()}${apSettings()}</div></div>`,system:`<div class="g c11">${C.data}${C.ms}</div>`}[SETTAB];
+  const main={account:C.account,display:`<div class="g c11">${C.lang}${C.screen}</div>`,team:C.team+(ca?vUsers():""),tracking:`<div class="g c11">${C.report}${C.reqd}${C.escal}${C.spi}${C.weight}${C.rhythm}</div>`,po:`<div class="g c11" style="align-items:start">${C.company}<div class="g" style="align-content:start">${poAutoCard()}${devTestCard()}${apSettings()}${prApSettings()}</div></div>`,system:`<div class="g c11">${C.data}${C.ms}</div>`}[SETTAB];
   const me=CONFIG.LOGIN?`<div class="st-me"><span class="av2${phCls(EMAIL)}" style="background:${pColor(USER)};width:40px;height:40px">${esc(String(USER||"").split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase())}</span><div style="min-width:0"><b class="notr" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(USER)}</b><span class="small">${esc(lvName(LEVEL))}</span></div></div>`:"";
   return `<div class="page"><div class="ph"><div><h1>Settings</h1></div></div>
   <div class="st"><nav class="st-nav" aria-label="${LL("Settings sections","หมวดการตั้งค่า")}">${me}${SECS.map(([k,ic,l,n])=>`<button class="${SETTAB===k?"on":""}" aria-current="${SETTAB===k?"page":"false"}" onclick="SETTAB='${k}';render();scrollTo(0,0)"><span aria-hidden="true">${ic}</span><span style="flex:1">${l}</span>${n?`<b class="st-n">${n}</b>`:""}</button>`).join("")}</nav>
@@ -3746,8 +3985,10 @@ async function poPDF(save){ if(!POV) return; const r=findPO(POV.pid,POV.no); if(
     else { const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=no+".pdf"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); if(terms) toast("✓ "+no+".pdf"); } }
   catch(e){ console.warn("PCC PDF",e); toast(LL("Could not make the PDF — use 🖨 Print › Save as PDF","สร้าง PDF ไม่สำเร็จ — ใช้ 🖨 พิมพ์ › บันทึกเป็น PDF แทน"),6000); } }
 function poList(pid,bk){ const L=bk.pos||[]; if(!L.length) return "";
-  return `<h3 style="font-size:14px;margin-top:14px">${LL("Purchase orders","ใบสั่งซื้อ (PO)")}</h3><div class="tw"><table><thead><tr><th>PO no.</th><th>${LL("Vendor","ผู้ขาย")}</th><th>${LL("Date","วันที่")}</th><th class="num">${LL("Lines","รายการ")}</th><th class="num">${LL("Total THB","ยอดรวม (บาท)")}</th><th></th></tr></thead><tbody>
-   ${L.map(o=>`<tr class="ck" onclick="poView('${pid}','${bk.id}','${esc(o.no)}')"><td class="mono"><b>${esc(o.no)}</b></td><td class="notr">${esc(o.vendor)}</td><td class="mono small">${fds(o.date)}</td><td class="num">${(o.lines||[]).length}</td><td class="num mono">${thb(poCalc(o).grand)}</td><td style="text-align:right"><button class="btn sm" onclick="event.stopPropagation();poView('${pid}','${bk.id}','${esc(o.no)}')">📄 PDF</button></td></tr>`).join("")}</tbody></table></div>`; }
+  const sum=L.reduce((a,o)=>a+(+poCalc(o).grand||0),0);
+  return `<div class="fct" style="margin-top:14px"><table><thead><tr><th colspan="7" class="fc-t">${LL("Purchase orders","ใบสั่งซื้อ (PO)")} · <span class="notr">${esc(bk.name)}</span></th></tr><tr><th style="width:44px">#</th><th>PO no.</th><th>${LL("Vendor","ผู้ขาย")}</th><th>${LL("Date","วันที่")}</th><th>${LL("Lines","รายการ")}</th><th>${LL("Total THB","ยอดรวม (บาท)")}</th><th style="width:90px"></th></tr></thead><tbody>
+   ${L.map((o,i)=>`<tr class="ck" onclick="poView('${pid}','${bk.id}','${esc(o.no)}')"><td style="text-align:center;color:var(--mut)">${i+1}</td><td style="text-align:center"><b class="notr">${esc(o.no)}</b></td><td class="notr">${esc(o.vendor)}</td><td style="text-align:center">${fds(o.date)}</td><td style="text-align:center">${(o.lines||[]).length}</td><td class="num">${thb(poCalc(o).grand)}</td><td style="text-align:center"><button class="btn sm" onclick="event.stopPropagation();poView('${pid}','${bk.id}','${esc(o.no)}')">📄 PDF</button></td></tr>`).join("")}
+   <tr class="fc-out"><td></td><td colspan="4"><b>${LL("Total PO","รวมยอด PO")}</b></td><td class="num"><b>${thb(sum)}</b></td><td></td></tr></tbody></table></div>`; }
 
 /* ======================= v1.0.9 — Chiller projects board (dashboard) ======================= */
 const PHASES=[["design","Design"],["procure","Procure"],["install","Install"],["tc","T&C"],["ho","Handover"]];
@@ -3992,6 +4233,7 @@ function myNotifs(){ if(!BOOTED&&CONFIG.LOGIN) return []; const me=curUser(), nm
     s:x.b.title+" · "+pname(x.pid)+" — PO Out "+(n.cost!=null?thb(n.cost):"—")+(x.by?" · "+LL("sent by ","ส่งโดย ")+x.by:""),go:`apOpen('${x.pid}','${x.b.id}','${x.lv}')`});
     out.push({k:ak,ic:"📝",t:x.lv==="gm"?LL("Final Cost waiting for your approval","Final Cost รอคุณอนุมัติ"):LL("Final Cost waiting for CEO approval","Final Cost รอ CEO อนุมัติ (คุณ)"),tag:LL("Approve","อนุมัติ"),w:-3,
     s:x.b.title+" · "+pname(x.pid)+" — PO Out "+(n.cost!=null?thb(n.cost):"—")+" · "+LL("profit ","กำไร ")+n.pc+(x.by?" · "+LL("sent by ","ส่งโดย ")+x.by:""),go:`apOpen('${x.pid}','${x.b.id}','${x.lv}')`}); });
+  try{ prNotifs().forEach(x=>{ if(!(/:ret:/.test(x.k)&&seen[x.k])) out.push(Object.assign(x,{go:`bellSeen('${x.k}');`+x.go})); }); }catch(e){}
   if(LEVEL==="Developer") (SET.users||[]).filter(u=>u.level==="Pending"&&!u.denied).forEach(u=>out.push({k:"u:"+u.id,ic:"👤",t:LL("New user waiting: ","ผู้ใช้ใหม่รออนุมัติ: ")+u.name,tag:"Dev",w:-1,s:u.email||"",go:`SETTAB='perms';AR_SEL='${u.id}';go('settings')`}));
   return out.sort((a,b)=>a.w-b.w); }
 function bellSeen(k){ try{ const o=JSON.parse(localStorage.getItem("pcc-seen")||"{}"); o[k]=1; localStorage.setItem("pcc-seen",JSON.stringify(o)); }catch(e){} }
@@ -4036,7 +4278,7 @@ function render0(){ syncLevel(); SCM={};
   if(SKEL&&!BOOTED){ html=skelView(); navKey=r==="project"?"projects":r; }
   else if(r==="project"){ html=vProject(parts[1],parts[2]||"overview"); navKey="projects"; }
   else { html=(map[r]||vDashboard)(); if(r==="site") navKey="engineering"; if(r==="pipeline") navKey="pipeline"; if(!map[r]) navKey="dashboard"; }
-  document.getElementById("view").innerHTML=html+(EDIT?editModal(EDIT==="_new"?(NEWP||(NEWP=BLANKP())):P(EDIT)||BLANKP()):"")+boqModal()+poModal()+poViewModal()+formModal()+impModal();
+  document.getElementById("view").innerHTML=html+(EDIT?editModal(EDIT==="_new"?(NEWP||(NEWP=BLANKP())):P(EDIT)||BLANKP()):"")+boqModal()+poModal()+prModal()+poViewModal()+formModal()+impModal();
   renderNav(navKey);
   const label=r==="project"&&P(parts[1])?`Projects / ${P(parts[1]).name} / ${(PTABS.find(t=>t[0]===(parts[2]||"overview"))||["",""])[1]}`:(navKey==="pipeline"?"CRM"+(parts[1]!=null&&CRM[+parts[1]]?" / "+CRM[+parts[1]][0]:""):(NAV.find(n=>n[0]===navKey)||["","Dashboard"])[1]);
   document.getElementById("crumb").textContent=label;
